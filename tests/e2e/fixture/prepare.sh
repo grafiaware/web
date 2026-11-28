@@ -2,9 +2,9 @@
 # Fixture první vlny Z14. Klikací testy nespouští.
 #
 # Z kořene repa nebo odkudkoli:
-#   bash tests/e2e/fixture/prepare.sh              # schéma, pokud chybí, a migrace přes /build
+#   bash tests/e2e/fixture/prepare.sh              # schéma, pokud chybí, a pending migrace přes CLI
 #   bash tests/e2e/fixture/prepare.sh --reset      # docker compose down -v a znovu
-#   bash tests/e2e/fixture/prepare.sh --dump DIR   # volitelný dump mimo repo, pak /build
+#   bash tests/e2e/fixture/prepare.sh --dump DIR   # volitelný dump mimo repo, pak CLI migrace
 #   bash tests/e2e/fixture/prepare.sh --flags on|off|restore
 #
 # Seed účtů pro vrstvy C a D tahle vlna nedělá.
@@ -80,21 +80,11 @@ apply_flags() {
   reload_web_php
 }
 
-post_build() {
-  local action="$1" target="$2" html
-  html=$(docker compose exec -T web curl -fsS -X POST "http://127.0.0.1/build/migrations/${action}" --data "target=${target}")
-  if grep -q 'Blokováno' <<<"$html"; then
-    echo "/build ${action} ${target} je blokované (struktura nesedí na baseline)." >&2
-    exit 1
-  fi
-  printf '%s' "$html"
-}
-
-assert_no_pending() {
-  local target="$1" html
-  html=$(post_build status "$target")
-  if ! grep -q 'Čekající soubory (pending) (0)' <<<"$html"; then
-    echo "Po fixture má ${target} pořád pending migrace." >&2
+# Stejný MigrationRunner jako /build, bez HTTP. Routa /build má Firewall HasRole SUPERVISOR
+# a curl bez session dostane 403. Heslo ani výjimku pro localhost sem nedávejte.
+migrate_pending() {
+  if ! docker compose exec -T web php scripts/db-rebuild.php --migrate --target=auth,events,red; then
+    echo "Migrace auth, events nebo red selhala (CLI, bez /build)." >&2
     exit 1
   fi
 }
@@ -163,9 +153,6 @@ else
   fi
 fi
 
-for target in auth events red; do
-  post_build migrate "$target" >/dev/null
-  assert_no_pending "$target"
-done
+migrate_pending
 
 echo "Fixture: auth, events a red nemají pending migrace. Seed účtů pro vrstvy C a D první vlna nedělá."
