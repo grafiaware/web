@@ -84,6 +84,17 @@ abstract class PresentationFrontControlerAbstract extends FrontControlerAbstract
         });
     }
     
+    /**
+     * Nastaví poslední GET (cíl redirectSeeLastGet po odeslání formuláře).
+     * #190: menuSwap.js přepíná stránky bez nového dokumentu (pushState + cascade) – bez toho by po odeslání formuláře
+     * redirect vedl na stránku naposledy načtenou celým GET, ne na tu, kde uživatel formulář odeslal.
+     */
+    protected function setPresentationLastGetPath(string $restUri): void {
+        $this->mutatePresentationStatus(function ($statusPresentation) use ($restUri) {
+            $statusPresentation->setLastGetResourcePath('/' . ltrim($restUri, '/'));
+        });
+    }
+
     protected function getPresentationLangCode() {
         return $this->statusPresentationRepo->getClone()->getLanguageCode();   // vrací klon i když je session close - klon je immutable 
     }

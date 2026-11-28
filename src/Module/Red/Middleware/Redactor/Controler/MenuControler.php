@@ -82,6 +82,8 @@ class MenuControler extends PresentationFrontControlerAbstract {
         // Session handoff: menuItem/staticItem se zapíší in-memory; do session až po handle (UnlockStatus reopen + PresentationStatus flush)
         $this->setPresentationMenuItem($menuItem);
         $this->setPresentationStaticItem($this->staticItemRepo->getByMenuItemId($menuItem->getId()));
+        // #190: stránka zobrazená přes menuSwap.js (pushState) je cílem redirectSeeLastGet po odeslání formuláře
+        $this->setPresentationLastGetPath($driver->getData()->getPageApi());
         return $this->createStringOKResponseFromView($driver);
     }
     

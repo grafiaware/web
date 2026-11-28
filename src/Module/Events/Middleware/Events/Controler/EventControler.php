@@ -12,6 +12,7 @@ use Auth\Model\Entity\LoginAggregateFullInterface;
 use Status\Model\Repository\StatusSecurityRepo;
 use Status\Model\Repository\StatusFlashRepo;
 use Status\Model\Repository\StatusPresentationRepo;
+use Status\Model\Enum\FlashSeverityEnum;
 
 use Events\Model\Entity\InstitutionType;
 use Events\Model\Repository\InstitutionTypeRepoInterface;
@@ -51,6 +52,7 @@ class EventControler extends FrontControlerAbstract {
 
     const MESSAGE_NO_PERMISSION = "Nemáte oprávnění.";
     const MESSAGE_NOT_FOUND = "Záznam nebyl nalezen.";
+    const MESSAGE_EMPTY_NAME = "Vyplňte název. Neuloženo.";
 
     private $institutionTypeRepo;
     private $institutionRepo;
@@ -118,9 +120,15 @@ class EventControler extends FrontControlerAbstract {
 
     public function addInstitutionType(ServerRequestInterface $request) {
         if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
-            $institutionType = new InstitutionType();
-            $institutionType->setInstitutionType($this->param($request, 'institutionType'));
-            $this->institutionTypeRepo->add($institutionType);
+            $name = trim((string) $this->param($request, 'institutionType'));
+            if ($name === '') {
+                $this->addFlashMessage(self::MESSAGE_EMPTY_NAME, FlashSeverityEnum::WARNING);
+            } else {
+                $institutionType = new InstitutionType();
+                $institutionType->setInstitutionType($name);
+                $this->institutionTypeRepo->add($institutionType);
+                $this->addFlashMessage("Typ instituce „{$name}“ uložen.", FlashSeverityEnum::SUCCESS);   // #189
+            }
         } else {
             $this->addFlashMessage(self::MESSAGE_NO_PERMISSION);
         }
@@ -130,8 +138,12 @@ class EventControler extends FrontControlerAbstract {
     public function updateInstitutionType(ServerRequestInterface $request, $institutionTypeId) {
         if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
             $institutionType = $this->institutionTypeRepo->get($institutionTypeId);
-            if (isset($institutionType)) {
-                $institutionType->setInstitutionType($this->param($request, 'institutionType'));
+            $name = trim((string) $this->param($request, 'institutionType'));
+            if (isset($institutionType) && $name === '') {
+                $this->addFlashMessage(self::MESSAGE_EMPTY_NAME, FlashSeverityEnum::WARNING);
+            } elseif (isset($institutionType)) {
+                $institutionType->setInstitutionType($name);
+                $this->addFlashMessage("Typ instituce „{$name}“ uložen.", FlashSeverityEnum::SUCCESS);
             } else {
                 $this->addFlashMessage(self::MESSAGE_NOT_FOUND);
             }
@@ -161,10 +173,16 @@ class EventControler extends FrontControlerAbstract {
 
     public function addInstitution(ServerRequestInterface $request) {
         if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
-            $institution = new Institution();
-            $institution->setName($this->param($request, 'institutionName'));
-            $institution->setInstitutionTypeId($this->selectParam($request, 'selectInstitutionTypeId'));
-            $this->institutionRepo->add($institution);
+            $name = trim((string) $this->param($request, 'institutionName'));
+            if ($name === '') {
+                $this->addFlashMessage(self::MESSAGE_EMPTY_NAME, FlashSeverityEnum::WARNING);
+            } else {
+                $institution = new Institution();
+                $institution->setName($name);
+                $institution->setInstitutionTypeId($this->selectParam($request, 'selectInstitutionTypeId'));
+                $this->institutionRepo->add($institution);
+                $this->addFlashMessage("Instituce „{$name}“ uložena.", FlashSeverityEnum::SUCCESS);
+            }
         } else {
             $this->addFlashMessage(self::MESSAGE_NO_PERMISSION);
         }
@@ -174,9 +192,13 @@ class EventControler extends FrontControlerAbstract {
     public function updateInstitution(ServerRequestInterface $request, $institutionId) {
         if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
             $institution = $this->institutionRepo->get($institutionId);
-            if (isset($institution)) {
-                $institution->setName($this->param($request, 'institutionName'));
+            $name = trim((string) $this->param($request, 'institutionName'));
+            if (isset($institution) && $name === '') {
+                $this->addFlashMessage(self::MESSAGE_EMPTY_NAME, FlashSeverityEnum::WARNING);
+            } elseif (isset($institution)) {
+                $institution->setName($name);
                 $institution->setInstitutionTypeId($this->selectParam($request, 'selectInstitutionTypeId'));
+                $this->addFlashMessage("Instituce „{$name}“ uložena.", FlashSeverityEnum::SUCCESS);
             } else {
                 $this->addFlashMessage(self::MESSAGE_NOT_FOUND);
             }

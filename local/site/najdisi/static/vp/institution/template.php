@@ -34,7 +34,11 @@ foreach ($institutionRepo->findAll() as $institution) {
     $rows[] = ['id' => $institution->getId(), 'name' => $institution->getName(),
         'institutionTypeId' => $institution->getInstitutionTypeId(), 'types' => $types];
 }
-usort($rows, fn($a, $b) => strcoll((string) $a['name'], (string) $b['name']));
+// #190: řazení podle české abecedy (strcoll bez nastaveného locale řadí podle bajtů)
+$collator = class_exists(\Collator::class) ? new \Collator('cs_CZ') : null;
+usort($rows, fn($a, $b) => isset($collator)
+        ? $collator->compare((string) $a['name'], (string) $b['name'])
+        : strcoll(mb_strtolower((string) $a['name']), mb_strtolower((string) $b['name'])));
 ?>
 <div class="ui segment">
     <h3>Instituce</h3>
