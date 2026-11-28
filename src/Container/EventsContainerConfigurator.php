@@ -148,6 +148,7 @@ use Events\Middleware\Events\Controler\Lottery\LotteryStaffControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Service\Lottery\AuthLookup;
 use Events\Service\JobRequest\DocumentUpload;
+use Events\Service\Company\RepresentativeMailer;
 use Events\Service\JobRequest\JobRequestDocuments;
 use Events\Service\JobRequest\JobRequestMailer;
 use Events\Service\Lottery\LotteryConfig;
@@ -807,9 +808,14 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(CompanyInfoRepo::class),
                         $c->get(RepresentativeRepo::class),
                         $c->get(CompanytoNetworkRepo::class),
-                        $c->get(NetworkRepo::class)
+                        $c->get(NetworkRepo::class),
+                        $c->get(RepresentativeMailer::class),
+                        $c->get(AuthLookup::class)
                         )
                        )->injectContainer($c);
+            },
+            RepresentativeMailer::class => function(ContainerInterface $c) {
+                return new RepresentativeMailer($c->get(MailInterface::class), $c->get(HtmlMessage::class), MailSettings::fromConfiguration());
             },
 
             JobControler::class => function(ContainerInterface $c) {

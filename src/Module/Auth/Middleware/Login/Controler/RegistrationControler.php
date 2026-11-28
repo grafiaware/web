@@ -345,6 +345,10 @@ class RegistrationControler extends LoginControlerAbstract
         }
     }
 
+    /**
+     * @deprecated #188: routa zrušena (bez přihlášení posílala e-mail libovolnému loginu), nahrazeno
+     *             Events\Service\Company\RepresentativeMailer. Metodu odstranit v dalším úklidu.
+     */
     public function sendMailCompletRegistrationRepre(ServerRequestInterface $request) {
         $requestParams = new RequestParams();
         $companyName = $requestParams->getParsedBodyParam($request, 'companyName');

@@ -37,6 +37,8 @@ use Events\Model\Entity\NetworkInterface;
 use Events\Model\Entity\Network;
 use Events\Model\Entity\RepresentativeInterface;
 use Events\Model\Entity\Representative;
+use Events\Service\Company\RepresentativeMailer;
+use Events\Service\Lottery\AuthLookup;
 
 use Status\Model\Enum\FlashSeverityEnum;
 
@@ -114,8 +116,9 @@ class CompanyControler extends FrontControlerAbstract {
             CompanyInfoRepoInterface $companyInfoRepo,
             RepresentativeRepoInterface $representativeRepo,
             CompanytoNetworkRepoInterface $companyToNetworkRepo,
-            NetworkRepoInterface $networkRepo
-            
+            NetworkRepoInterface $networkRepo,
+            private ?RepresentativeMailer $representativeMailer = null,
+            private ?AuthLookup $authLookup = null
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);
         $this->companyRepo = $companyRepo;
@@ -138,7 +141,7 @@ class CompanyControler extends FrontControlerAbstract {
     }
   
     //TODO: permissions jen pokud je zapnuta editace, oddělit administratora - pro add update remove Company
-    private function hasPermissions(?LoginAggregateFullInterface $loginAggregateCredentials = null, $companyId) {
+    private function hasPermissions(?LoginAggregateFullInterface $loginAggregateCredentials, $companyId) {
         if (isset($loginAggregateCredentials)) {
             $loginName = $loginAggregateCredentials->getLoginName();            
             $role = $loginAggregateCredentials->getCredentials()->getRoleFk() ?? '';         
@@ -522,98 +525,64 @@ class CompanyControler extends FrontControlerAbstract {
     //---------------------------------------------------------------------------------
     // TODO: SV - permissions!!
     
-     public function addRepresentative (ServerRequestInterface $request) {
-        if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {         
-            // POST data                
-            $selectCompanyId = (new RequestParams())->getParsedBodyParam($request, "selectCompany");
-            $selectLogin = (new RequestParams())->getParsedBodyParam($request, "selectLogin");
+    /**
+     * #188: přiřazení zástupce (login) k firmě – jen events administrátor.
+     * Kontrola firmy, loginu a existujícího přiřazení (dřív Fatal „Duplicate entry“ při flush), e-mail zástupci přímo
+     * (RepresentativeMailer, adresa z registrace).
+     */
+    public function addRepresentative (ServerRequestInterface $request) {
+        if (!$this->hasAdminPermissions($this->getStatusLoginAggregate())) {
+            $this->addFlashMessage("Nemáte oprávnění.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $selectCompanyId = (new RequestParams())->getParsedBodyParam($request, "selectCompany");
+        $selectLogin = trim((string) (new RequestParams())->getParsedBodyParam($request, "selectLogin"));
+        /** @var CompanyInterface $companyEntity */
+        $companyEntity = ($selectCompanyId !== null && $selectCompanyId !== '') ? $this->companyRepo->get($selectCompanyId) : null;
+        if (!isset($companyEntity) || $selectLogin === '') {
+            $this->addFlashMessage("Vyberte firmu i zástupce.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $companyName = $companyEntity->getName();
+        if (null !== $this->representativeRepo->get($selectLogin, $selectCompanyId)) {
+            $this->addFlashMessage("Zástupce $selectLogin už je k firmě $companyName přiřazen.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
 
-            /** @var RepresentativeInterface $representative */
-            $representative = new Representative(); //new              
-            $representative->setCompanyId($selectCompanyId) ;
-            $representative->setLoginLoginName($selectLogin);
+        /** @var RepresentativeInterface $representative */
+        $representative = new Representative();
+        $representative->setCompanyId($selectCompanyId);
+        $representative->setLoginLoginName($selectLogin);
+        $this->representativeRepo->add($representative);
+        $this->addFlashMessage("Zástupce $selectLogin přiřazen k firmě $companyName.", FlashSeverityEnum::SUCCESS);
 
-            $this->representativeRepo->add($representative);                
-            //------------------------------------------------------------------------------------
-
-            /** @var CompanyInterface $companyEntity */
-            $companyEntity = $this->companyRepo->get($selectCompanyId);
-            $companyName = $companyEntity->getName();
-
-            /*  company name, login name , tady neznam mail adr.- musim jinam */
-            $ret = $this->sendMailUsingAuthData($request, $companyName, $selectLogin);   
-            if (isset($ret)) {
-                $this->addFlashMessage("Mail o dokončení registrace odeslán." );
+        $email = $this->authLookup?->emailOf($selectLogin);
+        if (!isset($email) || !isset($this->representativeMailer)) {
+            $this->addFlashMessage("E-mail o dokončení registrace nebyl odeslán – zástupce $selectLogin nemá v registraci e-mail.", FlashSeverityEnum::WARNING);
+        } else {
+            try {
+                $this->representativeMailer->sendRegistrationCompleted($email, $selectLogin, (string) $companyName);
+                $this->addFlashMessage("E-mail o dokončení registrace odeslán na $email.", FlashSeverityEnum::SUCCESS);
+            } catch (\Throwable $e) {
+                $this->addFlashMessage("E-mail o dokončení registrace se nepodařilo odeslat.", FlashSeverityEnum::WARNING);
             }
-        } else {
-            $this->addFlashMessage("Nemáte oprávnění.");
         }
         return $this->redirectSeeLastGet($request);
     }
 
-
-    private function sendMailUsingAuthData (ServerRequestInterface $request, $companyName, $loginName){
-        $scheme = $request->getUri()->getScheme();
-        $host = $request->getUri()->getHost();
-
-        $ruri = $this->getUriInfo($request)->getRestUri();
-        $rap =$this->getUriInfo($request)->getRootAbsolutePath();
-        $sp = $this->getUriInfo($request)->getSubdomainPath();
-        $url = "$scheme://$host$sp"."auth/v1/mailCompletRegistrationRepre";
-        $data = ['companyName' => $companyName, 'loginName' => $loginName ];
-
-        // options pro stream_context_create() vždy definuj s položkou http
-        // url adresu pro file_get_contents(url, ..) definuj: https://....
-        // use key 'http' even if you send the request to https://...
-        $options = [
-            'http' => [
-                'header' => "Content-type: application/x-www-form-urlencoded",
-                'method' => 'POST',
-                'content' => http_build_query($data),
-            ],
-        ];
-
-        $context = stream_context_create($options);
-        $result = file_get_contents($url, false, $context);
-        if ($result === false) {
-            $this->addFlashMessage("Mail o dokončení registrace se nepodařilo odeslat.", FlashSeverityEnum::WARNING);
-        } else {
-            return true ;     
-        }
-        
-####        
-//        $context = stream_context_create($options);
-//        $result = file_get_contents($url, false, $context);
-//        if ($result === false) {
-//            $this->addFlashMessage("Není spojení", FlashSeverityEnum::WARNING);
-//        } else {
-//            
-//            $str1=$str2=$status=null;
-//            sscanf($http_response_header[0] ,'%s %d %s', $str1,$status, $str2);
-//            if($status==200) {
-//                return $result;        
-//            } else {
-//                // response s jiným stavem než 200 OK
-//                    throw new \Exception($http_response_header[0]);
-//            }
-//        }
-
-    } 
-    
-    
-    
     public function removeRepresentative (ServerRequestInterface $request, $loginLoginName, $companyId ) {
-        if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
-                // POST data                
-                /** @var RepresentativeIntarface $representative */
-                $representative = $this->representativeRepo->get( $loginLoginName, $companyId ); 
-                $this->representativeRepo->remove( $representative ); 
+        if (!$this->hasAdminPermissions($this->getStatusLoginAggregate())) {
+            $this->addFlashMessage("Nemáte oprávnění.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        /** @var RepresentativeInterface $representative */
+        $representative = $this->representativeRepo->get($loginLoginName, $companyId);
+        if (!isset($representative)) {   // #188: dřív remove(null) → chyba
+            $this->addFlashMessage("Přiřazení zástupce $loginLoginName k firmě nenalezeno (už je odstraněné?).", FlashSeverityEnum::WARNING);
         } else {
-            $this->addFlashMessage("Nemáte oprávnění.");
+            $this->representativeRepo->remove($representative);
+            $this->addFlashMessage("Přiřazení zástupce $loginLoginName k firmě odstraněno.", FlashSeverityEnum::SUCCESS);
         }
         return $this->redirectSeeLastGet($request);
     }
-    
-    
-   
 }

@@ -29,7 +29,8 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
     public static function definitions(): array {
         return [
             new RouteDefinition('POST', '/auth/v1/testmail', RegistrationControler::class, 'testMail', MutationResponseMode::BROWSER_FORM),
-            new RouteDefinition('POST', '/auth/v1/mailCompletRegistrationRepre', RegistrationControler::class, 'sendMailCompletRegistrationRepre', MutationResponseMode::BROWSER_FORM),
+            // #188: '/auth/v1/mailCompletRegistrationRepre' zrušena – bez přihlášení posílala e-mail na adresu libovolného loginu;
+            // e-mail po přiřazení zástupce posílá Events\Service\Company\RepresentativeMailer
             new RouteDefinition('GET', '/auth/v1/static/registry', StaticRegistryControler::class, 'list', null),
             new RouteDefinition('GET', '/auth/v1/static/registry/:menuItemId', StaticRegistryControler::class, 'get', null),
             new RouteDefinition('GET', '/auth/v1/static/templates', StaticRegistryControler::class, 'templates', null),
