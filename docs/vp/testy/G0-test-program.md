@@ -25,14 +25,19 @@ Výsledek u každého bodu: **OK** / **CHYBA** / **NEPROVEDENO** / **NEJASNÉ**.
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
 | P1 | Po migraci G0: `SELECT (SELECT COUNT(*) FROM enroll), (SELECT COUNT(*) FROM event), (SELECT COUNT(*) FROM event_content);` v DB events | `0 0 0` | | |
-| P2 | V redakčním systému (editační režim) založit položky menu typu statická stránka se šablonami: správa `vp/event-content-type`, `vp/institution-type`, `vp/institution`, `vp/event-link-phase`, `vp/event-link`, `vp/event-content`, `vp/event` (do menu administrace) a program `vp/program`, `vp/program-prednasky`, `vp/program-poradny` (do veřejného menu). Pokud statické stránky přes menu ještě nefungují (oprava Petr), části 1–7 označte NEPROVEDENO | Položky jsou v menu a stránky se otevřou | | |
+| P2 | V redakčním systému (editační režim) založit položky menu typu statická stránka se šablonami: správa `vp/event-content-type`, `vp/institution-type`, `vp/institution`, `vp/event-link-phase`, `vp/event-link`, `vp/event-content`, `vp/event` (do menu administrace) a program `vp/program`, `vp/program-prednasky`, `vp/program-poradny` (do veřejného menu). **Modul položky: `events`** (všechny – šablony čtou data modulu events). Položka s jiným modulem ukáže oranžovou hlášku „Static stránku nelze zobrazit: … položku menu je třeba založit jako statickou stránku modulu „events““ – pak modul položky opravte na events. Pokud statické stránky přes menu ještě nefungují (oprava Petr), části 1–7 označte NEPROVEDENO | Položky jsou v menu a stránky se otevřou; při zakládání žádná chyba (případná hláška „Static metadata nebyla synchronizována…“ → opište do poznámky) | | |
 | P3 | Etapa 4: zapnout `'vp.program' => true` (ostatní přepínače z etap 1–3 zůstávají zapnuté) | | | |
-| P4 | Pro bod 6: účet s rolí `representative` přiřadit jako zástupce k jedné firmě (events admin → zástupci firem) a zapsat si přesný název firmy | Zástupce vidí profil vystavovatele | | |
+| P4 | Pro bod 6: účet s rolí `representative` přiřadit jako zástupce k jedné firmě (events admin → zástupci firem) a zapsat si přesný název firmy | Hlášky „Zástupce … přiřazen k firmě …“ a „E-mail o dokončení registrace odeslán na …“ (e-mail v smtp4dev); opakované přiřazení → „Zástupce … už je k firmě … přiřazen.“; zástupce po přihlášení a zapnutí editace vidí profil vystavovatele | | |
 
 **Hlášky** se zobrazují v pruhu hlášek stránky (po odeslání formuláře a návratu na stránku).
 
-**Odeslání požadavku z konzole prohlížeče** (body 0.x a 5.x): na kterékoli stránce webu otevřete nástroje vývojáře
-(F12) → Konzole a vložte příkaz; pak stránku obnovte, aby se ukázala hláška.
+**Odeslání požadavku z konzole prohlížeče** (body 0.x, 5.x a 8.3): na kterékoli stránce webu otevřete nástroje vývojáře
+(F12) → Konzole a vložte příkaz; pak stránku obnovte, aby se ukázala hláška. Příkazy končí `.then(r => console.log(r.status))` –
+v konzoli se vypíše číslo stavu odpovědi (po přesměrování obvykle `200`, u vypnuté funkce `404`). Hláška na stránce, která
+s příkazem nesouvisí (např. „Stránka je určena pouze přihlášenému reprezentantu firmy…“ na profilu firmy), není výsledek bodu.
+
+**Přihlášení s rolí** (`visitor`, `representative`, `events_administrator`): testovací účty z etap 1–3; roli bodu uvádí
+sloupec „Co udělat“ nebo úvod části.
 
 ## 0. Oprávnění ve správě programu (etapa 0 – platí vždy)
 
@@ -43,8 +48,8 @@ obsahy a odkazy. **V etapě 0 jen bod 0.1** (testovací účty ještě nejsou); 
 |---|---|---|---|---|
 | 0.1 | Nepřihlášen: v konzoli `fetch('events/v1/institutiontype', {method: 'POST', body: new URLSearchParams({institutionType: 'TEST-anonym'})})` | Po obnovení hláška „Nemáte oprávnění.“; `SELECT * FROM institution_type WHERE institution_type LIKE 'TEST-%';` nic nevrátí | | |
 | 0.2 | Totéž přihlášen s rolí `visitor` (s `institutionType: 'TEST-navstevnik'`) | „Nemáte oprávnění.“, nic nevznikne | | |
-| 0.3 | S rolí `visitor` otevřít stránku správy, např. `vp/institution` (je-li položka menu) | „Stránka je určena pouze pro administraci programu.“, žádné formuláře | | |
-| 0.4 | S rolí `events_administrator` stejný příkaz jako 0.1 s `institutionType: 'TEST-spravce'` | Typ vznikne (správce smí); smažte ho ve správě typů institucí (bod 1.5) | | |
+| 0.3 | Jako správce otevřít stránku `vp/institution` (položka z P2) a zkopírovat adresu z adresního řádku; odhlásit se, přihlásit s rolí `visitor` a adresu otevřít (položka správy nemusí být v menu návštěvníka vidět) | „Stránka je určena pouze pro administraci programu.“, žádné formuláře | | |
+| 0.4 | S rolí `events_administrator` stejný příkaz jako 0.1 s `institutionType: 'TEST-spravce'`, za něj `.then(r => console.log(r.status))` | V konzoli `200`; po obnovení hláška „Typ instituce „TEST-spravce“ uložen.“; typ je v seznamu `vp/institution-type` – smažte ho (bod 1.5). Bez hlášky: opište do poznámky číslo z konzole | | |
 
 ## 1. Číselníky (etapa 4, správce)
 
@@ -59,7 +64,7 @@ Přihlášen účtem s rolí `events_administrator`.
 | 1.5 | Smazat typ instituce `TEST-spravce` (z 0.4) | Smazán (potvrzení prohlížeče → OK) | | |
 | 1.6 | Smazat typ instituce `Úřad práce` (používá ho instituce) | Hláška „Typ instituce mají přiřazený instituce, nejde ho smazat.“; typ zůstane | | |
 | 1.7 | Smazat fázi `Vstoupit` (používá ji odkaz) | „Fázi používají odkazy, nejde ji smazat.“; zůstane | | |
-| 1.8 | Do názvu instituce zadat `<b>Test</b>` | Zobrazí se doslova jako text, ne tučně (všude ve správě i v programu) | | |
+| 1.8 | Do názvu instituce zadat `<b>Test</b>` | Zobrazí se doslova jako text včetně `<b>`, ne tučně (všude ve správě i v programu). Typ instituce je nepovinný (volba „– bez typu –“); prázdný název → „Vyplňte název. Neuloženo.“ | | |
 
 ## 2. Obsahy (etapa 4, správce)
 
@@ -91,9 +96,9 @@ Nepřihlášen.
 
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
-| 4.1 | `vp/program` | Den „<den v týdnu> D“; eventy 3.1, 3.2, 3.3 v pořadí podle času s typem, ikonou, názvem, popisem (`<i>` jako text, odřádkování zachované), vystupujícím a institucí; **bez** 3.4 (nezveřejněný) a 3.5 (proběhlý) | | |
-| 4.2 | Text nad programem | „Po přihlášení ke svému účtu se můžete na akce přihlásit…“; tlačítko Přihlásit se nikde | | |
-| 4.3 | U eventu 3.1 tlačítko „Vstoupit“ | Otevře `https://example.test/mistnost` v nové kartě | | |
+| 4.1 | `vp/program` | Den „<den v týdnu> D“; eventy 3.1, 3.2, 3.3 v pořadí podle času s typem, ikonou, názvem, popisem (`<i>kurzíva</i>` se zobrazí doslova včetně `<i>`, ne kurzívou; odřádkování zachované), vystupujícím a institucí; **bez** 3.4 (nezveřejněný) a 3.5 (proběhlý) | | |
+| 4.2 | Nepřihlášen: text nad programem a tlačítka u eventů | Nad programem věta „… Po přihlášení ke svému účtu se můžete na akce přihlásit a mít je v harmonogramu.“; u žádného eventu není tlačítko „Přihlásit se“ (jen u přihlášeného návštěvníka, část 5) | | |
+| 4.3 | U eventu 3.1 tlačítko „Vstoupit“ | Otevře se nová karta s adresou `https://example.test/mistnost`. Adresa je jen testovací – chyba prohlížeče „Server nenalezen“ je v pořádku, kontroluje se adresa a nová karta | | |
 | 4.4 | `vp/program-prednasky` | Jen přednáška 3.1 | | |
 | 4.5 | `vp/program-poradny` | Jen poradna 3.2, tabulkové zobrazení (Název poradny / Poradí vám) | | |
 | 4.6 | Správce zruší zveřejnění 3.1, obnovit program | 3.1 zmizí; pak znovu zveřejnit | | |
@@ -137,10 +142,10 @@ Přihlášen účtem s rolí `visitor` (a v 5.6 druhý návštěvník).
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
 | 8.1 | `vp/program`, `vp/program-prednasky`, `vp/program-poradny` | „Program zatím není zveřejněn.“ | | |
-| 8.2 | Profil návštěvníka a vystavovatele | Bez „Můj harmonogram“ a „Náš program“ | | |
-| 8.3 | `fetch('events/v1/enroll', {method: 'POST', body: new URLSearchParams({event_enroll: '1'})}).then(r => console.log(r.status))` | `404` | | |
-| 8.4 | Správa (`vp/event` aj.) jako správce | Funguje (správa přepínač nemá) | | |
-| 8.5 | Body 0.1 a 0.2 | Stále „Nemáte oprávnění.“ | | |
+| 8.2 | Profil návštěvníka (přihlášen `visitor`) a profil vystavovatele (přihlášen `representative` z P4, zapnutá editace) | Bez oddílů „Můj harmonogram“ a „Náš program“ (ostatní obsah profilu zůstává). Bez přiřazeného zástupce (P4) profil vystavovatele nejde otevřít – NEPROVEDENO | | |
+| 8.3 | Přihlášen `visitor`, v konzoli: `fetch('events/v1/enroll', {method: 'POST', body: new URLSearchParams({event_enroll: '1'})}).then(r => console.log(r.status))` | V konzoli `404` (přihlášení na akce je s vypnutým přepínačem vypnuté) | | |
+| 8.4 | Jako správce otevřít `vp/event`, změnit u eventu čas a uložit | Uloženo – správa funguje i s vypnutým přepínačem (přepínač ovládá jen program pro návštěvníky) | | |
+| 8.5 | Zopakovat příkazy z 0.1 (nepřihlášen) a 0.2 (`visitor`) | Po obnovení stále „Nemáte oprávnění.“, nic nevznikne | | |
 
 ## Po testu
 
