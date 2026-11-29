@@ -7,9 +7,13 @@
  * Usage:
  *   php scripts/db-rebuild.php --target=red|auth|events|all --yes
  *   php scripts/db-rebuild.php --target=all --yes --force-prod   # nebezpečné
+ *   php scripts/db-rebuild.php --migrate [--target=red|auth|events|all]
  *   php scripts/db-rebuild.php --drift-check
  *
- * Guard: na produkčním hostu (PES_RUNNING_ON_PRODUCTION_HOST) odmítne rebuild
+ * --migrate jen aplikuje pending (stejný MigrationRunner jako Build panel /build).
+ * Tabulky nemaže a na /build neposílá HTTP. --yes je pořád jen destruktivní rebuild.
+ *
+ * Guard: na produkčním hostu (PES_RUNNING_ON_PRODUCTION_HOST) odmítne rebuild i --migrate
  * bez --force-prod.
  */
 
@@ -21,6 +25,7 @@ use Build\Migration\MigrationDriftDetector;
 use Build\Migration\MigrationDriftGuard;
 use Build\Migration\MigrationTarget;
 use Build\Migration\ReleaseBaseline;
+use Build\Migration\SchemaStructureMismatchException;
 use Site\Common\ActiveSite;
 use Site\ConfigurationCache;
 
@@ -54,27 +59,44 @@ if (isset($opts['site']) && $opts['site'] !== '') {
 
 $factory = new MigrationConnectionFactory($projectRoot);
 
+if ($opts['drift_check'] && $opts['migrate']) {
+    fwrite(STDERR, "--migrate a --drift-check nejdou spolu.\n");
+    exit(2);
+}
+
 if ($opts['drift_check']) {
     exit(runDriftCheck($factory, $opts['targets']));
 }
 
-if (!$opts['yes']) {
-    fwrite(STDERR, "Chybí --yes (destruktivní: drop tabulek + import baseline).\n");
+if ($opts['migrate'] && $opts['yes']) {
+    fwrite(STDERR, "--migrate nespouštějte s --yes: --yes je destruktivní rebuild (drop tabulek).\n");
+    exit(2);
+}
+
+if (!$opts['migrate'] && !$opts['yes']) {
+    fwrite(STDERR, "Chybí --yes (destruktivní: drop tabulek + import baseline) nebo --migrate (jen pending).\n");
     printUsage();
     exit(2);
 }
 
 $onProd = defined('PES_RUNNING_ON_PRODUCTION_HOST') && PES_RUNNING_ON_PRODUCTION_HOST;
 if ($onProd && !$opts['force_prod']) {
+    $what = $opts['migrate'] ? 'Migrace' : 'Rebuild';
     fwrite(
         STDERR,
         "Odmítnuto: PES_RUNNING_ON_PRODUCTION_HOST=true. "
-        . "Rebuild jen s explicitním --force-prod (nebezpečné).\n"
+        . "{$what} jen s explicitním --force-prod"
+        . ($opts['migrate'] ? ".\n" : " (nebezpečné).\n")
     );
     exit(3);
 }
 if ($onProd && $opts['force_prod']) {
-    fwrite(STDERR, "VAROVÁNÍ: rebuild na produkčním hostu (--force-prod).\n");
+    $what = $opts['migrate'] ? 'migrace' : 'rebuild';
+    fwrite(STDERR, "VAROVÁNÍ: {$what} na produkčním hostu (--force-prod).\n");
+}
+
+if ($opts['migrate']) {
+    exit(runMigrate($factory, $opts['targets']));
 }
 
 $rebuilder = new DatabaseRebuilder($factory, $projectRoot, $opts['release']);
@@ -101,6 +123,7 @@ exit($exit);
  * @return array{
  *   help: bool,
  *   yes: bool,
+ *   migrate: bool,
  *   force_prod: bool,
  *   drift_check: bool,
  *   release: string,
@@ -112,6 +135,7 @@ function parseCliArgs(array $argv): array
 {
     $help = false;
     $yes = false;
+    $migrate = false;
     $forceProd = false;
     $driftCheck = false;
     $release = ReleaseBaseline::PRODUCTION;
@@ -125,6 +149,10 @@ function parseCliArgs(array $argv): array
         }
         if ($arg === '--yes' || $arg === '-y') {
             $yes = true;
+            continue;
+        }
+        if ($arg === '--migrate') {
+            $migrate = true;
             continue;
         }
         if ($arg === '--force-prod') {
@@ -161,6 +189,7 @@ function parseCliArgs(array $argv): array
     return [
         'help' => $help,
         'yes' => $yes,
+        'migrate' => $migrate,
         'force_prod' => $forceProd,
         'drift_check' => $driftCheck,
         'release' => $release,
@@ -224,25 +253,62 @@ function runDriftCheck(MigrationConnectionFactory $factory, array $targets): int
     return $bad === [] ? 0 : 1;
 }
 
+/**
+ * Pending migrace bez drop tabulek. Stejný runner a structure gate jako Build panel.
+ *
+ * @param list<MigrationTarget> $targets
+ */
+function runMigrate(MigrationConnectionFactory $factory, array $targets): int
+{
+    $exit = 0;
+    foreach ($targets as $target) {
+        fwrite(STDOUT, "== Migrate {$target->value} ==\n");
+        try {
+            $runner = $factory->createRunner($target);
+            $applied = $runner->migrate($target);
+            $pending = $runner->status($target)['pending'];
+            fwrite(STDOUT, 'Migrated: ' . ($applied === [] ? '(nic)' : implode(',', $applied)) . "\n");
+            fwrite(STDOUT, 'Pending after: ' . ($pending === [] ? '(ok)' : implode(',', $pending)) . "\n");
+            if ($pending !== []) {
+                fwrite(STDERR, "Po migraci má {$target->value} pořád pending.\n");
+                $exit = 1;
+            }
+        } catch (SchemaStructureMismatchException $e) {
+            fwrite(STDERR, "Blokováno {$target->value}: struktura nesedí na baseline.\n");
+            fwrite(STDERR, $e->getMessage() . "\n");
+            $exit = 1;
+        } catch (Throwable $e) {
+            fwrite(STDERR, "FAIL {$target->value}: {$e->getMessage()}\n");
+            $exit = 1;
+        }
+    }
+
+    return $exit;
+}
+
 function printUsage(): void
 {
     fwrite(STDOUT, <<<TXT
 db-rebuild.php — baseline dump 2025 + migrate (dev CLI)
 
   php scripts/db-rebuild.php --target=red|auth|events|all --yes
+  php scripts/db-rebuild.php --migrate [--target=red|auth|events|all]
   php scripts/db-rebuild.php --drift-check [--target=red]
   php scripts/db-rebuild.php --target=all --yes --force-prod
 
 Options:
-  --target=…     red | auth | events | all (default all)
-  --yes          potvrzení destruktivního rebuildu
-  --force-prod   povolí rebuild i při PES_RUNNING_ON_PRODUCTION_HOST
-  --release=YYYY výchozí 2025
+  --target=…     red | auth | events | all (default all). U --migrate i čárkou: auth,events,red
+  --yes          potvrzení destruktivního rebuildu (drop + baseline + migrate)
+  --migrate      jen pending migrace, bez drop a bez HTTP na /build
+  --force-prod   povolí rebuild i --migrate při PES_RUNNING_ON_PRODUCTION_HOST
+  --release=YYYY výchozí 2025 (jen rebuild)
   --site=Name    přepne ActiveSite (jinak app/Site/active-site.php)
   --drift-check  jen klasifikace ahead/behind/ok (exit 1 při driftu)
   --help
 
-Baseline dumpy: docker/migrations/baseline/2025/{red,auth,events}.sql
+--migrate používá MigrationRunner jako tlačítko Spusť migrace v /build.
+Nesedí-li struktura na baseline, skončí „Blokováno“ a nic nezapíše do žurnálu.
+Baseline dumpy rebuildu: docker/migrations/baseline/2025/{red,auth,events}.sql
 
 TXT);
 }
