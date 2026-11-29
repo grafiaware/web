@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Build\Migration;
 
 use Pes\Database\Manipulator\Manipulator;
@@ -18,6 +20,10 @@ final class ManipulatorSqlExecutor implements SqlExecutorInterface
     {
         $sql = trim($sql);
         if ($sql === '') {
+            return;
+        }
+        $sql = BaselineDumpSanitizer::stripPlainComments($sql);
+        if (trim($sql) === '') {
             return;
         }
         $this->manipulator->executeSequence($sql);

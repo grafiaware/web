@@ -35,4 +35,4 @@ ADD PRIMARY KEY (`item_id`, `editor_login_name`);
 --   `editor_login_name` varchar(45) NOT NULL,
 --   `created` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
 --   PRIMARY KEY (`item_id`,`editor_login_name`)
--- ) ENGINE=InnoDB DEFAULT CHARSET=utf8
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
