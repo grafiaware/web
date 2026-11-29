@@ -1,5 +1,5 @@
 -- F3 (#47): QR kódy pro tištěná média z QRdirectoru, nahrané jako SVG k odkazu (docs/vp/zadani/F1.md).
--- SVG se před uložením vyčistí (jen tvary QR, žádné skripty ani odkazy); decoded_url = adresa přečtená z QR v prohlížeči.
+-- SVG se před uložením vyčistí (jen tvary QR, žádné skripty ani odkazy). decoded_url = adresa přečtená z QR v prohlížeči.
 -- Jen nová tabulka. MySQL i MariaDB.
 
 CREATE TABLE promo_qr_svg (

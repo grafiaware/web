@@ -1,6 +1,6 @@
 -- F1 (#47): kód kanálu u sociálních sítí – jedno místo zdroje dat pro seznam sítí (docs/vp/zadani/F1.md).
 -- Kanály sítí a webu odkazů (/events/v1/r/<kód>/<kanál>) se berou z tabulky network.
--- Nové sítě X a TikTok (jen pokud ještě nejsou); objeví se i ve výběru sítí v profilu vystavovatele.
+-- Nové sítě X a TikTok (jen pokud ještě nejsou). Objeví se i ve výběru sítí v profilu vystavovatele.
 -- Ikony podle Fomantic UI 2.9.2 (twitter, tiktok). MySQL i MariaDB.
 
 ALTER TABLE network ADD COLUMN channel VARCHAR(10) CHARACTER SET ascii NULL DEFAULT NULL;
