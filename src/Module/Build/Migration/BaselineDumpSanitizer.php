@@ -28,7 +28,7 @@ final class BaselineDumpSanitizer
      * Odstraní řádkové `--` komentáře a běžné block komentáře (ponechá MySQL/MariaDB versioned).
      * Manipulator::sqlExplode dělí podle `;` i uvnitř `--` komentářů → `;` v komentáři rozbije import.
      */
-    private static function stripPlainComments(string $sql): string
+    public static function stripPlainComments(string $sql): string
     {
         $sql = preg_replace('#/\*(?!\!|M!)[\s\S]*?\*/#', '', $sql) ?? $sql;
 
