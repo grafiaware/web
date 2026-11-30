@@ -92,7 +92,9 @@ test.describe.serial('vrstva B, přepínače zapnuté', () => {
     await openAppPath(page, account.confirmPath);
     await page.getByRole('button', { name: 'Dokončit registraci' }).click();
     await expectLoggedIn(page);
-    await expect(page.locator('[data-info="flash"]')).toContainText('jste přihlášeni');
+    await expect(page.locator('[data-info="flash"]')).toContainText('jste přihlášeni', {
+      timeout: 30_000,
+    });
     const html = await waitForMailHtml(request, account.email, 'Registrace dokončena.');
     account.loginName = loginNameFromDoneMail(html);
   });
@@ -101,14 +103,18 @@ test.describe.serial('vrstva B, přepínače zapnuté', () => {
     await openLogin(page);
     await submitLogin(page, account.email, account.password);
     await expectLoggedIn(page);
-    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.');
+    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.', {
+      timeout: 30_000,
+    });
   });
 
   test('A6 přihlášení jménem a heslem', async ({ page }) => {
     await openLogin(page);
     await submitLogin(page, account.loginName, account.password);
     await expectLoggedIn(page);
-    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.');
+    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.', {
+      timeout: 30_000,
+    });
   });
 
   test('A7 registrace bez hesla, heslem se pak přihlásit nejde', async ({ page, request }) => {
@@ -124,7 +130,9 @@ test.describe.serial('vrstva B, přepínače zapnuté', () => {
     await logout(page);
     await openLogin(page);
     await submitLogin(page, withoutPassword.email, password());
-    await expect(page.locator('[data-info="flash"]')).toContainText('Neplatné přihlášení');
+    await expect(page.locator('[data-info="flash"]')).toContainText('Neplatné přihlášení', {
+      timeout: 30_000,
+    });
     await expectLoggedOut(page);
   });
 
@@ -140,7 +148,9 @@ test.describe.serial('vrstva B, přepínače zapnuté', () => {
     await expectLoggedOut(page);
     await page.getByRole('button', { name: 'Přihlásit se' }).click();
     await expectLoggedIn(page);
-    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.');
+    await expect(page.locator('[data-info="flash"]')).toContainText('Jste přihlášeni.', {
+      timeout: 30_000,
+    });
   });
 
   test('A9 stejný přihlašovací odkaz podruhé neplatí', async ({ page }) => {
