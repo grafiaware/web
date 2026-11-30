@@ -7,13 +7,15 @@ use Application\Feature\FeatureFlags;
 use Auth\Model\Entity\Credentials;
 use Auth\Model\Entity\LoginAggregateFull;
 use Site\ConfigurationCache;
+use Configuration\RootLocalConfiguration;
 
 /**
  * A9 (docs/vp/zadani/A9.md): účet global_role_grantor definovaný v konfiguraci na serveru.
  *
  * Není v DB (nemá řádek v login ani credentials), proto ho nejde přes web odebrat, převzít ani mu změnit heslo.
- * Konfigurace: app/Site/<Site>/ConfigurationRoot.local.php (není v gitu, viz .gitignore a #92):
- *   return ['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => '<hash>'];
+ * Konfigurace: app/Site/<Site>/ConfigurationRoot.local.php (není v gitu, viz .gitignore a #92), sekce 'roleGrantor':
+ *   return ['roleGrantor' => ['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => '<hash>'], …];
+ * (formát souboru: Configuration\RootLocalConfiguration; starší formát bez sekcí se čte také)
  * Hash vytvoří scripts/global-role-grantor-hash.php. Bez souboru, s enabled = false nebo s vypnutým přepínačem
  * vp.sprava-roli účet neexistuje.
  * Dokud je zapnutý, zobrazuje se na každé stránce varování (web se nesmí používat).
@@ -32,14 +34,10 @@ final class GlobalRoleGrantor {
     }
 
     /**
-     * Načte konfiguraci ze souboru (volá Configuration*::auth() dané site). Chybějící soubor = null.
+     * Načte sekci 'roleGrantor' ze souboru (volá Configuration*::auth() dané site). Chybějící soubor / sekce = null.
      */
     public static function loadConfigFile(string $file): ?array {
-        if (!is_file($file)) {
-            return null;
-        }
-        $config = require $file;
-        return is_array($config) ? $config : null;
+        return RootLocalConfiguration::section($file, RootLocalConfiguration::ROLE_GRANTOR);
     }
 
     public function isActive(): bool {

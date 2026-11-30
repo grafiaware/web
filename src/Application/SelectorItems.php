@@ -26,6 +26,7 @@ use Events\Middleware\Events\Events;
 use Sendmail\Middleware\Sendmail\Sendmail;
 
 use Build\Middleware\Build\Build;
+use Build\Middleware\BuildAccess\BuildAccess;
 use Build\Middleware\MigrationDrift\MigrationDriftMiddleware;
 use ResponseTime\Middleware\ResponseTime;
 use Consent\Middleware\ConsentLogger\ConsentLogger;
@@ -155,7 +156,7 @@ class SelectorItems {
                     new SecurityStatus(),
                     new FlashStatus(),
                     new PresentationStatus(),
-                    new Firewall(new HasRole($this->app, RoleEnum::SUPERVISOR)),
+                    new BuildAccess(),     // ADR 003: role build_operator, nebo účet global_build_operator z konfigurace
                     new UnlockStatus(),
                     new Build(),
                 ];

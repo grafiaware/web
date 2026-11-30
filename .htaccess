@@ -6,6 +6,9 @@ Options +FollowSymLinks
 
 RewriteEngine On
 
+# ADR 003: hlavička Authorization (HTTP Basic auth Build panelu /build) i při PHP jako CGI/FPM
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 RewriteBase "/web/"
 
 #RewriteRule ^(.*) indexunderreconstuction.html [QSA,L]

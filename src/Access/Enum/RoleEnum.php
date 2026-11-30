@@ -32,4 +32,9 @@ class RoleEnum  extends Enum {
     const AUTH_ROLE_GRANTOR = 'auth_role_grantor';
     const RED_ROLE_GRANTOR = 'red_role_grantor';
     const EVENTS_ROLE_GRANTOR = 'events_role_grantor';
+    // ADR 003 (docs/architektura/003-pristup-build.md): přístup k Build panelu /build
+    /** Role z tabulky role – přiděluje global_role_grantor / auth_role_grantor (ne supervisor). */
+    const BUILD_OPERATOR = 'build_operator';
+    /** Účet z konfigurace na serveru (ConfigurationRoot.local.php, buildOperator) – pseudorole, není v tabulce role, nejde přidělit. */
+    const GLOBAL_BUILD_OPERATOR = 'global_build_operator';
 }
