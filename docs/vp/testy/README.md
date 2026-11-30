@@ -12,6 +12,8 @@ název `<kódy balíků>-test-<co se testuje>.md`.
 | [R1-test-rezervace.md](R1-test-rezervace.md) | R1 – rezervace míst na přednáškách pro školy | `vp.rezervace` |
 | [F1-F2-test-odkazy.md](F1-F2-test-odkazy.md) | F1, F2 – trvalé odkazy s měřením, zdroj registrace, promo kit | `vp.odkazy` |
 | [F3-test-qr-plakaty.md](F3-test-qr-plakaty.md) | F3 – QR z QRdirectoru, QR webu, podklad plakátu PDF, ověření QR | `vp.qr-plakaty` |
+| [N1-test-nasazeni.md](N1-test-nasazeni.md) | Nasazení na nový server: DB, baseline, Build panel (`global_build_operator`, HTTP/HTTPS), migrace, `global_role_grantor`, první role – Docker i server | (část 6: přepínače správy účtů) |
+| [P1-test-zajem-o-pozici.md](P1-test-zajem-o-pozici.md) | Proces návštěvník → firma: profil se životopisem, zástupce a firma, zájem o pozici, e-maily, kdo co vidí – **předpoklad N1** | `vp.profil-dokumenty`, `vp.zajem-email` |
 
 Vyplněné protokoly z proběhlých testů: [protokoly/](protokoly/README.md).
 
