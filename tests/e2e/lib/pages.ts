@@ -56,7 +56,12 @@ export async function sendLoginLink(page: Page, email: string): Promise<void> {
 }
 
 export async function logout(page: Page): Promise<void> {
-  await page.locator('.logout button[name="logout"]').click({ force: true });
+  // Tlačítko Odhlásit je v .menu Semantic UI dropdownu (.ui.dropdown .menu má display: none,
+  // tlačítko má nulovou velikost). Uživatel ho zviditelní kliknutím na ikonu odhlášení.
+  const logoutButton = page.locator('.logout button[name="logout"]');
+  await page.locator('.logout .ui.dropdown.button').click();
+  await expect(logoutButton).toBeVisible();
+  await logoutButton.click();
   await expect(page.locator('.logout')).toHaveCount(0);
   await expect(flashMessage(page)).toContainText('Jste odhlášeni', {
     timeout: FLASH_AFTER_ACTION_TIMEOUT_MS,
