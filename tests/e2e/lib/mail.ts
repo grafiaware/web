@@ -1,7 +1,8 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { clearMailbox } from './clear-mailbox';
 import { appPathFromMail, loginNameFromDoneMail } from './mail-path';
 
-export { appPathFromMail, loginNameFromDoneMail };
+export { appPathFromMail, loginNameFromDoneMail, clearMailbox };
 
 /**
  * smtp4dev jen přes HTTP API. Tělo zprávy ani odkaz se nevypisují do logu testu.
@@ -12,13 +13,6 @@ export function smtpBase(): string {
 }
 
 type Summary = { id?: string; subject?: string; to?: string | string[] };
-
-export async function clearMailbox(request: APIRequestContext): Promise<void> {
-  const res = await request.delete(`${smtpBase()}/api/Messages`);
-  if (!res.ok()) {
-    throw new Error(`smtp4dev DELETE /api/Messages vrátilo stav ${res.status()}.`);
-  }
-}
 
 async function listMessages(request: APIRequestContext): Promise<Summary[]> {
   const res = await request.get(`${smtpBase()}/api/Messages`);
