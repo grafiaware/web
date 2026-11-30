@@ -67,9 +67,10 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
       Produkční hodnoty, které se nesmí přepsat (Z13 #69): `.htaccess` (`RewriteBase "/"`, Expires),
       `app/Site/active-site.php`, `mail.paramsname` (`najdisi`), base path, přístupy k DB.
       Pozn.: v `published_najdisi` je teď `active-site.php` = `OtevreneAteliery` – **[ověřit]**, zda je to záměr.
-- [ ] **Účet `global_build_operator`** (ADR 003): `php scripts/global-role-grantor-hash.php buildOperator` → hash do
-      `app/Site/NajdiSi/ConfigurationRoot.local.php`, sekce `buildOperator`, `'enabled' => true` (vzor
-      `ConfigurationRoot.local.php.example`; soubor jen na serveru, ne do gitu).
+- [ ] **Účet `global_build_operator`** (ADR 003): `php scripts/global-account-hash.php` → hash do
+      `app/Site/NajdiSi/ConfigurationRoot.local.php`, sekce `buildOperator`, `'enabled' => true`, `'valid' => 'hh:mm'`
+      (vzor `ConfigurationRoot.local.php.example`; soubor jen na serveru, ne do gitu). Platnost běží od nahrání souboru –
+      nahrát až v den vydání, s rezervou na migrace.
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily: subdoména posílá přes produkční SMTP na skutečné adresy – testovat jen s vlastními adresami.

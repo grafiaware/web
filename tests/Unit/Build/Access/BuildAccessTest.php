@@ -30,16 +30,50 @@ final class BuildAccessTest extends TestCase {
         return $request;
     }
 
+    private const MODIFIED = 1_800_000_000;
+
+    private function config(array $override = []): array {
+        return $override + ['enabled' => true, 'loginName' => 'global_build_operator',
+            'passwordHash' => password_hash('heslo-pro-build-123', PASSWORD_DEFAULT),
+            'valid' => '02:00', GlobalBuildOperator::FILE_MODIFIED => self::MODIFIED];
+    }
+
     public function testOperatorFromConfiguration(): void {
         $hash = password_hash('heslo-pro-build-123', PASSWORD_DEFAULT);
-        $operator = new GlobalBuildOperator(['enabled' => true, 'loginName' => 'global_build_operator', 'passwordHash' => $hash]);
+        $operator = new GlobalBuildOperator($this->config(['passwordHash' => $hash]), self::MODIFIED + 60);
         $this->assertTrue($operator->verify('Global_Build_Operator', 'heslo-pro-build-123'));
         $this->assertFalse($operator->verify('global_build_operator', 'spatne'));
         $this->assertFalse($operator->verify('jiny', 'heslo-pro-build-123'));
-        $this->assertFalse((new GlobalBuildOperator(['enabled' => false, 'passwordHash' => $hash]))->verify('global_build_operator', 'heslo-pro-build-123'));
-        $this->assertFalse((new GlobalBuildOperator(['enabled' => true, 'passwordHash' => '']))->isActive());
+        $this->assertFalse((new GlobalBuildOperator($this->config(['enabled' => false]), self::MODIFIED))->verify('global_build_operator', 'heslo-pro-build-123'));
+        $this->assertFalse((new GlobalBuildOperator($this->config(['passwordHash' => '']), self::MODIFIED))->isActive());
         $this->assertFalse((new GlobalBuildOperator(null))->isActive());
         $this->assertSame(RoleEnum::GLOBAL_BUILD_OPERATOR, $operator->loginAggregate()->getCredentials()->getRoleFk());
+    }
+
+    /** 'valid' => 'hh:mm' od poslední změny souboru. */
+    public function testValidity(): void {
+        $this->assertTrue((new GlobalBuildOperator($this->config(), self::MODIFIED + 7200))->isActive(), 'přesně 2 h – ještě platí');
+        $expired = new GlobalBuildOperator($this->config(), self::MODIFIED + 7201);
+        $this->assertFalse($expired->isActive());
+        $this->assertTrue($expired->isConfigured());
+        $this->assertTrue($expired->isExpired());
+        $this->assertFalse($expired->verify('global_build_operator', 'heslo-pro-build-123'));
+        $this->assertSame(self::MODIFIED + 5400, (new GlobalBuildOperator($this->config(['valid' => '1:30'])))->validUntil());
+        $this->assertFalse((new GlobalBuildOperator($this->config(['valid' => null]), self::MODIFIED))->isActive(), 'bez valid se nepřihlásí');
+        $this->assertFalse((new GlobalBuildOperator($this->config([GlobalBuildOperator::FILE_MODIFIED => null]), self::MODIFIED))->isActive());
+        $this->assertNull(GlobalBuildOperator::parseValid('2h'));
+        $this->assertNull(GlobalBuildOperator::parseValid('00:00'));
+        $this->assertNull(GlobalBuildOperator::parseValid('01:75'));
+        $this->assertSame(600, GlobalBuildOperator::parseValid('00:10'));
+    }
+
+    public function testLoadConfigFileAddsModifiedTime(): void {
+        $file = tempnam(sys_get_temp_dir(), 'root') . '.php';
+        file_put_contents($file, "<?php return ['buildOperator' => ['enabled' => true, 'valid' => '01:00']];");
+        touch($file, self::MODIFIED);
+        $section = GlobalBuildOperator::loadConfigFile($file);
+        unlink($file);
+        $this->assertSame(self::MODIFIED, $section[GlobalBuildOperator::FILE_MODIFIED]);
     }
 
     public function testModeAndSessionRoles(): void {
@@ -92,9 +126,8 @@ final class BuildAccessTest extends TestCase {
         ]);
         $this->assertSame('a', $new['roleGrantor']['passwordHash']);
         $this->assertSame('b', $new['buildOperator']['passwordHash']);
-        $old = RootLocalConfiguration::normalize(['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => 'a']);
-        $this->assertSame('a', $old['roleGrantor']['passwordHash'], 'starší formát A9 = roleGrantor');
-        $this->assertNull($old['buildOperator']);
+        $flat = RootLocalConfiguration::normalize(['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => 'a']);
+        $this->assertNull($flat['roleGrantor'], 'jen formát se sekcemi');
         $this->assertSame(['roleGrantor' => null, 'buildOperator' => null], RootLocalConfiguration::normalize(null));
         $this->assertNull(RootLocalConfiguration::section('/neexistuje/ConfigurationRoot.local.php', 'buildOperator'));
     }

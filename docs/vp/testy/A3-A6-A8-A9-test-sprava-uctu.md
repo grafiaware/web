@@ -70,8 +70,8 @@ a ADMIN ROLE v testu otevírají **přímou adresou** (Příprava P4) a viditeln
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
 | P1 | Záloha DB `single_login` a `events` (úklid A3 maže data); migrace v `/build` spuštěné (etapa 0) | V `/build` žádná čekající migrace | | |
-| P2 | Účet **supervisora** z DB baseline: přihlásit se. Neznáte-li heslo, nastavte ho na kopii DB: hash z `php scripts/global-role-grantor-hash.php` a `UPDATE credentials SET password_hash = '<hash>' WHERE login_name_fk = '<supervisor>';` | Supervisor přihlášen | | |
-| P3 | `php scripts/global-role-grantor-hash.php` (heslo aspoň 12 znaků); zkopírujte `app/Site/NajdiSi/ConfigurationRoot.local.php.example` jako `ConfigurationRoot.local.php`, `'enabled' => true`, vložte hash (potřeba až v části 2) | `git status` soubor neukazuje (je v `.gitignore`) | | |
+| P2 | Účet **supervisora** z DB baseline: přihlásit se. Neznáte-li heslo, nastavte ho na kopii DB: hash z `php scripts/global-account-hash.php` a `UPDATE credentials SET password_hash = '<hash>' WHERE login_name_fk = '<supervisor>';` | Supervisor přihlášen | | |
+| P3 | `php scripts/global-account-hash.php` (heslo aspoň 12 znaků); zkopírujte `app/Site/NajdiSi/ConfigurationRoot.local.php.example` jako `ConfigurationRoot.local.php`, v sekci `roleGrantor` `'enabled' => true`, vložte hash (potřeba až v části 2) | `git status` soubor neukazuje (je v `.gitignore`) | | |
 | P4 | Adresy stránek: jako supervisor zapněte editační režim, ve stromu klikněte na ADMIN CREDENTIALS a ADMIN ROLE a adresy z prohlížeče zapište do Záznamu testu | V DB z baseline `web/v1/page/item/6780c42d2a6af` a `web/v1/page/item/695925b0b7391` | | |
 
 ## 1. K1 (etapa 2, A9 vypnuto), varianta (a)

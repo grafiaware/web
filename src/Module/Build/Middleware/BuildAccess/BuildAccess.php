@@ -72,10 +72,8 @@ class BuildAccess extends AppMiddlewareAbstract implements MiddlewareInterface {
         if (isset($credentials)) {
             $this->failure($request, $credentials[0]);
         }
-        $message = $operator->isActive()
-            ? 'Build panel: přihlaste se účtem z konfigurace serveru, nebo jako uživatel webu s rolí build_operator.'
-            : 'Build panel: účet z konfigurace serveru není zapnutý (ConfigurationRoot.local.php, buildOperator). '
-              . 'Přístup má uživatel webu s rolí build_operator.';
+        $message = 'Build panel: ' . $this->operatorState($operator)
+            . ' Přístup má také uživatel webu s rolí build_operator.';
         return $this->text(401, $message)
             ->withHeader('WWW-Authenticate', 'Basic realm="' . self::REALM . '", charset="UTF-8"');
     }
@@ -97,7 +95,22 @@ class BuildAccess extends AppMiddlewareAbstract implements MiddlewareInterface {
             $this->failure($request, $login);
             $error = 'Neplatné přihlášení.';
         }
-        return $this->html(200, $this->loginPage($base . '/login', $error, $operator->isActive()));
+        return $this->html(200, $this->loginPage($base . '/login', $error, $operator->isActive(), $this->operatorState($operator)));
+    }
+
+    private function operatorState(GlobalBuildOperator $operator): string {
+        if (!$operator->isConfigured()) {
+            return 'Účet z konfigurace serveru není zapnutý (ConfigurationRoot.local.php, buildOperator).';
+        }
+        $until = $operator->validUntil();
+        if ($until === null) {
+            return "Účet z konfigurace serveru nemá platnost – doplňte 'valid' => 'hh:mm' (ConfigurationRoot.local.php, buildOperator).";
+        }
+        if ($operator->isExpired()) {
+            return 'Platnost účtu z konfigurace serveru vypršela ' . date('j. n. Y H:i', $until)
+                . ' – pro prodloužení soubor ConfigurationRoot.local.php znovu uložte / nahrajte.';
+        }
+        return 'Přihlaste se účtem z konfigurace serveru (platí do ' . date('j. n. Y H:i', $until) . ').';
     }
 
     private function failure(ServerRequestInterface $request, string $login): void {
@@ -106,14 +119,14 @@ class BuildAccess extends AppMiddlewareAbstract implements MiddlewareInterface {
         usleep(self::FAILURE_DELAY_MICROSECONDS);
     }
 
-    private function loginPage(string $action, ?string $error, bool $active): string {
+    private function loginPage(string $action, ?string $error, bool $active, string $state): string {
         $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES);
         return '<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Build panel – přihlášení</title></head>'
             . '<body style="font-family: sans-serif; margin: 2em;">'
             . '<h1>Build panel</h1>'
             . '<p>Přihlášení účtem z konfigurace serveru (jen mimo produkci bez HTTPS). '
             . 'Uživatel webu s rolí build_operator se přihlásí na webu.</p>'
-            . ($active ? '' : '<p style="color: #b00;">Účet z konfigurace není zapnutý (ConfigurationRoot.local.php, buildOperator).</p>')
+            . ($active ? '' : '<p style="color: #b00;">' . $e($state) . '</p>')
             . ($error !== null ? '<p style="color: #b00;">' . $e($error) . '</p>' : '')
             . '<form method="POST" action="' . $e($action) . '">'
             . '<p><label>Jméno <input name="login" autocomplete="username" required></label></p>'

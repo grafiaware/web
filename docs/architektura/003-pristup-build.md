@@ -21,8 +21,9 @@ Přístup k `/build` má:
 1. **uživatel webu s rolí `build_operator`** (řádek v tabulce `role`, migrace `auth/20261130000001_build_operator_role.sql`);
    přiděluje ji `global_role_grantor` / `auth_role_grantor` (A9, přepínač `vp.sprava-roli`). Supervisor (matice A6) ji přidělit nesmí;
 2. **účet `global_build_operator` jen v konfiguraci** (pseudorole, nikdy v DB, nejde přidělit) –
-   `app/Site/<Site>/ConfigurationRoot.local.php`, sekce `buildOperator`, hash `php scripts/global-role-grantor-hash.php buildOperator`,
-   po zásahu `enabled => false` nebo smazat soubor. Ověření jen proti hashi, bez DB a bez přepínačů:
+   `app/Site/<Site>/ConfigurationRoot.local.php`, sekce `buildOperator`, hash `php scripts/global-account-hash.php`
+   (stejný skript pro oba účty), po zásahu `enabled => false` nebo smazat soubor. **`'valid' => 'hh:mm'`** (povinné):
+   účet platí jen tuto dobu od poslední změny souboru (čas souboru na serveru) – pojistka proti zapomenutí. Ověření jen proti hashi, bez DB a bez přepínačů:
    - **B2 – HTTP Basic auth:** na produkčním serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) vždy, jinde při HTTPS;
    - **B1 – formulář `/build/login`:** jen mimo produkci bez HTTPS (např. WAMP); přihlášení se uloží do session jako
      pseudorole `global_build_operator`, odhlášení `POST /build/logout`.
@@ -34,11 +35,9 @@ Soubor `ConfigurationRoot.local.php` má sekce (čte `Configuration\RootLocalCon
 ```php
 return [
     'roleGrantor'   => ['enabled' => false, 'loginName' => 'global_role_grantor',   'passwordHash' => ''],
-    'buildOperator' => ['enabled' => false, 'loginName' => 'global_build_operator', 'passwordHash' => ''],
+    'buildOperator' => ['enabled' => false, 'loginName' => 'global_build_operator', 'passwordHash' => '', 'valid' => '02:00'],
 ];
 ```
-
-Starší formát A9 (pole účtu `global_role_grantor` na nejvyšší úrovni) se čte jako `roleGrantor`.
 
 ## Implementace
 
@@ -62,5 +61,5 @@ Starší formát A9 (pole účtu `global_role_grantor` na nejvyšší úrovni) s
 
 ## Další možné kroky (nerozhodnuto)
 
-- `validUntil` / `allowedIps` u účtu z konfigurace; varování na webu, dokud je účet zapnutý (jako u `global_role_grantor`).
+- Varování na webu, dokud je účet zapnutý (jako u `global_role_grantor`). Povolené IP adresy se nedělají (Petr, 30. 11.).
 - Na produkci omezit Build panel na migrace (`dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` jen mimo produkci).

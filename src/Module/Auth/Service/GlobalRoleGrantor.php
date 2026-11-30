@@ -15,8 +15,8 @@ use Configuration\RootLocalConfiguration;
  * Není v DB (nemá řádek v login ani credentials), proto ho nejde přes web odebrat, převzít ani mu změnit heslo.
  * Konfigurace: app/Site/<Site>/ConfigurationRoot.local.php (není v gitu, viz .gitignore a #92), sekce 'roleGrantor':
  *   return ['roleGrantor' => ['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => '<hash>'], …];
- * (formát souboru: Configuration\RootLocalConfiguration; starší formát bez sekcí se čte také)
- * Hash vytvoří scripts/global-role-grantor-hash.php. Bez souboru, s enabled = false nebo s vypnutým přepínačem
+ * (formát souboru: Configuration\RootLocalConfiguration)
+ * Hash vytvoří scripts/global-account-hash.php. Bez souboru, s enabled = false nebo s vypnutým přepínačem
  * vp.sprava-roli účet neexistuje.
  * Dokud je zapnutý, zobrazuje se na každé stránce varování (web se nesmí používat).
  */

@@ -10,8 +10,7 @@ namespace Configuration;
  *       'roleGrantor'   => ['enabled' => …, 'loginName' => 'global_role_grantor',   'passwordHash' => '…'],  // A9
  *       'buildOperator' => ['enabled' => …, 'loginName' => 'global_build_operator', 'passwordHash' => '…'],  // /build
  *   ];
- * Starší formát A9 (jen pole účtu global_role_grantor na nejvyšší úrovni) se čte jako 'roleGrantor'.
- * Hash hesla: php scripts/global-role-grantor-hash.php [roleGrantor|buildOperator]
+ * Hash hesla: php scripts/global-account-hash.php (pro každý účet zvlášť).
  */
 final class RootLocalConfiguration {
 
@@ -35,14 +34,6 @@ final class RootLocalConfiguration {
      * @return array{roleGrantor: ?array, buildOperator: ?array}
      */
     public static function normalize(?array $config): array {
-        if ($config === null) {
-            return [self::ROLE_GRANTOR => null, self::BUILD_OPERATOR => null];
-        }
-        $isOldFormat = !array_key_exists(self::ROLE_GRANTOR, $config) && !array_key_exists(self::BUILD_OPERATOR, $config)
-            && (array_key_exists('passwordHash', $config) || array_key_exists('enabled', $config));
-        if ($isOldFormat) {
-            return [self::ROLE_GRANTOR => $config, self::BUILD_OPERATOR => null];
-        }
         return [
             self::ROLE_GRANTOR => is_array($config[self::ROLE_GRANTOR] ?? null) ? $config[self::ROLE_GRANTOR] : null,
             self::BUILD_OPERATOR => is_array($config[self::BUILD_OPERATOR] ?? null) ? $config[self::BUILD_OPERATOR] : null,
