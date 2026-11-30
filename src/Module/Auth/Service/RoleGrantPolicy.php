@@ -12,7 +12,8 @@ use Application\Feature\FeatureFlags;
  * Zapnutý = role „grantor“: global_role_grantor (z konfigurace) a auth_role_grantor všechny role z tabulky role,
  * red_role_grantor editor, events_role_grantor visitor a representative.
  *
- * Pseudorole global_role_grantor se nepřiděluje nikdy (není v tabulce role).
+ * Pseudorole global_role_grantor a global_build_operator se nepřidělují nikdy (nejsou v tabulce role).
+ * Role build_operator (přístup k /build, ADR 003) jen s přepínačem – global_role_grantor a auth_role_grantor.
  * Pravidla pro změnu role existujícího účtu (platí vždy, i s vypnutým přepínačem – oprava bezpečnostní chyby):
  * nikdo nemění vlastní roli; měnit smí jen ten, kdo smí přidělit současnou roli účtu (nebo účet roli nemá);
  * nová role musí být v jeho seznamu, nebo „žádná“.
@@ -77,7 +78,12 @@ final class RoleGrantPolicy {
         if (!$this->canManageAccounts($actorRole)) {
             return [];
         }
-        $allRoles = array_values(array_filter($allRoles, fn($r) => $r !== RoleEnum::GLOBAL_ROLE_GRANTOR && $r !== ''));
+        // pseudorole z konfigurace se nepřidělují nikdy; build_operator (ADR 003) jen grantoři A9, ne supervisor (A6)
+        $never = [RoleEnum::GLOBAL_ROLE_GRANTOR, RoleEnum::GLOBAL_BUILD_OPERATOR, ''];
+        if (!$this->grantorsEnabled) {
+            $never[] = RoleEnum::BUILD_OPERATOR;
+        }
+        $allRoles = array_values(array_filter($allRoles, fn($r) => !in_array($r, $never, true)));
         $limit = $this->matrix()[$actorRole];
         return $limit === null ? $allRoles : array_values(array_intersect($allRoles, $limit));
     }

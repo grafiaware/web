@@ -1,11 +1,11 @@
 <?php
 /**
- * A9 (docs/vp/zadani/A9.md): hash hesla pro účet global_role_grantor.
+ * Hash hesla pro účty, které existují jen v konfiguraci na serveru (app/Site/<Site>/ConfigurationRoot.local.php):
+ * global_role_grantor (sekce roleGrantor, A9) a global_build_operator (sekce buildOperator, ADR 003).
  *
- * Použití (na serveru nebo lokálně, PHP 8.4):
- *     php scripts/global-role-grantor-hash.php
- * Skript se zeptá na heslo (dvakrát, bez zobrazení) a vypíše řádek pro app/Site/<Site>/ConfigurationRoot.local.php.
- * Heslo se nikam neukládá.
+ * Použití (na serveru nebo lokálně, PHP 8.4) – pro každý účet zvlášť:
+ *     php scripts/global-account-hash.php
+ * Skript se zeptá na heslo (dvakrát, bez zobrazení) a vypíše řádek 'passwordHash' pro sekci účtu. Heslo se nikam neukládá.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -27,7 +27,7 @@ function readHidden(string $prompt): string {
 }
 
 $minLength = 12;
-$password = readHidden('Heslo pro global_role_grantor: ');
+$password = readHidden('Heslo: ');
 if (mb_strlen($password) < $minLength) {
     fwrite(STDERR, "Heslo musí mít nejméně {$minLength} znaků." . PHP_EOL);
     exit(1);
@@ -37,5 +37,5 @@ if (readHidden('Heslo znovu: ') !== $password) {
     exit(1);
 }
 $hash = password_hash($password, PASSWORD_DEFAULT);
-fwrite(STDOUT, PHP_EOL . "Do ConfigurationRoot.local.php vložte:" . PHP_EOL . PHP_EOL
+fwrite(STDOUT, PHP_EOL . "Do ConfigurationRoot.local.php, do sekce účtu (roleGrantor / buildOperator), vložte:" . PHP_EOL . PHP_EOL
     . "    'passwordHash' => '" . $hash . "'," . PHP_EOL . PHP_EOL);

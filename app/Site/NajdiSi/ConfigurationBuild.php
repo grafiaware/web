@@ -18,6 +18,9 @@ class ConfigurationBuild {
     public static function build() {
         return [
             #################################
+            # ADR 003: účet global_build_operator pro /build – jen na serveru (ConfigurationRoot.local.php, sekce buildOperator)
+            'buildOperator' => \Build\Service\Access\GlobalBuildOperator::loadConfigFile(__DIR__ . '/ConfigurationRoot.local.php'),
+            #################################
             # Sekce konfigurace uživatele databáze
             # - konfigurováni dva uživatelé - jeden pro vývoj a druhý pro běh na produkčním stroji
             # - uživatelé musí mít

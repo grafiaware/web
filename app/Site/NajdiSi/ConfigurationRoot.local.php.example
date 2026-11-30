@@ -1,15 +1,29 @@
 <?php
 /**
- * A9 (docs/vp/zadani/A9.md): vzor konfigurace účtu global_role_grantor.
+ * Vzor konfigurace účtů, které existují jen v konfiguraci na serveru (nikdy v DB):
+ * - roleGrantor   – global_role_grantor, A9 (docs/vp/zadani/A9.md): přidělování rolí a správa účtů,
+ * - buildOperator – global_build_operator, ADR 003 (docs/architektura/003-pristup-build.md): Build panel /build
+ *                   (migrace i tehdy, když web nefunguje).
  *
  * Zkopírujte jako ConfigurationRoot.local.php (stejná složka) JEN na serveru – soubor je v .gitignore a nesmí do gitu.
- * Hash hesla vytvořte:  php scripts/global-role-grantor-hash.php
+ * Hash hesla vytvořte (pro každý účet zvlášť):  php scripts/global-account-hash.php
  *
- * Účet smí jen přidělovat role a spravovat účty. Dokud je zapnutý, web na každé stránce varuje, že se nesmí používat.
- * Po dokončení zásahu nastavte 'enabled' => false nebo soubor smažte.
+ * Účty zapínejte jen na dobu zásahu. Po dokončení nastavte 'enabled' => false nebo soubor smažte.
+ * global_role_grantor: dokud je zapnutý, web na každé stránce varuje, že se nesmí používat (a jen s přepínačem vp.sprava-roli).
+ * global_build_operator: přihlášení do /build – HTTP Basic auth (produkce, HTTPS), mimo produkci bez HTTPS formulář /build/login.
+ *   'valid' => 'hh:mm' – účet platí jen tuto dobu od poslední změny tohoto souboru (čas změny souboru na serveru,
+ *   tj. od nahrání / uložení). Po uplynutí se nepřihlásí, i když je 'enabled' => true; prodloužení = znovu uložit soubor.
  */
 return [
-    'enabled' => false,
-    'loginName' => 'global_role_grantor',
-    'passwordHash' => '',
+    'roleGrantor' => [
+        'enabled' => false,
+        'loginName' => 'global_role_grantor',
+        'passwordHash' => '',
+    ],
+    'buildOperator' => [
+        'enabled' => false,
+        'loginName' => 'global_build_operator',
+        'passwordHash' => '',
+        'valid' => '02:00',     // hh:mm – platnost od poslední změny tohoto souboru
+    ],
 ];
