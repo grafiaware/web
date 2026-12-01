@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Test\Unit\Build\Access;
+namespace Test\Unit\Firewall;
 
 use Access\Enum\RoleEnum;
-use Build\Service\Access\BuildAccessPolicy;
+use Firewall\Middleware\OperatorAccess\OperatorAccessPolicy;
+use Firewall\Middleware\OperatorAccess\OperatorArea;
 use Build\Service\Access\GlobalBuildOperator;
 use Configuration\RootLocalConfiguration;
 use PHPUnit\Framework\TestCase;
@@ -12,9 +13,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 
 /**
- * ADR 003: přístup k Build panelu – účet z konfigurace, režim B1/B2, Basic auth, původ POST, formát konfigurace.
+ * ADR 003: přístup k oblastem operátora (/build, /authmail) – účet z konfigurace, režim B1/B2, Basic auth, původ POST,
+ * cesty oblasti, akce zakázané na produkci, formát konfigurace.
  */
-final class BuildAccessTest extends TestCase {
+final class OperatorAccessTest extends TestCase {
 
     private function request(string $method = 'GET', array $headers = [], array $server = [],
             string $scheme = 'http', string $host = 'web.test'): ServerRequestInterface {
@@ -47,7 +49,7 @@ final class BuildAccessTest extends TestCase {
         $this->assertFalse((new GlobalBuildOperator($this->config(['enabled' => false]), self::MODIFIED))->verify('global_build_operator', 'heslo-pro-build-123'));
         $this->assertFalse((new GlobalBuildOperator($this->config(['passwordHash' => '']), self::MODIFIED))->isActive());
         $this->assertFalse((new GlobalBuildOperator(null))->isActive());
-        $this->assertSame(RoleEnum::GLOBAL_BUILD_OPERATOR, $operator->loginAggregate()->getCredentials()->getRoleFk());
+        $this->assertSame(RoleEnum::BUILD_OPERATOR, $operator->loginAggregate()->getCredentials()->getRoleFk());
     }
 
     /** 'valid' => 'hh:mm' od poslední změny souboru. */
@@ -77,12 +79,12 @@ final class BuildAccessTest extends TestCase {
     }
 
     public function testModeAndSessionRoles(): void {
-        $policy = new BuildAccessPolicy();
-        $this->assertSame(BuildAccessPolicy::MODE_BASIC, $policy->mode(true, false), 'produkce vždy Basic');
-        $this->assertSame(BuildAccessPolicy::MODE_BASIC, $policy->mode(false, true), 'HTTPS = Basic');
-        $this->assertSame(BuildAccessPolicy::MODE_FORM, $policy->mode(false, false), 'WAMP bez HTTPS = formulář');
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
+        $this->assertSame(OperatorAccessPolicy::MODE_BASIC, $policy->mode(true, false), 'produkce vždy Basic');
+        $this->assertSame(OperatorAccessPolicy::MODE_BASIC, $policy->mode(false, true), 'HTTPS = Basic');
+        $this->assertSame(OperatorAccessPolicy::MODE_FORM, $policy->mode(false, false), 'WAMP bez HTTPS = formulář');
         $this->assertTrue($policy->isAllowedSessionRole(RoleEnum::BUILD_OPERATOR));
-        $this->assertTrue($policy->isAllowedSessionRole(RoleEnum::GLOBAL_BUILD_OPERATOR));
+        $this->assertFalse($policy->isAllowedSessionRole('global_build_operator'), 'jen jedna role build_operator');
         $this->assertFalse($policy->isAllowedSessionRole(RoleEnum::SUPERVISOR), 'supervisor už ne');
         $this->assertFalse($policy->isAllowedSessionRole(null));
         $this->assertTrue($policy->isHttps($this->request('GET', [], [], 'https')));
@@ -91,7 +93,7 @@ final class BuildAccessTest extends TestCase {
     }
 
     public function testBasicCredentials(): void {
-        $policy = new BuildAccessPolicy();
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
         $this->assertSame(['op', 'p:w'], $policy->basicCredentials($this->request('GET', [], ['PHP_AUTH_USER' => 'op', 'PHP_AUTH_PW' => 'p:w'])));
         $this->assertSame(['op', 'p:w'], $policy->basicCredentials($this->request('GET', ['Authorization' => 'Basic ' . base64_encode('op:p:w')])));
         $this->assertSame(['op', 'x'], $policy->basicCredentials($this->request('GET', [], ['REDIRECT_HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('op:x')])));
@@ -100,7 +102,7 @@ final class BuildAccessTest extends TestCase {
     }
 
     public function testSameOriginPost(): void {
-        $policy = new BuildAccessPolicy();
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
         $this->assertTrue($policy->isSameOriginPost($this->request('GET', ['Origin' => 'https://zly.example'])), 'GET se nekontroluje');
         $this->assertTrue($policy->isSameOriginPost($this->request('POST', ['Sec-Fetch-Site' => 'same-origin'])));
         $this->assertFalse($policy->isSameOriginPost($this->request('POST', ['Sec-Fetch-Site' => 'cross-site'])));
@@ -111,12 +113,37 @@ final class BuildAccessTest extends TestCase {
     }
 
     public function testPaths(): void {
-        $policy = new BuildAccessPolicy();
-        $this->assertSame('/web/build', $policy->buildBasePath('/web/build/migrations/migrate'));
-        $this->assertSame('/build', $policy->buildBasePath('/build'));
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
+        $this->assertSame('/web/build', $policy->basePath('/web/build/migrations/migrate'));
+        $this->assertSame('/build', $policy->basePath('/build'));
         $this->assertTrue($policy->isLoginPath('/web/build/login'));
         $this->assertFalse($policy->isLoginPath('/build/migrations/status'));
         $this->assertTrue($policy->isLogoutPath('/build/logout'));
+        $this->assertFalse($policy->isLogoutPath('/authmail/logout'), 'logout jiné oblasti');
+
+        $mail = new OperatorAccessPolicy(OperatorArea::authMail());
+        $this->assertSame('/web/authmail', $mail->basePath('/web/authmail/v1/testmail'));
+        $this->assertSame('/authmail', $mail->basePath('/authmail'));
+        $this->assertTrue($mail->isLoginPath('/authmail/login'));
+        $this->assertTrue($mail->isLogoutPath('/web/authmail/logout/'));
+        $this->assertTrue($mail->isAllowedSessionRole(RoleEnum::BUILD_OPERATOR));
+        $this->assertFalse($mail->isAllowedSessionRole(RoleEnum::SUPERVISOR));
+    }
+
+    public function testForbiddenOnProduction(): void {
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
+        foreach (['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert'] as $action) {
+            $this->assertTrue($policy->isForbiddenOnProduction('/web/build/' . $action), $action);
+            $this->assertTrue($policy->isForbiddenOnProduction('/build/' . $action . '/'), $action);
+        }
+        foreach (['/build', '/build/listconfig', '/build/createdb', '/build/createusers',
+                '/build/migrations/status', '/build/migrations/migrate', '/build/migrations/baseline',
+                '/build/login', '/build/makeover', '/build/import/x'] as $path) {
+            $this->assertFalse($policy->isForbiddenOnProduction($path), $path);
+        }
+        $mail = new OperatorAccessPolicy(OperatorArea::authMail());
+        $this->assertFalse($mail->isForbiddenOnProduction('/authmail/v1/testmail'));
+        $this->assertFalse($mail->isForbiddenOnProduction('/authmail/make'), 'jen akce /build');
     }
 
     public function testRootLocalConfigurationFormats(): void {
