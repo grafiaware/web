@@ -8,7 +8,6 @@ use Application\Api\Catalog\BuildRouteCatalog;
 use Application\Api\Catalog\ConsentRouteCatalog;
 use Application\Api\Catalog\EventsRouteCatalog;
 use Application\Api\Catalog\RedRouteCatalog;
-use Application\Api\Catalog\SendmailRouteCatalog;
 use Application\Api\Catalog\WebRouteCatalog;
 use InvalidArgumentException;
 
@@ -25,7 +24,6 @@ final class ModuleRouteCatalogs {
     public const WEB = 'web';
     public const RED = 'red';
     public const EVENTS = 'events';
-    public const SENDMAIL = 'sendmail';
     public const BUILD = 'build';
     public const CONSENT = 'consent';
     // budoucí oddělení od red např.:
@@ -44,7 +42,6 @@ final class ModuleRouteCatalogs {
             self::WEB => WebRouteCatalog::class,
             self::RED => RedRouteCatalog::class,
             self::EVENTS => EventsRouteCatalog::class,
-            self::SENDMAIL => SendmailRouteCatalog::class,
             self::BUILD => BuildRouteCatalog::class,
             self::CONSENT => ConsentRouteCatalog::class,
         ];

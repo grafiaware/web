@@ -96,11 +96,11 @@ final class GlobalBuildOperator {
             && password_verify($password, (string) $this->config['passwordHash']);
     }
 
-    /** Přihlášený uživatel pro session (přihlášení formulářem mimo HTTPS) – pseudorole global_build_operator. */
+    /** Přihlášený uživatel pro session (přihlášení formulářem mimo HTTPS) – role build_operator, stejná jako uživatelé z DB. */
     public function loginAggregate(): LoginAggregateFull {
         $credentials = new Credentials();
         $credentials->setLoginNameFk($this->loginName());
-        $credentials->setRoleFk(RoleEnum::GLOBAL_BUILD_OPERATOR);
+        $credentials->setRoleFk(RoleEnum::BUILD_OPERATOR);
         $credentials->setPasswordHash('');
         $aggregate = new LoginAggregateFull();
         $aggregate->setLoginName($this->loginName());

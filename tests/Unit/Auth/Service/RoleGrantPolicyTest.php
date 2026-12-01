@@ -71,15 +71,14 @@ final class RoleGrantPolicyTest extends TestCase
         $this->assertNotNull($p->roleChangeDenial('g', RoleEnum::GLOBAL_ROLE_GRANTOR, 'x', null, RoleEnum::GLOBAL_ROLE_GRANTOR, $withGlobal));
     }
 
-    /** ADR 003: build_operator přidělí jen grantoři A9, supervisor (A6) ne; global_build_operator nikdo. */
+    /** ADR 003: build_operator přidělí jen grantoři A9, supervisor (A6) ne; global_build_operator je jen účet z konfigurace, role je build_operator. */
     public function testBuildOperatorRole(): void
     {
-        $withBuild = array_merge(self::A9_ROLES, [RoleEnum::BUILD_OPERATOR, RoleEnum::GLOBAL_BUILD_OPERATOR]);
+        $withBuild = array_merge(self::A9_ROLES, [RoleEnum::BUILD_OPERATOR]);
         $a9 = new RoleGrantPolicy(true);
         $this->assertContains(RoleEnum::BUILD_OPERATOR, $a9->grantableRoles(RoleEnum::GLOBAL_ROLE_GRANTOR, $withBuild));
         $this->assertContains(RoleEnum::BUILD_OPERATOR, $a9->grantableRoles(RoleEnum::AUTH_ROLE_GRANTOR, $withBuild));
         $this->assertNotContains(RoleEnum::BUILD_OPERATOR, $a9->grantableRoles(RoleEnum::RED_ROLE_GRANTOR, $withBuild));
-        $this->assertNotContains(RoleEnum::GLOBAL_BUILD_OPERATOR, $a9->grantableRoles(RoleEnum::AUTH_ROLE_GRANTOR, $withBuild));
         $a6 = new RoleGrantPolicy(false);
         $this->assertNotContains(RoleEnum::BUILD_OPERATOR, $a6->grantableRoles(RoleEnum::SUPERVISOR, $withBuild), 'supervisor ne');
         $this->assertNotNull($a6->roleChangeDenial('sup', RoleEnum::SUPERVISOR, 'x', null, RoleEnum::BUILD_OPERATOR, $withBuild));

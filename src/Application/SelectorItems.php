@@ -23,7 +23,6 @@ use Red\Middleware\Redactor\Redactor;
 use Transformator\Middleware\Transformator\Transformator;
 use Events\Middleware\Events\ValidateUser;
 use Events\Middleware\Events\Events;
-use Sendmail\Middleware\Sendmail\Sendmail;
 
 use Build\Middleware\Build\Build;
 use Firewall\Middleware\OperatorAccess\OperatorAccess;
@@ -118,7 +117,7 @@ class SelectorItems {
                     new Redactor(),
                 ];
             },
-            '/authmail' =>     // #201: testovací e-maily auth – stejný přístup jako /build (ADR 003); musí být před '/auth' (Selector: první shoda prefixu)
+            '/authmail' =>     // #201: e-maily (testovací e-mail auth, kampaně – dřív /sendmail), přístup jako /build (ADR 003); musí být před '/auth' (Selector: první shoda prefixu)
             function () {
                 return [
                     new SecurityStatus(),
@@ -150,17 +149,6 @@ class SelectorItems {
                     new ValidateUser(),
                     new UnlockStatus(),
                     new Events(),
-                ];
-            },
-            '/sendmail' =>
-            function () {
-                return [
-                    new SecurityStatus(),
-                    new FlashStatus(),
-                    new PresentationStatus(),
-                    new Firewall(new HasRole($this->app, RoleEnum::SUPERVISOR)),
-                    new UnlockStatus(),
-                    new Sendmail(),
                 ];
             },
             '/build' =>

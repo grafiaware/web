@@ -6,13 +6,16 @@ use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * ADR 003 (docs/architektura/003-pristup-build.md): pravidla přístupu k oblasti chráněné OperatorAccess
- * (Build panel /build, testovací e-maily /authmail – OperatorArea).
+ * (Build panel /build, e-maily /authmail – OperatorArea).
  *
  * Přístup má:
- * - přihlášený uživatel webu s rolí build_operator (z DB, přiděluje global_role_grantor / auth_role_grantor),
- * - účet global_build_operator z konfigurace (GlobalBuildOperator):
- *   - HTTP Basic auth – na produkčním serveru vždy, jinde při HTTPS (B2),
- *   - přihlašovací formulář /<segment>/login – jen mimo produkci bez HTTPS, např. WAMP (B1).
+ * - uživatel, který má v session roli oblasti (build_operator) – uživatel webu z DB (roli přiděluje
+ *   global_role_grantor / auth_role_grantor) nebo účet z konfigurace přihlášený formulářem; projde bez dalšího ověření,
+ * - jinak účet global_build_operator z konfigurace (GlobalBuildOperator):
+ *   - HTTP Basic auth – na produkčním serveru vždy, jinde při HTTPS (B2); ověřuje se v každém požadavku, session se nemění
+ *     (případné přihlášení na webu zůstane),
+ *   - přihlašovací formulář /<segment>/login – jen mimo produkci bez HTTPS, např. WAMP (B1); přihlášení nahradí
+ *     uživatele v session (formulář na to upozorní).
  * Supervisor přístup nemá (dřívější dočasné řešení).
  * Na produkčním serveru jsou akce OperatorArea::forbiddenOnProduction zakázané pro všechny.
  * POST jen ze stejného webu (prohlížeč posílá Basic auth i na požadavky z cizích stránek – ochrana proti CSRF).
@@ -34,7 +37,7 @@ final class OperatorAccessPolicy {
     }
 
     public function isAllowedSessionRole(?string $role): bool {
-        return $role !== null && in_array($role, $this->area->sessionRoles, true);
+        return $role !== null && $role === $this->area->role;
     }
 
     public function isHttps(ServerRequestInterface $request): bool {

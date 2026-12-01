@@ -49,7 +49,7 @@ final class OperatorAccessTest extends TestCase {
         $this->assertFalse((new GlobalBuildOperator($this->config(['enabled' => false]), self::MODIFIED))->verify('global_build_operator', 'heslo-pro-build-123'));
         $this->assertFalse((new GlobalBuildOperator($this->config(['passwordHash' => '']), self::MODIFIED))->isActive());
         $this->assertFalse((new GlobalBuildOperator(null))->isActive());
-        $this->assertSame(RoleEnum::GLOBAL_BUILD_OPERATOR, $operator->loginAggregate()->getCredentials()->getRoleFk());
+        $this->assertSame(RoleEnum::BUILD_OPERATOR, $operator->loginAggregate()->getCredentials()->getRoleFk());
     }
 
     /** 'valid' => 'hh:mm' od poslední změny souboru. */
@@ -84,7 +84,7 @@ final class OperatorAccessTest extends TestCase {
         $this->assertSame(OperatorAccessPolicy::MODE_BASIC, $policy->mode(false, true), 'HTTPS = Basic');
         $this->assertSame(OperatorAccessPolicy::MODE_FORM, $policy->mode(false, false), 'WAMP bez HTTPS = formulář');
         $this->assertTrue($policy->isAllowedSessionRole(RoleEnum::BUILD_OPERATOR));
-        $this->assertTrue($policy->isAllowedSessionRole(RoleEnum::GLOBAL_BUILD_OPERATOR));
+        $this->assertFalse($policy->isAllowedSessionRole('global_build_operator'), 'jen jedna role build_operator');
         $this->assertFalse($policy->isAllowedSessionRole(RoleEnum::SUPERVISOR), 'supervisor už ne');
         $this->assertFalse($policy->isAllowedSessionRole(null));
         $this->assertTrue($policy->isHttps($this->request('GET', [], [], 'https')));

@@ -17,16 +17,16 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * #201: stack /authmail – testovací e-maily auth (přístup hlídá OperatorAccess před tímto middleware).
- * Kontejner jako Login (auth + mail), bez statických šablon.
+ * #201: stack /authmail – e-maily: testovací e-mail šablon auth, kampaně (dřív stack /sendmail).
+ * Přístup hlídá OperatorAccess před tímto middleware. Kontejner mail + auth, bez statických šablon.
  */
 class AuthMail extends AppMiddlewareAbstract implements MiddlewareInterface {
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface {
         $container =
-            (new AuthContainerConfigurator())->configure(
-                (new AuthDbContainerConfigurator())->configure(
-                    (new MailContainerConfigurator())->configure(
+            (new MailContainerConfigurator())->configure(        // pořadí jako dřívější Sendmail (MailControler)
+                (new AuthContainerConfigurator())->configure(
+                    (new AuthDbContainerConfigurator())->configure(
                         new Container($this->getApp()->getAppContainer())
                     )
                 )

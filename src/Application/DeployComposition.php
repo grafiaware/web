@@ -75,7 +75,7 @@ final class DeployComposition {
     }
 
     /**
-     * Id API katalogů pro ApiRegistrator (včetně satelitů consent/sendmail).
+     * Id API katalogů pro ApiRegistrator (včetně satelitů consent/authmail).
      *
      * @return list<string>
      */
@@ -98,7 +98,7 @@ final class DeployComposition {
         return [
             ConfigSchema::MODULE_WEB => ['/', '/web', '/consent'],
             ConfigSchema::MODULE_RED => ['/red'],
-            ConfigSchema::MODULE_AUTH => ['/auth', '/sendmail', '/authmail'],
+            ConfigSchema::MODULE_AUTH => ['/auth', '/authmail'],
             ConfigSchema::MODULE_EVENTS => ['/events'],
             ConfigSchema::MODULE_BUILD => ['/build'],
             // budoucí příklad:
@@ -109,7 +109,7 @@ final class DeployComposition {
 
     /**
      * Konfigurační modul → API katalog id ({@see ModuleRouteCatalogs}).
-     * Consent jede s web; sendmail s auth (firewall + auth kontejner).
+     * Consent jede s web; authmail (e-maily, dřív sendmail) s auth.
      *
      * @return array<string, list<string>>
      */
@@ -124,7 +124,6 @@ final class DeployComposition {
             ],
             ConfigSchema::MODULE_AUTH => [
                 ModuleRouteCatalogs::AUTH,
-                ModuleRouteCatalogs::SENDMAIL,
                 ModuleRouteCatalogs::AUTHMAIL,
             ],
             ConfigSchema::MODULE_EVENTS => [
