@@ -8,10 +8,10 @@ Související soubory v repo:
 | Soubor | Účel |
 |--------|------|
 | `docker-compose.migrations.yml` | Compose služba MySQL |
-| `docker/migrations/init/` | SQL při prvním vytvoření volume (DB + účty) |
-| `docker/migrations/grant-auth-events.sql` | Obnova účtů na **už běžícím** volume (bez `down -v`) |
-| `docker/migrations/dumps/` | Sem dávat lokální dumpy (necommittovat citlivá data) |
-| `docker/migrations/baseline/2025/` | Commitnuté baseline dumpy 2025 pro rebuild CLI |
+| `docker/migrations/{site}/init/` | SQL při prvním vytvoření volume (DB + účty); compose default = `najdisi/init` |
+| `docker/migrations/{site}/grant-auth-events.sql` | Obnova účtů na **už běžícím** volume (bez `down -v`) |
+| `docker/migrations/{site}/dumps/` | Raw prod dumpy (gitignore); jména = lokální DB (`najdisi.sql`, …) |
+| `docker/migrations/{site}/baseline/2025/` | Commitnuté baseline dumpy 2025 pro rebuild CLI |
 | `scripts/db-rebuild.php` | CLI rebuild (bez UI loginu): drop → baseline dump → žurnál 2025 → migrate |
 | `migrations/` | Verzované SQL migrace |
 | Agent Store plán | `docs/migrace-db.md` (mimo repo) — strategie baseline / multi-instance |
@@ -94,7 +94,7 @@ docker compose -f docker-compose.migrations.yml down -v   # i volume = čistý s
 Typický scénář migrací: **schema (a data) z produkční verze na vývoj**.
 
 1. Z produkce (nebo anonymizovaného stagingu) exportujte dump cílové DB (`najdisi` / `single_login` / `events` — podle toho, co testujete).
-2. Soubor uložte např. do `docker/migrations/dumps/` (do gitu nedávejte osobní údaje).
+2. Soubor uložte např. do `docker/migrations/najdisi/dumps/` (nebo `{site}/dumps/`) (do gitu nedávejte osobní údaje).
 3. Import do běžícího kontejneru (příklad red DB `najdisi`). Dumpy z editoru/produkce jsou typicky **UTF-8**.
 
 **Na Windows nepoužívejte** `Get-Content … | docker compose … mysql` — PowerShell pipe překóduje bajty a diakritika skončí v DB jako `?` (`HEX` = `3F`). Reconnect / `SET NAMES` to neopraví → `down -v` a znovu import.
@@ -109,7 +109,7 @@ Typický scénář migrací: **schema (a data) z produkční verze na vývoj**.
 
 ```powershell
 # Import UTF-8 dumpu + grant (bez Get-Content)
-$Dump = "docker/migrations/dumps/najdisi.sql"
+$Dump = "docker/migrations/najdisi/dumps/najdisi.sql"
 $Db = "najdisi"
 $C = "grafia-web-mysql-migrations"
 $F = "docker-compose.migrations.yml"
@@ -119,7 +119,7 @@ docker cp $Dump "${C}:/tmp/import.sql"
 docker compose -f $F exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 $Db < /tmp/import.sql"
 docker compose -f $F exec -T mysql rm -f /tmp/import.sql
 
-docker cp docker/migrations/grant-auth-events.sql "${C}:/tmp/grant.sql"
+docker cp docker/migrations/najdisi/grant-auth-events.sql "${C}:/tmp/grant.sql"
 docker compose -f $F exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 < /tmp/grant.sql"
 docker compose -f $F exec -T mysql rm -f /tmp/grant.sql
 
@@ -131,10 +131,10 @@ docker compose -f $F exec -T mysql mysql -uroot -proot --default-character-set=u
 # bash / Git Bash / WSL
 docker compose -f docker-compose.migrations.yml exec -T mysql \
   mysql -uroot -proot --default-character-set=utf8mb4 najdisi \
-  < docker/migrations/dumps/najdisi.sql
+  < docker/migrations/najdisi/dumps/najdisi.sql
 docker compose -f docker-compose.migrations.yml exec -T mysql \
   mysql -uroot -proot --default-character-set=utf8mb4 \
-  < docker/migrations/grant-auth-events.sql
+  < docker/migrations/najdisi/grant-auth-events.sql
 ```
 
 Poškozená data (`?` v UI, `3F` v HEX): `docker compose -f docker-compose.migrations.yml down -v`, `up -d`, znovu Workbench nebo blok výše.
@@ -143,7 +143,7 @@ Poškozená data (`?` v UI, `3F` v HEX): `docker compose -f docker-compose.migra
 
 4. Po importu je žurnál `schema_migrations` buď už v dumpu, nebo chybí → **Baseline 2025** (viz níže).
 
-5. Grant účty jsou v kroku 3 (dump nepřinese produkční uživatele; `/build` potřebuje auth i events). Init (`docker/migrations/init/`) běží jen při prvním volume — proto grant skript (nemusíte `down -v`, pokud data necháte).
+5. Grant účty jsou v kroku 3 (dump nepřinese produkční uživatele; `/build` potřebuje auth i events). Init (`docker/migrations/najdisi/init/`) běží jen při prvním volume — proto grant skript (nemusíte `down -v`, pokud data necháte).
 
 ### Lokální účty (NajdiSi, non-prod)
 
@@ -264,8 +264,8 @@ S tímto setupem může agent např. spustit `docker compose -f docker-compose.m
 
 Po přepnutí git větve (nebo když žurnál „předbíhá“ soubory) použijte **CLI**, ne UI login — drop DB/auth často panel `/build` znefunkční.
 
-Baseline dumpy: `docker/migrations/baseline/2025/{red,auth,events}.sql`  
-(`red` = struktura + plná CMS data z project-start dumpu; `auth`/`events` = struktura + seed. Zdrojové produkční dumpy zůstávají v gitignore `docker/migrations/dumps/`.)
+Baseline dumpy: `docker/migrations/{site}/baseline/2025/{localDb}.sql` (např. `najdisi/najdisi.sql`, `single_login.sql`, `events.sql`)  
+(Zdrojové produkční dumpy: gitignore `docker/migrations/{site}/dumps/` se stejnými jmény souborů.)
 
 ```bash
 # destruktivní: drop všech tabulek targetu → import baseline → žurnál 2025 → migrate pending
@@ -278,13 +278,13 @@ php scripts/db-rebuild.php --drift-check
 
 Guard: při `PES_RUNNING_ON_PRODUCTION_HOST` rebuild **odmítne**, dokud nedáte `--force-prod`.
 
-**Import sanitizace:** `DatabaseRebuilder` před `executeSequence` prožene dump přes `BaselineDumpSanitizer` — strip `--` komentářů (Manipulator dělí podle `;` i uvnitř nich), `DEFINER=…`, přepis `SQL SECURITY DEFINER` → `INVOKER`, `GRANT`/`SET DEFAULT ROLE`/`mysql.*`, orphan `@OLD_*` epilogu. Build DBA **nepotřebuje** `SYSTEM_USER` / `SUPER`. App granty (`grant-auth-events.sql`) stačí; root jen když zakládáte DB/users.
+**Import sanitizace:** `DatabaseRebuilder` před `executeSequence` prožene dump přes `BaselineDumpSanitizer` — strip `--` komentářů (Manipulator dělí podle `;` i uvnitř nich), `DEFINER=…`, přepis `SQL SECURITY DEFINER` → `INVOKER`, `GRANT`/`SET DEFAULT ROLE`/`mysql.*`, orphan `@OLD_*` epilogu. Build DBA **nepotřebuje** `SYSTEM_USER` / `SUPER`. App granty (`docker/migrations/{site}/grant-auth-events.sql`) stačí; root jen když zakládáte DB/users.
 
 **Obnova po failed rebuildu** (typicky zbude jen `schema_migrations`, Build ukazuje vše pending): znovu spusťte `php scripts/db-rebuild.php --target=all --yes` (drop tabulek → čistý baseline → žurnál 2025 → migrate). Není potřeba `down -v`, pokud MySQL users/granty žijí.
 
 **Drift check (HTTP):** middleware `MigrationDriftMiddleware` (web stack) — read-only, cache ~60 s. Dev: `error_log` + hlavička `X-Migration-Drift`. Prod: hard fail při ahead/behind. **Žádný** auto-drop v request path.
 
-Regenerace commitnutých baseline dumpů z lokálních `dumps_produkce/`:
+Regenerace commitnutých baseline dumpů z `docker/migrations/{site}/dumps/`:
 
 ```bash
 php scripts/prepare-baseline-dumps.php

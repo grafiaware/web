@@ -1,5 +1,5 @@
--- Baseline dump 2025 — target=red
--- Source: dumps_produkce/red_najdisi.sql
+-- Baseline dump 2025 — target=red file=najdisi.sql
+-- Source: dumps/najdisi.sql
 -- structure + full CMS seed data (project-start dump)
 -- No schema_migrations (journal written by rebuild CLI after import).
 -- No schema-qualified identifiers. Import into the target DB connection.

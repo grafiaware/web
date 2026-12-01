@@ -1,5 +1,5 @@
--- Baseline dump 2025 — target=events
--- Source: dumps_produkce/events.sql
+-- Baseline dump 2025 — target=events file=events.sql
+-- Source: dumps/events.sql
 -- structure + seed data
 -- No schema_migrations (journal written by rebuild CLI after import).
 -- No schema-qualified identifiers. Import into the target DB connection.

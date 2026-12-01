@@ -60,7 +60,7 @@ vendor/bin/phpunit -c tests/phpunit.xml --testsuite integration
 ```
 
 Integrační testy potřebují DB `single_login`, `events` a `najdisi` se strukturou a účty z vývojové konfigurace:
-uživatele z `docker/migrations/init/01_create_databases.sql` a navíc `events_everyone` / `events_everyone`
+uživatele z `docker/migrations/najdisi/init/01_create_databases.sql` a navíc `events_everyone` / `events_everyone`
 s právy na `events` (testy se připojují přes `localhost`, tj. socket). Část testů počítá s daty v DB (číselníky, red obsah).
 Mail integrace (`--testsuite mail-integration`) potřebuje `docker-compose.mail-test.yml`.
 

@@ -226,7 +226,7 @@ a v prohlížeči použijte `http://localhost:8080/` / `https://localhost:8443/`
 
 ## 10. Databáze (stručně)
 
-Prázdné DB a účty vzniknou při prvním startu (`docker/migrations/init`).  
+Prázdné DB a účty vzniknou při prvním startu (`docker/migrations/najdisi/init`).  
 Pro plný web potřebujete dumpy a `/build` — postup v [SETUP.md](SETUP.md) a [migrace-db-docker.md](../migrace-db-docker.md).
 
 Rychlá kontrola, že DB žije:
