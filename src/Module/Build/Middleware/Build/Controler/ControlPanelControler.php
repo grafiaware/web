@@ -10,6 +10,7 @@ namespace Build\Middleware\Build\Controler;
 use Psr\Http\Message\ServerRequestInterface;
 
 use Build\Migration\ReleaseBaseline;
+use Build\Service\Access\BuildAccessPolicy;
 use Container\BuildContainerConfigurator;
 
 use Pes\Core\Text\Html;
@@ -31,12 +32,22 @@ class ControlPanelControler  extends BuildControlerAbstract {
         $prikazy['Převeď starou databázi na novou'] = 'build/convert';
         $prikazy['Naplň novou databázi základními daty'] = 'build/make';
         $prikazy['Importuj starou databázi do položky menu (do db v nové struktuře)'] = 'build/import';
+        $production = defined('PES_RUNNING_ON_PRODUCTION_HOST') && PES_RUNNING_ON_PRODUCTION_HOST;
         $html[] = "<h3>Panel</h3>";
+        if ($production) {
+            $html[] = "<p>Produkční server: ničivé akce (smazání a naplnění databáze, import, převod) nejsou dostupné.</p>";
+        }
         $html[] =  "<div>";
         foreach ($prikazy as $title => $uri) {
+            if ($production && (new BuildAccessPolicy())->isForbiddenOnProduction('/' . $uri)) {
+                continue;
+            }
             $html[] = $this->form($title, $uri);
         }
         $html[] = "</div>";
+        $html[] = "<h3>E-mail</h3>";
+        $html[] = "<p>Odešle testovací e-mail příjemcům ze skupiny <code>testmail.to</code> (MailSettings).</p>";
+        $html[] = "<div>" . $this->form('Odešli testovací e-mail', 'build/testmail') . "</div>";
         $baseline = ReleaseBaseline::PRODUCTION;
         $html[] = "<h3>Migrace databází</h3>";
         $html[] = "<p>Verzeované SQL z <code>migrations/{red|auth|events}/</code>. "

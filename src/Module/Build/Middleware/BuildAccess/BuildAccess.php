@@ -37,6 +37,11 @@ class BuildAccess extends AppMiddlewareAbstract implements MiddlewareInterface {
         $path = $request->getUri()->getPath();
         $base = $policy->buildBasePath($path);
 
+        $production = defined('PES_RUNNING_ON_PRODUCTION_HOST') && PES_RUNNING_ON_PRODUCTION_HOST;
+        if ($production && $policy->isForbiddenOnProduction($path)) {
+            return $this->text(403, 'Tato akce Build panelu je na produkčním serveru zakázaná.');
+        }
+
         if (!$policy->isSameOriginPost($request)) {
             return $this->text(403, 'Požadavek z jiného webu odmítnut.');
         }
@@ -55,7 +60,6 @@ class BuildAccess extends AppMiddlewareAbstract implements MiddlewareInterface {
             return $handler->handle($request);
         }
 
-        $production = defined('PES_RUNNING_ON_PRODUCTION_HOST') && PES_RUNNING_ON_PRODUCTION_HOST;
         if ($policy->mode((bool) $production, $policy->isHttps($request)) === BuildAccessPolicy::MODE_BASIC) {
             return $this->basic($request, $handler, $policy, $operator);
         }

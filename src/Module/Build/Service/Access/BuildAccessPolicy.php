@@ -14,6 +14,7 @@ use Psr\Http\Message\ServerRequestInterface;
  *   - HTTP Basic auth – na produkčním serveru vždy, jinde při HTTPS (B2),
  *   - přihlašovací formulář /build/login – jen mimo produkci bez HTTPS, např. WAMP (B1).
  * Supervisor přístup nemá (dřívější dočasné řešení).
+ * Na produkčním serveru jsou ničivé akce (FORBIDDEN_ON_PRODUCTION) zakázané pro všechny.
  * POST do /build jen ze stejného webu (prohlížeč posílá Basic auth i na požadavky z cizích stránek – ochrana proti CSRF).
  */
 final class BuildAccessPolicy {
@@ -94,6 +95,13 @@ final class BuildAccessPolicy {
 
     public function isLoginPath(string $path): bool {
         return (bool) preg_match('#/build/login/?$#', $path);
+    }
+
+    /** Ničivé akce Build panelu – na produkčním serveru zakázané (PES_RUNNING_ON_PRODUCTION_HOST). */
+    public const FORBIDDEN_ON_PRODUCTION = ['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert'];
+
+    public function isForbiddenOnProduction(string $path): bool {
+        return (bool) preg_match('#/build/(' . implode('|', self::FORBIDDEN_ON_PRODUCTION) . ')/?$#', $path);
     }
 
     public function isLogoutPath(string $path): bool {

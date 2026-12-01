@@ -119,6 +119,19 @@ final class BuildAccessTest extends TestCase {
         $this->assertTrue($policy->isLogoutPath('/build/logout'));
     }
 
+    public function testForbiddenOnProduction(): void {
+        $policy = new BuildAccessPolicy();
+        foreach (['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert'] as $action) {
+            $this->assertTrue($policy->isForbiddenOnProduction('/web/build/' . $action), $action);
+            $this->assertTrue($policy->isForbiddenOnProduction('/build/' . $action . '/'), $action);
+        }
+        foreach (['/build', '/build/listconfig', '/build/createdb', '/build/createusers', '/build/testmail',
+                '/build/migrations/status', '/build/migrations/migrate', '/build/migrations/baseline',
+                '/build/login', '/build/makeover', '/build/import/x'] as $path) {
+            $this->assertFalse($policy->isForbiddenOnProduction($path), $path);
+        }
+    }
+
     public function testRootLocalConfigurationFormats(): void {
         $new = RootLocalConfiguration::normalize([
             'roleGrantor' => ['enabled' => true, 'passwordHash' => 'a'],

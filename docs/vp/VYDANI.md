@@ -20,6 +20,9 @@ Zásady:
   Build panel `/build` tuto kontrolu nemá a od ADR 003 nepotřebuje funkční web: na produkčním serveru se přihlašuje
   **účet `global_build_operator` z konfigurace přes HTTP Basic auth** (bez DB), případně uživatel webu s rolí
   `build_operator`. Supervisor k `/build` přístup nemá.
+- Na produkčním serveru (i na testovací subdoméně) Build panel nenabízí ničivé akce (`dropdb`, `droptables`, `dropusers`,
+  `import`, `make`, `convert` – 403). Data nových databází se nahrávají dumpem, ne z Build panelu.
+  Odesílání e-mailů lze ověřit tlačítkem „Odešli testovací e-mail“ v `/build` (#201).
 
 ## 1. Podmínka zahájení
 

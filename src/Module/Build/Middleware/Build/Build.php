@@ -15,7 +15,7 @@ use Pes\Router\RouteSegmentGenerator;
 use Pes\Router\RouterInterface;
 
 use Container\{
-    BuildContainerConfigurator, DbUpgradeContainerConfigurator, AuthDbContainerConfigurator
+    BuildContainerConfigurator, DbUpgradeContainerConfigurator, AuthDbContainerConfigurator, MailContainerConfigurator
 };
 
 /**
@@ -39,7 +39,9 @@ class Build extends AppMiddlewareAbstract implements MiddlewareInterface {
                     (new DbUpgradeContainerConfigurator())->configure(
                         new Container(      // pro DbUpgrade musí bý nový kontejner - jeho konfigurace přepisuje objekty v DbOld
                                 (new AuthDbContainerConfigurator())->configure(
-                                    new Container($this->getApp()->getAppContainer())
+                                    (new MailContainerConfigurator())->configure(     // #201: testovací e-mail
+                                        new Container($this->getApp()->getAppContainer())
+                                    )
                                 )
                         )
                     )

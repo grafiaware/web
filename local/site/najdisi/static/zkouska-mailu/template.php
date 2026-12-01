@@ -11,7 +11,7 @@ echo Html::p(Html::tag('a',
 echo Html::p(Html::tag('form', 
                     [
                         'method'=>'POST',
-                        'action'=>"auth/v1/testmail",
+                        'action'=>"build/testmail",   // #201: testovací e-mail je v Build panelu (vyžaduje přihlášení do /build)
                     ],
                     Html::tag('button', ['type'=>'submit'],
                     "testmail Ťuk!")

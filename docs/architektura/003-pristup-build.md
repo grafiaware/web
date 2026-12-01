@@ -59,7 +59,15 @@ return [
   přihlášeného na webu (funguje jen, když web běží).
 - `.htaccess` je produkční soubor (Z13) – řádek pro Authorization zachovat při slučování.
 
+## Doplnění 1. 12. 2026 (Petr, #201)
+
+- **Ničivé akce na produkci zakázané:** `dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` vrátí na produkčním
+  serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) 403 pro všechny účty; panel tlačítka nezobrazí
+  (`BuildAccessPolicy::FORBIDDEN_ON_PRODUCTION`, kontrola v `BuildAccess`). Platí i pro testovací subdoménu na produkčním
+  serveru – konstanta se řídí jménem stroje, ne doménou.
+- **Testovací e-mail v Build panelu:** `POST /build/testmail` (dřív `auth/v1/testmail` bez přihlášení) – stejný přístup
+  jako ostatní akce `/build` (Basic auth na produkci a při HTTPS, jinak formulář). Příjemci: `testmail.to` v MailSettings.
+
 ## Další možné kroky (nerozhodnuto)
 
 - Varování na webu, dokud je účet zapnutý (jako u `global_role_grantor`). Povolené IP adresy se nedělají (Petr, 30. 11.).
-- Na produkci omezit Build panel na migrace (`dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` jen mimo produkci).
