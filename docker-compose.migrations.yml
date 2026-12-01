@@ -31,7 +31,8 @@ services:
       - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
     volumes:
       - grafia_web_mysql_migrations_data:/var/lib/mysql
-      - ./docker/migrations/init:/docker-entrypoint-initdb.d:ro
+      # Default site = NajdiSi (active-site). Jiný site: změňte cestu na docker/migrations/<site>/init
+      - ./docker/migrations/najdisi/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
       interval: 5s

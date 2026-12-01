@@ -242,7 +242,8 @@ Options:
   --drift-check  jen klasifikace ahead/behind/ok (exit 1 při driftu)
   --help
 
-Baseline dumpy: docker/migrations/baseline/2025/{red,auth,events}.sql
+Baseline dumpy: docker/migrations/{site}/baseline/2025/{localDb}.sql
+  (site = strtolower(ActiveSite), např. najdisi/najdisi.sql, single_login.sql, events.sql)
 
 TXT);
 }

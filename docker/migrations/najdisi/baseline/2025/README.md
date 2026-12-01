@@ -1,12 +1,13 @@
-# Baseline dumpy 2025
+# Baseline dumpy 2025 — site `najdisi`
 
 Společný start schématu (produkční roční verze **2025**) pro rebuild CLI / Docker.
+Soubory pojmenované podle **lokálních (non-prod)** DB jmen z NajdiSi config.
 
 | Soubor | Target | Obsah | Zdroj (lokálně, gitignore) |
 |--------|--------|-------|----------------------------|
-| `red.sql` | red | struktura + **plná CMS data** (+ `DROP TABLE/VIEW IF EXISTS`) | `dumps_produkce/red_najdisi.sql` |
-| `auth.sql` | auth | struktura + seed | `dumps_produkce/login.sql` |
-| `events.sql` | events | struktura + seed | `dumps_produkce/events.sql` |
+| `najdisi.sql` | red | struktura + **plná CMS data** (+ `DROP TABLE/VIEW IF EXISTS`) | `dumps/najdisi.sql` |
+| `single_login.sql` | auth | struktura + seed | `dumps/single_login.sql` |
+| `events.sql` | events | struktura + seed | `dumps/events.sql` |
 
 ## Pravidla
 
@@ -15,21 +16,24 @@ Společný start schématu (produkční roční verze **2025**) pro rebuild CLI 
 - **Bez** `DEFINER=` / `SQL SECURITY DEFINER` / `GRANT` / `SET DEFAULT ROLE` / zápisů do `mysql.*` (Build DBA nemá `SYSTEM_USER`). Views: `SQL SECURITY INVOKER`.
 - V `--` komentářích **žádný středník** — `Manipulator::executeSequence` dělí SQL podle `;` i uvnitř komentářů.
 - Import path: `BaselineDumpSanitizer` v `DatabaseRebuilder` (stejná pravidla při runtime).
-- `red.sql` zahrnuje i views `fulltree` + `hierarchy_view` (INVOKER) a seed data z project-start dumpu.
-- Zdrojové dumpy zůstávají v `docker/migrations/dumps/dumps_produkce/` (gitignore) pro regeneraci.
+- `najdisi.sql` zahrnuje i views `fulltree` + `hierarchy_view` (INVOKER) a seed data z project-start dumpu.
+- Raw produkční dumpy patří do `docker/migrations/najdisi/dumps/` (gitignore) — stejná jména souborů.
 
 ## Regenerace
 
 ```bash
 php scripts/prepare-baseline-dumps.php
+# nebo
+php scripts/prepare-baseline-dumps.php --site=NajdiSi
 ```
 
-Vyžaduje přítomnost souborů v `docker/migrations/dumps/dumps_produkce/`.
+Vyžaduje `docker/migrations/najdisi/dumps/{najdisi,single_login,events}.sql`.
 
 ## Použití
 
 ```bash
 php scripts/db-rebuild.php --target=all --yes
+php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
 ```
 
-Viz `docs/migrace-db-docker.md` (sekce Rebuild CLI).
+Viz `docs/migrace-db-docker.md` a `migrations/README.md`.

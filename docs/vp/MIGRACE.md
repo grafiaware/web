@@ -42,7 +42,7 @@ Produkce (hosting) běží na MariaDB, vývoj na MySQL 8. Každý skript musí p
 
 ## Postup v balíku
 
-1. Migraci ověřit na DB obnovené z dumpu (`docker/migrations/dumps/`, viz `docs/migrace-db-docker.md`) na MySQL 8 i MariaDB:
+1. Migraci ověřit na DB obnovené z dumpu (`docker/migrations/{site}/dumps/`, viz `docs/migrace-db-docker.md`) na MySQL 8 i MariaDB:
    baseline 2025 → spustit migrace → aplikace funguje. Pro změny, které na hostingu ještě neproběhly, vrátit DB do stavu hostingu.
 2. V PR uvést seznam migrací a jejich dopad na data.
 3. Kód musí fungovat i před spuštěním migrace na produkci, pokud je funkce vypnutá přepínačem
