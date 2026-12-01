@@ -65,6 +65,14 @@ final class DeployCompositionTest extends TestCase {
         $this->assertContains('/events', $composition->selectorPrefixes());
     }
 
+    public function testAuthMailPrefixBeforeAuth(): void {
+        // Selector vybírá první prefix, kterým cesta začíná – '/authmail' musí být před '/auth' (#201)
+        $prefixes = (new SelectorItems(null, DeployComposition::forSite('NajdiSi')))->getSelectorPrefixes();
+        $this->assertContains('/authmail', $prefixes);
+        $this->assertLessThan(array_search('/auth', $prefixes, true), array_search('/authmail', $prefixes, true));
+        $this->assertContains('authmail', DeployComposition::forSite('NajdiSi')->apiModuleIds());
+    }
+
     public function testInfraPrefixesAlwaysPresent(): void {
         $composition = DeployComposition::forSite('Grafia');
         foreach (['/ping', '/rs', '/edun', '/staffer'] as $prefix) {

@@ -401,10 +401,6 @@ class RegistrationControler extends LoginControlerAbstract
     
     
     
-    /**
-     * @deprecated #201: routa zrušena (bez přihlášení), nahrazeno Build\Middleware\Build\Controler\MailTestControler
-     *             (POST /build/testmail). Metodu odstranit v dalším úklidu.
-     */
     public function testMail(ServerRequestInterface $request) {
         
         $requestParams = new RequestParams();

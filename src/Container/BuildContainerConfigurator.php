@@ -48,7 +48,6 @@ use Red\Model\HierarchyHooks\MenuListStyles;
 use Build\Middleware\Build\Controler\ControlPanelControler;
 use Build\Middleware\Build\Controler\DatabaseControler;
 use Build\Middleware\Build\Controler\MigrationControler;
-use Build\Middleware\Build\Controler\MailTestControler;
 
 // repo
 use Status\Model\Repository\{StatusSecurityRepo, StatusPresentationRepo, StatusFlashRepo};
@@ -235,12 +234,6 @@ class BuildContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             DatabaseControler::class => function(ContainerInterface $c) {
                 return (new DatabaseControler(
-                        $c->get(StatusSecurityRepo::class),
-                        $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class)))->injectContainer($c);
-            },
-            MailTestControler::class => function(ContainerInterface $c) {
-                return (new MailTestControler(
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class)))->injectContainer($c);

@@ -22,7 +22,7 @@ Zásady:
   `build_operator`. Supervisor k `/build` přístup nemá.
 - Na produkčním serveru (i na testovací subdoméně) Build panel nenabízí ničivé akce (`dropdb`, `droptables`, `dropusers`,
   `import`, `make`, `convert` – 403). Data nových databází se nahrávají dumpem, ne z Build panelu.
-  Odesílání e-mailů lze ověřit tlačítkem „Odešli testovací e-mail“ v `/build` (#201).
+  Odesílání e-mailů lze ověřit na `/authmail` (testovací e-mail, přihlášení stejné jako `/build`; #201).
 
 ## 1. Podmínka zahájení
 

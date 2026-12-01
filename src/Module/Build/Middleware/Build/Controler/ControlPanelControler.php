@@ -10,7 +10,8 @@ namespace Build\Middleware\Build\Controler;
 use Psr\Http\Message\ServerRequestInterface;
 
 use Build\Migration\ReleaseBaseline;
-use Build\Service\Access\BuildAccessPolicy;
+use Firewall\Middleware\OperatorAccess\OperatorAccessPolicy;
+use Firewall\Middleware\OperatorAccess\OperatorArea;
 use Container\BuildContainerConfigurator;
 
 use Pes\Core\Text\Html;
@@ -37,17 +38,15 @@ class ControlPanelControler  extends BuildControlerAbstract {
         if ($production) {
             $html[] = "<p>Produkční server: ničivé akce (smazání a naplnění databáze, import, převod) nejsou dostupné.</p>";
         }
+        $policy = new OperatorAccessPolicy(OperatorArea::build());
         $html[] =  "<div>";
         foreach ($prikazy as $title => $uri) {
-            if ($production && (new BuildAccessPolicy())->isForbiddenOnProduction('/' . $uri)) {
+            if ($production && $policy->isForbiddenOnProduction('/' . $uri)) {
                 continue;
             }
             $html[] = $this->form($title, $uri);
         }
         $html[] = "</div>";
-        $html[] = "<h3>E-mail</h3>";
-        $html[] = "<p>Odešle testovací e-mail příjemcům ze skupiny <code>testmail.to</code> (MailSettings).</p>";
-        $html[] = "<div>" . $this->form('Odešli testovací e-mail', 'build/testmail') . "</div>";
         $baseline = ReleaseBaseline::PRODUCTION;
         $html[] = "<h3>Migrace databází</h3>";
         $html[] = "<p>Verzeované SQL z <code>migrations/{red|auth|events}/</code>. "

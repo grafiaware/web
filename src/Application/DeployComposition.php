@@ -98,7 +98,7 @@ final class DeployComposition {
         return [
             ConfigSchema::MODULE_WEB => ['/', '/web', '/consent'],
             ConfigSchema::MODULE_RED => ['/red'],
-            ConfigSchema::MODULE_AUTH => ['/auth', '/sendmail'],
+            ConfigSchema::MODULE_AUTH => ['/auth', '/sendmail', '/authmail'],
             ConfigSchema::MODULE_EVENTS => ['/events'],
             ConfigSchema::MODULE_BUILD => ['/build'],
             // budoucí příklad:
@@ -125,6 +125,7 @@ final class DeployComposition {
             ConfigSchema::MODULE_AUTH => [
                 ModuleRouteCatalogs::AUTH,
                 ModuleRouteCatalogs::SENDMAIL,
+                ModuleRouteCatalogs::AUTHMAIL,
             ],
             ConfigSchema::MODULE_EVENTS => [
                 ModuleRouteCatalogs::EVENTS,

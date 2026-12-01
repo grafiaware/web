@@ -28,7 +28,7 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
 
     public static function definitions(): array {
         return [
-            // #201: '/auth/v1/testmail' zrušena – byla bez přihlášení; testovací e-mail je v Build panelu (POST /build/testmail)
+            // #201: testovací e-mail přesunut do AuthMailRouteCatalog – POST /authmail/v1/testmail (přístup jako /build, OperatorAccess)
             // #188: '/auth/v1/mailCompletRegistrationRepre' zrušena – bez přihlášení posílala e-mail na adresu libovolného loginu;
             // e-mail po přiřazení zástupce posílá Events\Service\Company\RepresentativeMailer
             new RouteDefinition('GET', '/auth/v1/static/registry', StaticRegistryControler::class, 'list', null),

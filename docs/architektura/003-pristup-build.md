@@ -41,8 +41,9 @@ return [
 
 ## Implementace
 
-- `Build\Middleware\BuildAccess\BuildAccess` – místo `Firewall` ve stacku `/build` (před `UnlockStatus`).
-- `Build\Service\Access\BuildAccessPolicy` – režim B1/B2, role ze session, čtení Basic auth (i z `HTTP_AUTHORIZATION` /
+- `Firewall\Middleware\OperatorAccess\OperatorAccess` (do 1. 12. `Build\Middleware\BuildAccess\BuildAccess`) – místo `Firewall`
+  ve stacku `/build` (před `UnlockStatus`); oblast popisuje `OperatorArea`.
+- `Firewall\Middleware\OperatorAccess\OperatorAccessPolicy` (dřív `Build\Service\Access\BuildAccessPolicy`) – režim B1/B2, role ze session, čtení Basic auth (i z `HTTP_AUTHORIZATION` /
   `REDIRECT_HTTP_AUTHORIZATION`), kontrola původu POST.
 - `Build\Service\Access\GlobalBuildOperator` – účet z konfigurace (`ConfigurationBuild::build()['buildOperator']`).
 - `.htaccess`: `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` – Apache s PHP jako CGI/FPM jinak hlavičku
@@ -61,12 +62,20 @@ return [
 
 ## Doplnění 1. 12. 2026 (Petr, #201)
 
-- **Ničivé akce na produkci zakázané:** `dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` vrátí na produkčním
-  serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) 403 pro všechny účty; panel tlačítka nezobrazí
-  (`BuildAccessPolicy::FORBIDDEN_ON_PRODUCTION`, kontrola v `BuildAccess`). Platí i pro testovací subdoménu na produkčním
-  serveru – konstanta se řídí jménem stroje, ne doménou.
-- **Testovací e-mail v Build panelu:** `POST /build/testmail` (dřív `auth/v1/testmail` bez přihlášení) – stejný přístup
-  jako ostatní akce `/build` (Basic auth na produkci a při HTTPS, jinak formulář). Příjemci: `testmail.to` v MailSettings.
+- **Jeden middleware pro oblasti operátora:** přístupový kód z Build přesunut do modulu Firewall –
+  `Firewall\Middleware\OperatorAccess\{OperatorAccess, OperatorAccessPolicy, OperatorArea}`. Middleware dostane oblast
+  (`OperatorArea::build()`, `OperatorArea::authMail()`): segment URL, název, role ze session, akce zakázané na produkci.
+  Pravidla B1/B2 platí pro všechny oblasti stejně: HTTPS nebo produkce = HTTP Basic auth, jinak formulář
+  `GET/POST /<segment>/login` a odhlášení `POST /<segment>/logout`. Přístup: role `build_operator` ze session webu
+  nebo účet `global_build_operator` z konfigurace (`Build\Service\Access\GlobalBuildOperator` zůstává v Build).
+- **Testovací e-maily auth – stack `/authmail`:** `GET /authmail` (formulář), `POST /authmail/v1/testmail`
+  (`RegistrationControler::testMail`, dřív `POST /auth/v1/testmail` bez přihlášení). Slouží k ověření HTML e-mailů auth
+  (registrace, heslo…) v reálných poštovních klientech. Middleware `Auth\Middleware\AuthMail\AuthMail`,
+  katalog `AuthMailRouteCatalog` (modul auth). Stack `/authmail` musí být v `SelectorItems` **před** `/auth`
+  (Selector vybírá první prefix, kterým cesta začíná).
+- **Ničivé akce `/build` na produkci zakázané:** `dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` vrátí
+  na produkčním serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) 403 pro všechny účty; panel tlačítka nezobrazí.
+  Platí i pro testovací subdoménu na produkčním serveru – konstanta se řídí jménem stroje, ne doménou.
 
 ## Další možné kroky (nerozhodnuto)
 

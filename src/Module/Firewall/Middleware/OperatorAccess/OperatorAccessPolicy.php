@@ -1,35 +1,40 @@
 <?php
 
-namespace Build\Service\Access;
+namespace Firewall\Middleware\OperatorAccess;
 
-use Access\Enum\RoleEnum;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * ADR 003 (docs/architektura/003-pristup-build.md): pravidla přístupu k Build panelu /build.
+ * ADR 003 (docs/architektura/003-pristup-build.md): pravidla přístupu k oblasti chráněné OperatorAccess
+ * (Build panel /build, testovací e-maily /authmail – OperatorArea).
  *
  * Přístup má:
  * - přihlášený uživatel webu s rolí build_operator (z DB, přiděluje global_role_grantor / auth_role_grantor),
  * - účet global_build_operator z konfigurace (GlobalBuildOperator):
  *   - HTTP Basic auth – na produkčním serveru vždy, jinde při HTTPS (B2),
- *   - přihlašovací formulář /build/login – jen mimo produkci bez HTTPS, např. WAMP (B1).
+ *   - přihlašovací formulář /<segment>/login – jen mimo produkci bez HTTPS, např. WAMP (B1).
  * Supervisor přístup nemá (dřívější dočasné řešení).
- * Na produkčním serveru jsou ničivé akce (FORBIDDEN_ON_PRODUCTION) zakázané pro všechny.
- * POST do /build jen ze stejného webu (prohlížeč posílá Basic auth i na požadavky z cizích stránek – ochrana proti CSRF).
+ * Na produkčním serveru jsou akce OperatorArea::forbiddenOnProduction zakázané pro všechny.
+ * POST jen ze stejného webu (prohlížeč posílá Basic auth i na požadavky z cizích stránek – ochrana proti CSRF).
  */
-final class BuildAccessPolicy {
+final class OperatorAccessPolicy {
 
     public const MODE_BASIC = 'basic';
     public const MODE_FORM = 'form';
 
-    public const ALLOWED_SESSION_ROLES = [RoleEnum::BUILD_OPERATOR, RoleEnum::GLOBAL_BUILD_OPERATOR];
+    public function __construct(private readonly OperatorArea $area) {
+    }
+
+    public function area(): OperatorArea {
+        return $this->area;
+    }
 
     public function mode(bool $productionHost, bool $https): string {
         return ($productionHost || $https) ? self::MODE_BASIC : self::MODE_FORM;
     }
 
     public function isAllowedSessionRole(?string $role): bool {
-        return $role !== null && in_array($role, self::ALLOWED_SESSION_ROLES, true);
+        return $role !== null && in_array($role, $this->area->sessionRoles, true);
     }
 
     public function isHttps(ServerRequestInterface $request): bool {
@@ -87,24 +92,34 @@ final class BuildAccessPolicy {
         return true;
     }
 
-    /** Cesta k panelu (i se základem webu, např. /web/build) a příznaky login / logout. */
-    public function buildBasePath(string $path): string {
-        $pos = strpos($path, '/build');
-        return $pos === false ? '/build' : substr($path, 0, $pos) . '/build';
+    /** Základ cesty oblasti (i se základem webu, např. /web/build) a příznaky login / logout. */
+    public function basePath(string $path): string {
+        $segment = '/' . $this->area->segment;
+        if (preg_match('#^(.*?' . preg_quote($segment, '#') . ')(?:/|$)#', $path, $m)) {
+            return $m[1];
+        }
+        return $segment;
     }
 
     public function isLoginPath(string $path): bool {
-        return (bool) preg_match('#/build/login/?$#', $path);
-    }
-
-    /** Ničivé akce Build panelu – na produkčním serveru zakázané (PES_RUNNING_ON_PRODUCTION_HOST). */
-    public const FORBIDDEN_ON_PRODUCTION = ['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert'];
-
-    public function isForbiddenOnProduction(string $path): bool {
-        return (bool) preg_match('#/build/(' . implode('|', self::FORBIDDEN_ON_PRODUCTION) . ')/?$#', $path);
+        return $this->isAction($path, 'login');
     }
 
     public function isLogoutPath(string $path): bool {
-        return (bool) preg_match('#/build/logout/?$#', $path);
+        return $this->isAction($path, 'logout');
+    }
+
+    /** Akce oblasti zakázaná na produkčním serveru (PES_RUNNING_ON_PRODUCTION_HOST)? */
+    public function isForbiddenOnProduction(string $path): bool {
+        foreach ($this->area->forbiddenOnProduction as $action) {
+            if ($this->isAction($path, $action)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isAction(string $path, string $action): bool {
+        return (bool) preg_match('#/' . preg_quote($this->area->segment, '#') . '/' . preg_quote($action, '#') . '/?$#', $path);
     }
 }

@@ -3,6 +3,7 @@
 namespace Application\Api;
 
 use Application\Api\Catalog\AuthRouteCatalog;
+use Application\Api\Catalog\AuthMailRouteCatalog;
 use Application\Api\Catalog\BuildRouteCatalog;
 use Application\Api\Catalog\ConsentRouteCatalog;
 use Application\Api\Catalog\EventsRouteCatalog;
@@ -20,6 +21,7 @@ use InvalidArgumentException;
 final class ModuleRouteCatalogs {
 
     public const AUTH = 'auth';
+    public const AUTHMAIL = 'authmail';
     public const WEB = 'web';
     public const RED = 'red';
     public const EVENTS = 'events';
@@ -38,6 +40,7 @@ final class ModuleRouteCatalogs {
     public static function all(): array {
         return [
             self::AUTH => AuthRouteCatalog::class,
+            self::AUTHMAIL => AuthMailRouteCatalog::class,
             self::WEB => WebRouteCatalog::class,
             self::RED => RedRouteCatalog::class,
             self::EVENTS => EventsRouteCatalog::class,
