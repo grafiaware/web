@@ -64,17 +64,17 @@ Funguje pro více sites (každá má vlastní `docker/migrations/{site}/`).
 3. **Dump** produkčních DB (red / auth / events instance dané site).
 4. Uložit raw dumpy do `docker/migrations/{site}/dumps/` pod **lokálními** jmény souborů
    (`najdisi.sql`, `single_login.sql`, `events.sql` pro NajdiSi) — citlivá data necommitujte.
-5. Lokálně (Docker MySQL): `php scripts/prepare-baseline-dumps.php --site=…`
+5. Lokálně (Docker MariaDB stack): `php scripts/prepare-baseline-dumps.php --site=…`
    → vznikne / aktualizuje `docker/migrations/{site}/baseline/2025/*.sql`.
-6. `php scripts/db-rebuild.php --site=… --target=all --yes`
+6. `docker compose exec web php scripts/db-rebuild.php --site=… --target=all --yes`
    → drop → import baseline → žurnál `2025` → pending migrace větve.
 7. Ověřit (`--drift-check`, Build panel `/build`, smoke test).
 8. **Import** připravených DB (nebo jen schema+žurnál podle politiky) do produkce
    přes DB admin nástroj (Workbench / phpMyAdmin / …).
 9. **Spustit produkční app**.
 
-**Lokální ověření (Docker MySQL + Build panel + self-hosted worker):**  
-viz [`docs/migrace-db-docker.md`](../docs/migrace-db-docker.md).
+**Lokální ověření (plný Docker stack MariaDB + Build panel + self-hosted worker):**  
+viz [`docs/migrace-db-docker.md`](../docs/migrace-db-docker.md) a [`docker/migrations/README.md`](../docker/migrations/README.md).
 
 Historické `SqlSources/` zůstávají archivem.
 
