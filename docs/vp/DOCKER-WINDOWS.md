@@ -326,7 +326,7 @@ docker compose up -d
 | Problém | Co zkontrolovat |
 |---------|-----------------|
 | `docker: command not found` / není rozpoznán | Spusťte Docker Desktop, počkejte na „running“, nový PowerShell. |
-| Port is already allocated (80/443/3306) | Jiný web/MySQL na PC; změňte porty v `.env` nebo ukončete konfliktní službu. Nesmí běžet současně `docker-compose.migrations.yml` (také 3306). |
+| Port is already allocated (80/443/3306) | Jiný web/MySQL na PC; změňte porty v `.env` nebo ukončete konfliktní službu. |
 | Web na notebooku OK, mobil timeout | Stejná Wi‑Fi? Správná LAN IP? Firewall Windows? |
 | Mobil HTTPS „nedůvěryhodný“ / QR neotevře | Nainstalovaná CA (`ca.pem`)? U iOS zapnutá **Důvěra certifikátů**? Cert vydán i pro vaši LAN IP (`WEB_LAN_IP` + znovu `generate-certs.ps1` + `docker compose up -d`)? |
 | Bílá stránka / chybějící vendor | `docker compose exec web composer install` |

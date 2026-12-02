@@ -23,8 +23,8 @@ Soubory pojmenované podle **lokálních (non-prod)** DB jmen z NajdiSi config.
 
 ```bash
 php scripts/prepare-baseline-dumps.php
-# nebo
-php scripts/prepare-baseline-dumps.php --site=NajdiSi
+# nebo v kontejneru plného stacku:
+docker compose exec web php scripts/prepare-baseline-dumps.php --site=NajdiSi
 ```
 
 Vyžaduje `docker/migrations/najdisi/dumps/{najdisi,single_login,events}.sql`.
@@ -32,8 +32,8 @@ Vyžaduje `docker/migrations/najdisi/dumps/{najdisi,single_login,events}.sql`.
 ## Použití
 
 ```bash
-php scripts/db-rebuild.php --target=all --yes
-php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
+docker compose exec web php scripts/db-rebuild.php --target=all --yes
+docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
 ```
 
-Viz `docs/migrace-db-docker.md` a `migrations/README.md`.
+Viz `docker/migrations/README.md`, `docs/migrace-db-docker.md` a `migrations/README.md`.

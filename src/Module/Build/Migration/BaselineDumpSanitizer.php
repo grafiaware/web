@@ -13,6 +13,7 @@ final class BaselineDumpSanitizer
 {
     public static function sanitize(string $sql): string
     {
+        $sql = self::stripSandboxModeComments($sql);
         $sql = self::stripPlainComments($sql);
         $sql = self::stripDefinerClauses($sql);
         $sql = self::rewriteSecurityDefinerToInvoker($sql);
@@ -22,6 +23,15 @@ final class BaselineDumpSanitizer
         $sql = self::stripOrphanOldVarRestores($sql);
 
         return trim($sql) . "\n";
+    }
+
+    /**
+     * Odstraní sandbox direktivu z mariadb-dump (`/*M!999999\- enable the sandbox mode */`),
+     * kterou CLI klient `mariadb` spolkne, ale PDO / MySQL 8 ji berou jako neplatné SQL.
+     */
+    private static function stripSandboxModeComments(string $sql): string
+    {
+        return preg_replace('#/\*(?:!|M!)999999\\\\-[\s\S]*?\*/\s*;?\s*#i', '', $sql) ?? $sql;
     }
 
     /**

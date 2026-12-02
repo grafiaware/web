@@ -1,38 +1,36 @@
-show databases v dockeru:
+show databases v dockeru (plný stack MariaDB):
 
-docker compose -f docker-compose.migrations.yml exec mysql mysql -uroot -proot -e "SHOW DATABASES;"
+docker compose exec db mariadb -uroot -proot -e "SHOW DATABASES;"
 
-Import databází do MySQL v dockeru:
+CLI rebuild (drop tabulek -> baseline 2025 -> žurnál -> pending migrace):
 
-Get-Content "docker/migrations/dumps/dumps_produkce/red_najdisi.sql" -Raw | docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot najdisi
-Get-Content "docker/migrations/dumps/dumps_produkce/login_structure.sql" -Raw | docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot single_login
-Get-Content "docker/migrations/dumps/dumps_produkce/events_structure.sql" -Raw | docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot events
+docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
+docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --drift-check
 
-smazání databází v MySQL dockeru:
+Import produkčních dumpů do MariaDB v dockeru (bez PowerShell pipe — použijte docker cp nebo bash <):
 
-docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot -e "DROP DATABASE IF EXISTS najdisi; CREATE DATABASE najdisi CHARACTER SET utf8 COLLATE utf8_general_ci; GRANT ALL ON najdisi.* TO 'na_everyone'@'%'; GRANT ALL ON najdisi.* TO 'na_auth'@'%'; GRANT ALL ON najdisi.* TO 'na_admin'@'%'; GRANT ALL ON najdisi.* TO 'na_upgrader'@'%'; FLUSH PRIVILEGES;"
+docker cp "docker/migrations/najdisi/dumps/najdisi.sql" grafia-web-db:/tmp/import.sql
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 najdisi < /tmp/import.sql"
+docker cp "docker/migrations/najdisi/dumps/single_login.sql" grafia-web-db:/tmp/import.sql
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 single_login < /tmp/import.sql"
+docker cp "docker/migrations/najdisi/dumps/events.sql" grafia-web-db:/tmp/import.sql
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 events < /tmp/import.sql"
+docker compose exec -T db rm -f /tmp/import.sql
 
+docker cp docker/migrations/najdisi/grant-auth-events.sql grafia-web-db:/tmp/grant.sql
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 < /tmp/grant.sql"
+docker compose exec -T db rm -f /tmp/grant.sql
 
-restart databázového stroje v dockeru (se zobrazením sql_mode)
+Smazání jedné databáze v MariaDB dockeru:
 
-cd C:\Users\pes2704\git_repo_for_vscode\web
+docker compose exec -T db mariadb -uroot -proot -e "DROP DATABASE IF EXISTS najdisi; CREATE DATABASE najdisi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL ON najdisi.* TO 'na_everyone'@'%'; GRANT ALL ON najdisi.* TO 'na_auth'@'%'; GRANT ALL ON najdisi.* TO 'na_admin'@'%'; GRANT ALL ON najdisi.* TO 'na_upgrader'@'%'; FLUSH PRIVILEGES;"
 
-docker compose -f docker-compose.migrations.yml down
-docker compose -f docker-compose.migrations.yml up -d
-docker compose -f docker-compose.migrations.yml exec mysql mysql -uroot -proot -e "SELECT @@sql_mode;"
+Restart DB kontejneru (se zobrazením sql_mode):
 
-restart databázového stroje v dockeru se smazáním dat ve volume a importem všech dumpů a grant privileges
--v smaže data ve volume
+docker compose restart db
+docker compose exec db mariadb -uroot -proot -e "SELECT @@sql_mode;"
 
-cd C:\Users\pes2704\git_repo_for_vscode\web
-docker compose -f docker-compose.migrations.yml down -v
-docker compose -f docker-compose.migrations.yml up -d
-Start-Sleep -Seconds 20
-docker cp "docker/migrations/dumps/dumps_produkce/red_najdisi.sql" grafia-web-mysql-migrations:/tmp/import.sql
-docker compose -f docker-compose.migrations.yml exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 najdisi < /tmp/import.sql"
-docker cp "docker/migrations/dumps/dumps_produkce/login.sql" grafia-web-mysql-migrations:/tmp/import.sql
-docker compose -f docker-compose.migrations.yml exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 single_login < /tmp/import.sql"
-docker cp "docker/migrations/dumps/dumps_produkce/events.sql" grafia-web-mysql-migrations:/tmp/import.sql
-docker compose -f docker-compose.migrations.yml exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 events < /tmp/import.sql"
-docker cp docker/migrations/grant-auth-events.sql grafia-web-mysql-migrations:/tmp/grant.sql
-docker compose -f docker-compose.migrations.yml exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 < /tmp/grant.sql"
+Kompletní reset volume (-v smaže data ve volume a znovu spustí init/*.sql):
+
+docker compose down -v
+docker compose up -d
