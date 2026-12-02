@@ -3,22 +3,69 @@
 declare(strict_types=1);
 
 /**
- * Regeneruje docker/migrations/baseline/2025/{auth,events,red}.sql
- * z lokálních dumps_produkce/ (gitignore).
+ * Regeneruje docker/migrations/{site}/baseline/2025/{localDb}.sql
+ * z raw dumpů v docker/migrations/{site}/dumps/{localDb}.sql (gitignore).
+ *
+ * Site = strtolower(ActiveSite) nebo --site=NajdiSi.
+ * Jména souborů = lokální (non-prod) DB jména z site config
+ * (např. najdisi.sql, single_login.sql, events.sql).
  *
  * Odstraní schema_migrations, schema kvalifikátory (jen známá DB jména —
  * ne table.column ve VIEW), USE/CREATE DATABASE, a přes BaselineDumpSanitizer
  * i DEFINER / SQL SECURITY DEFINER→INVOKER / utf8mb4_uca1400_ai_ci→unicode_ci /
  * privilege statements / nebezpečné komentáře.
+ *
+ * Usage:
+ *   php scripts/prepare-baseline-dumps.php
+ *   php scripts/prepare-baseline-dumps.php --site=NajdiSi
  */
 
 $root = dirname(__DIR__);
-require $root . '/vendor/autoload.php';
+chdir($root);
+
+if (!isset($_SERVER['DOCUMENT_ROOT']) || $_SERVER['DOCUMENT_ROOT'] === '') {
+    $_SERVER['DOCUMENT_ROOT'] = str_replace('\\', '/', $root);
+}
+$_SERVER['SERVER_NAME'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
+$_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
+
+$bootstrapEntryFile = $root . '/vendor/pes/pes-bootstrap/src/BootstrapEntry.php';
+if (!is_readable($bootstrapEntryFile)) {
+    fwrite(STDERR, "Missing bootstrap: {$bootstrapEntryFile}\n");
+    exit(1);
+}
+require_once $bootstrapEntryFile;
+Pes\Bootstrap\BootstrapEntry::load();
 
 use Build\Migration\BaselineDumpSanitizer;
+use Build\Migration\MigrationTarget;
+use Build\Migration\ReleaseBaseline;
+use Build\Migration\SiteMigrationLayout;
+use Site\Common\ActiveSite;
+use Site\ConfigurationCache;
 
-$srcDir = $root . '/docker/migrations/dumps/dumps_produkce';
-$dstDir = $root . '/docker/migrations/baseline/2025';
+$siteArg = '';
+foreach (array_slice($argv, 1) as $arg) {
+    if (str_starts_with($arg, '--site=')) {
+        $siteArg = substr($arg, 7);
+        continue;
+    }
+    if ($arg === '--help' || $arg === '-h') {
+        fwrite(STDOUT, "Usage: php scripts/prepare-baseline-dumps.php [--site=NajdiSi]\n");
+        exit(0);
+    }
+    fwrite(STDERR, "Neznámý argument: {$arg}\n");
+    exit(2);
+}
+
+if ($siteArg !== '') {
+    ActiveSite::force($siteArg);
+    ConfigurationCache::resetCache();
+}
+
+$siteDir = SiteMigrationLayout::siteDirectoryName();
+$srcDir = SiteMigrationLayout::dumpsDir($root);
+$dstDir = SiteMigrationLayout::baselineDir($root, null, ReleaseBaseline::PRODUCTION);
 if (!is_dir($dstDir)) {
     mkdir($dstDir, 0777, true);
 }
@@ -38,7 +85,10 @@ function stripSchemaMigrations(string $sql): string
  */
 function stripSchemaQualifiers(string $sql): string
 {
-    $schemas = 'najdisi|events|login|single_login|veletrhprace|auth|red|grafia';
+    $schemas = implode('|', array_map(
+        static fn (string $n): string => preg_quote($n, '/'),
+        SiteMigrationLayout::schemaQualifierNames()
+    ));
 
     return preg_replace('/`(?:' . $schemas . ')`\s*\.\s*(`[A-Za-z0-9_]+`)/i', '$1', $sql) ?? $sql;
 }
@@ -88,7 +138,7 @@ function ensureDropViewBeforeCreate(string $sql): string
 }
 
 /**
- * @deprecated Kept for ad-hoc structure extracts; red/auth/events baselines are full dumps.
+ * @deprecated Kept for ad-hoc structure extracts; baselines are full dumps.
  */
 function extractStructureWithDrops(string $sql): string
 {
@@ -128,53 +178,53 @@ function normalizeDump(string $sql, bool $structureOnly = false): string
     return BaselineDumpSanitizer::sanitize($sql);
 }
 
-$header = static function (string $target, string $source, string $note): string {
+$header = static function (string $target, string $dbFile, string $sourceRel, string $note): string {
     // Bez středníku v komentáři — Manipulator::sqlExplode dělí podle `;` i uvnitř `--` řádků.
-    return "-- Baseline dump 2025 — target={$target}\n"
-        . "-- Source: {$source}\n"
+    return "-- Baseline dump 2025 — target={$target} file={$dbFile}\n"
+        . "-- Source: {$sourceRel}\n"
         . "-- {$note}\n"
         . "-- No schema_migrations (journal written by rebuild CLI after import).\n"
         . "-- No schema-qualified identifiers. Import into the target DB connection.\n\n";
 };
 
-foreach (['login.sql', 'events.sql', 'red_najdisi.sql'] as $src) {
-    if (!is_readable("{$srcDir}/{$src}")) {
-        fwrite(STDERR, "Chybí zdrojový dump: {$srcDir}/{$src}\n");
+$dbNames = SiteMigrationLayout::localDatabaseNames();
+echo "Site: {$siteDir} (ActiveSite=" . ActiveSite::name() . ")\n";
+echo 'DB files: ' . implode(', ', array_map(static fn ($n) => $n . '.sql', $dbNames)) . "\n";
+
+$notes = [
+    MigrationTarget::Red->value => 'structure + full CMS seed data (project-start dump)',
+    MigrationTarget::Auth->value => 'structure + seed data',
+    MigrationTarget::Events->value => 'structure + seed data',
+];
+
+foreach (MigrationTarget::all() as $target) {
+    $dbName = $dbNames[$target->value];
+    $fileName = $dbName . '.sql';
+    $srcPath = $srcDir . DIRECTORY_SEPARATOR . $fileName;
+    if (!is_readable($srcPath)) {
+        fwrite(STDERR, "Chybí zdrojový dump: {$srcPath}\n");
+        fwrite(
+            STDERR,
+            "Raw prod dump uložte jako docker/migrations/{$siteDir}/dumps/{$fileName}\n"
+        );
         exit(1);
     }
-}
 
-$auth = normalizeDump((string) file_get_contents("{$srcDir}/login.sql"), false);
-file_put_contents(
-    "{$dstDir}/auth.sql",
-    $header('auth', 'dumps_produkce/login.sql', 'structure + seed data') . $auth
-);
+    $sourceRel = "dumps/{$fileName}";
+    $body = normalizeDump((string) file_get_contents($srcPath), false);
+    $dstPath = $dstDir . DIRECTORY_SEPARATOR . $fileName;
+    file_put_contents(
+        $dstPath,
+        $header($target->value, $fileName, $sourceRel, $notes[$target->value]) . $body
+    );
 
-$events = normalizeDump((string) file_get_contents("{$srcDir}/events.sql"), false);
-file_put_contents(
-    "{$dstDir}/events.sql",
-    $header('events', 'dumps_produkce/events.sql', 'structure + seed data') . $events
-);
-
-$red = normalizeDump((string) file_get_contents("{$srcDir}/red_najdisi.sql"), false);
-file_put_contents(
-    "{$dstDir}/red.sql",
-    $header(
-        'red',
-        'dumps_produkce/red_najdisi.sql',
-        'structure + full CMS seed data (project-start dump)'
-    ) . $red
-);
-
-foreach (['auth.sql', 'events.sql', 'red.sql'] as $f) {
-    $p = "{$dstDir}/{$f}";
-    $body = (string) file_get_contents($p);
-    echo $f
-        . ' bytes=' . filesize($p)
-        . ' schema_mig=' . (preg_match('/schema_migrations/i', $body) ? 'YES' : 'no')
-        . ' definer=' . (preg_match('/DEFINER\s*=/i', $body) ? 'YES' : 'no')
-        . ' security_definer=' . (preg_match('/SQL\s+SECURITY\s+DEFINER/i', $body) ? 'YES' : 'no')
-        . ' inserts=' . preg_match_all('/INSERT\s+INTO/i', $body)
-        . ' creates=' . preg_match_all('/CREATE\s+TABLE/i', $body)
+    $checkBody = (string) file_get_contents($dstPath);
+    echo $fileName
+        . ' bytes=' . filesize($dstPath)
+        . ' schema_mig=' . (preg_match('/schema_migrations/i', $checkBody) ? 'YES' : 'no')
+        . ' definer=' . (preg_match('/DEFINER\s*=/i', $checkBody) ? 'YES' : 'no')
+        . ' security_definer=' . (preg_match('/SQL\s+SECURITY\s+DEFINER/i', $checkBody) ? 'YES' : 'no')
+        . ' inserts=' . preg_match_all('/INSERT\s+INTO/i', $checkBody)
+        . ' creates=' . preg_match_all('/CREATE\s+TABLE/i', $checkBody)
         . PHP_EOL;
 }

@@ -308,7 +308,7 @@ Options:
 
 --migrate používá MigrationRunner jako tlačítko Spusť migrace v /build.
 Nesedí-li struktura na baseline, skončí „Blokováno“ a nic nezapíše do žurnálu.
-Baseline dumpy rebuildu: docker/migrations/baseline/2025/{red,auth,events}.sql
-
+Baseline dumpy: docker/migrations/{site}/baseline/2025/{localDb}.sql
+  (site = strtolower(ActiveSite), např. najdisi/najdisi.sql, single_login.sql, events.sql)
 TXT);
 }

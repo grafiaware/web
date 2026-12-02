@@ -90,7 +90,7 @@ Porty 80/443 jsou mapované na všechna rozhraní PC (`0.0.0.0` = bind, ne URL) 
 
 Verze: `.env` → `PHP_VERSION`, `DB_IMAGE` (viz `.env.docker.example`).
 
-**Souběh s `docker-compose.migrations.yml`:** oba chtějí port 3306. Buď plný stack (`docker-compose.yml`), nebo jen migrace-DB — ne obojí najednou.
+**Migrace a rebuild běží přímo na tomto stacku** (MariaDB 11.4, služba `db`): `docker compose exec web php scripts/db-rebuild.php --target=all --yes` — není potřeba žádný samostatný migrations kontejner ani přepínání portu 3306 (viz [migrace-db-docker.md](../migrace-db-docker.md)).
 
 ## Fake SMTP a testy mailů
 

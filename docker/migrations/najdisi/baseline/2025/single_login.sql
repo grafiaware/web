@@ -1,5 +1,5 @@
--- Baseline dump 2025 — target=auth
--- Source: dumps_produkce/login.sql
+-- Baseline dump 2025 — target=auth file=single_login.sql
+-- Source: dumps/single_login.sql
 -- structure + seed data
 -- No schema_migrations (journal written by rebuild CLI after import).
 -- No schema-qualified identifiers. Import into the target DB connection.
@@ -566,3 +566,4 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 
+/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;

@@ -36,8 +36,8 @@ V `app/Site/active-site.php` nastavit `return 'NajdiSi';` a v `local/site/site-n
 Site NajdiSi používá tři DB: `najdisi` (red / CMS), `single_login` (auth), `events`.
 Připojení je v `app/Site/NajdiSi/Configuration{Red,Auth,Events}.php` (vývoj: `127.0.0.1:3306`).
 
-1. Spustit MySQL (Docker: `docker compose -f docker-compose.migrations.yml up -d`).
-2. Naimportovat dumpy (baseline nebo anonymizované, viz `docs/vp/MIGRACE.md`, sekce Dumpy a import).
+1. Spustit Docker stack (`docker compose up -d`, případně jen DB: `docker compose up -d db`).
+2. Naimportovat dumpy (baseline nebo anonymizované, viz `docs/vp/MIGRACE.md`, sekce Dumpy a import) nebo spustit CLI rebuild (`docker compose exec web php scripts/db-rebuild.php --target=all --yes`).
    Import s `--default-character-set=utf8mb4` (nebo `SET NAMES utf8mb4;` na začátku dumpu). Dumpy s osobními údaji necommitovat.
    Dumpy jen se strukturou nejsou seřazené podle cizích klíčů: importovat s `SET FOREIGN_KEY_CHECKS=0;` na začátku.
 3. Otevřít `/build` → u každé DB **Baseline 2025** (pokud ji dump ještě nemá) → **Spusť migrace**.
@@ -60,7 +60,7 @@ vendor/bin/phpunit -c tests/phpunit.xml --testsuite integration
 ```
 
 Integrační testy potřebují DB `single_login`, `events` a `najdisi` se strukturou a účty z vývojové konfigurace:
-uživatele z `docker/migrations/init/01_create_databases.sql` a navíc `events_everyone` / `events_everyone`
+uživatele z `docker/migrations/najdisi/init/01_create_databases.sql` a navíc `events_everyone` / `events_everyone`
 s právy na `events` (testy se připojují přes `localhost`, tj. socket). Část testů počítá s daty v DB (číselníky, red obsah).
 Mail integrace (`--testsuite mail-integration`) potřebuje `docker-compose.mail-test.yml`.
 

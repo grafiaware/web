@@ -1,14 +1,14 @@
 -- Pro UŽ BĚŽÍCÍ Docker volume (init/*.sql se znovu nespouští).
 -- Vytvoří/obnoví lokální účty auth + events podle NajdiSi non-prod konfigurace.
--- Nemaže data v DB — jen MySQL users + GRANT.
+-- Nemaže data v DB — jen DB users + GRANT.
 --
 -- Spuštění (jeden řádek):
---   bash:       docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot < docker/migrations/grant-auth-events.sql
---   PowerShell: Get-Content docker/migrations/grant-auth-events.sql -Raw | docker compose -f docker-compose.migrations.yml exec -T mysql mysql -uroot -proot
+--   bash:       docker compose exec -T db mariadb -uroot -proot < docker/migrations/najdisi/grant-auth-events.sql
+--   PowerShell: docker cp docker/migrations/najdisi/grant-auth-events.sql grafia-web-db:/tmp/grant.sql; docker compose exec -T db sh -c "mariadb -uroot -proot < /tmp/grant.sql"; docker compose exec -T db rm -f /tmp/grant.sql
 
-CREATE DATABASE IF NOT EXISTS `najdisi` CHARACTER SET utf8 COLLATE utf8_general_ci;
-CREATE DATABASE IF NOT EXISTS `single_login` CHARACTER SET utf8 COLLATE utf8_general_ci;
-CREATE DATABASE IF NOT EXISTS `events` CHARACTER SET utf8 COLLATE utf8_general_ci;
+CREATE DATABASE IF NOT EXISTS `najdisi` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `single_login` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `events` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- Auth (ConfigurationAuth::login) → DB single_login
 CREATE USER IF NOT EXISTS 'single_login'@'%' IDENTIFIED BY 'single_login';
