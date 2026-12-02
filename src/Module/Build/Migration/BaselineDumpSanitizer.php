@@ -26,7 +26,7 @@ final class BaselineDumpSanitizer
     }
 
     /**
-     * Odstraní sandbox direktivu z mariadb-dump (`/*M!999999\- enable the sandbox mode */`),
+     * Odstraní sandbox direktivu z mariadb-dump (komentář M!999999\- enable the sandbox mode),
      * kterou CLI klient `mariadb` spolkne, ale PDO / MySQL 8 ji berou jako neplatné SQL.
      */
     private static function stripSandboxModeComments(string $sql): string
