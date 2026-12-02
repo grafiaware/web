@@ -58,9 +58,9 @@ docker compose ps
 
 ### 4. Composer (pokud ještě není)
 
-```powershell
-docker compose exec web composer install
-```
+Když je do kontejneru namountovaná (= namapovaná) lokální složka projektu, se kterou se pracuje v IDE (např. NetBeans), **Composer v Dockeru není potřeba**. `composer install` a `composer update` dělá vývojář v NetBeans; adresář `vendor/` je v kontejneru vidět hned, protože je součástí namountovaného projektu.
+
+Ve stacku MariaDB je právě tento případ: služba `web` (Compose projekt `grafia-web`, kontejner `grafia-web-apache`) má namountovaný kořen repa (`./` → `/var/www/html`). Composer do obrazu ani do kontejneru nedávejte a nespouštějte `docker compose exec web composer install`.
 
 ### 5. Aktivní site
 
@@ -148,7 +148,7 @@ docker/migrations/najdisi/dumps/events.sql
 ```
 
 Jména **musí** sedět s lokálními DB z konfigurace site.  
-Složka `dumps/` je v gitignore — necommituj osobní data.
+Složka `dumps/` je v gitignore — v projektu jde o `docker/migrations/najdisi/dumps` (site NajdiSi). Necommituj osobní data.
 
 ### 3. Připrav baseline (sanitize)
 
@@ -168,6 +168,11 @@ Stejně jako sekce B (`--target=all --yes`), ideálně po čistém volume, pokud
 ```powershell
 docker compose down -v
 docker compose up -d
+```
+
+Až je `db` healthy (`docker compose ps`), zkopíruj druhý blok:
+
+```powershell
 # počkej na healthy db
 docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
 docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --drift-check
