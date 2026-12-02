@@ -38,4 +38,5 @@ docker compose exec web php scripts/prepare-baseline-dumps.php --site=NajdiSi
 
 > Poznámka: Pro jednorázové ověření kompatibility na MySQL 8 lze výjimečně použít override `docker-compose.mysql.yml` (vyžaduje `docker compose down -v`, protože datové soubory MariaDB a MySQL nejsou vzájemně kompatibilní).
 
-Podrobný návod a manuální import dumpů: [`docs/migrace-db-docker.md`](../../docs/migrace-db-docker.md) a [`migrations/README.md`](../../migrations/README.md).
+Podrobný návod a manuální import dumpů: [`docs/migrace-db-docker.md`](../../docs/migrace-db-docker.md) a [`migrations/README.md`](../../migrations/README.md).  
+Opakovatelný rebuild na plném MariaDB stacku: [`docs/vp/rebuild-na-mariadb-stacku.md`](../../docs/vp/rebuild-na-mariadb-stacku.md).
