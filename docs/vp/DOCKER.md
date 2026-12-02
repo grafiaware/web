@@ -3,7 +3,7 @@
 Cíl: celý stack v **Docker Desktop**, zdrojáky dál na disku v git repu (IDE beze změny), web z prohlížeče na hostu i z **LAN / mobilu přes HTTP i HTTPS** (QR, WebView).
 
 **Windows (PowerShell / NetBeans, cesta `C:\Apacheroot\web`) — podrobný návod:** [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md)  
-Související: [SETUP.md](SETUP.md) (Composer, site, dumpy), [migrace-db-docker.md](../migrace-db-docker.md) (jen DB).
+Související: [SETUP.md](SETUP.md) (Composer, site, dumpy), [migrace-db-docker.md](../migrace-db-docker.md) (jen DB), [rebuild-na-mariadb-stacku.md](rebuild-na-mariadb-stacku.md) (opakovatelný rebuild na MariaDB stacku).
 
 ## Co běží
 
@@ -90,7 +90,7 @@ Porty 80/443 jsou mapované na všechna rozhraní PC (`0.0.0.0` = bind, ne URL) 
 
 Verze: `.env` → `PHP_VERSION`, `DB_IMAGE` (viz `.env.docker.example`).
 
-**Migrace a rebuild běží přímo na tomto stacku** (MariaDB 11.4, služba `db`): `docker compose exec web php scripts/db-rebuild.php --target=all --yes` — není potřeba žádný samostatný migrations kontejner ani přepínání portu 3306 (viz [migrace-db-docker.md](../migrace-db-docker.md)).
+**Migrace a rebuild běží přímo na tomto stacku** (MariaDB 11.4, služba `db`): `docker compose exec web php scripts/db-rebuild.php --target=all --yes` — není potřeba žádný samostatný migrations kontejner ani přepínání portu 3306 (viz [migrace-db-docker.md](../migrace-db-docker.md), krok za krokem [rebuild-na-mariadb-stacku.md](rebuild-na-mariadb-stacku.md)).
 
 ## Fake SMTP a testy mailů
 
