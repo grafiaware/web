@@ -102,4 +102,20 @@ SQL;
         $this->assertStringNotContainsString('@OLD_NOTE_VERBOSITY', $out);
         $this->assertStringContainsString('CREATE TABLE t (id INT);', $out);
     }
+
+    public function testStripsMariaDbDumpSandboxModeComment(): void
+    {
+        $sql = <<<'SQL'
+/*M!999999\- enable the sandbox mode */
+/*!999999\- enable the sandbox mode */
+SET FOREIGN_KEY_CHECKS=0;
+CREATE TABLE t (id INT);
+SQL;
+
+        $out = BaselineDumpSanitizer::sanitize($sql);
+
+        $this->assertStringNotContainsString('sandbox mode', $out);
+        $this->assertStringNotContainsString('999999', $out);
+        $this->assertStringContainsString('CREATE TABLE t (id INT);', $out);
+    }
 }

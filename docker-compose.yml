@@ -7,8 +7,8 @@
 # Stop:   docker compose down
 # Reset DB: docker compose down -v
 #
-# Návod: docs/vp/DOCKER.md
-# Jen DB (starý režim): docker-compose.migrations.yml
+# Návod: docs/vp/DOCKER.md · Migrace/rebuild: docs/migrace-db-docker.md
+# Jen DB (bez web/mail): docker compose up -d db
 # Jen mail: docker-compose.mail-test.yml (nebo služba mail zde)
 
 name: grafia-web
@@ -64,7 +64,7 @@ services:
       MARIADB_ROOT_PASSWORD: root
       TZ: Europe/Prague
     command:
-      # utf8mb4 — stejně jako docker-compose.migrations.yml
+      # utf8mb4 (4-byte, ne legacy utf8 = utf8mb3)
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --character-set-client-handshake=FALSE
@@ -72,7 +72,8 @@ services:
       - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
     volumes:
       - grafia_web_db_data:/var/lib/mysql
-      - ./docker/migrations/init:/docker-entrypoint-initdb.d:ro
+      # Default site = NajdiSi (active-site). Jiný site: změňte cestu na docker/migrations/<site>/init
+      - ./docker/migrations/najdisi/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

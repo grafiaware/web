@@ -9,8 +9,8 @@
 /_files/
 /_docs/
 /_db_dumps/
-/docker/migrations/dumps/*
-!/docker/migrations/dumps/.gitkeep
+/docker/migrations/*/dumps/*
+!/docker/migrations/*/dumps/.gitkeep
 /uri.log
 /_www_na_logs/
 # A9: účet global_role_grantor – lokální konfigurace na serveru, nikdy do gitu (#92)
