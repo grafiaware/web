@@ -24,6 +24,12 @@ $companyParameterRepo = $container->get(CompanyParameterRepo::class);
 $repreActions = $statusViewModel->getRepresentativeActions();
 $representative = isset($repreActions) ? $repreActions->getRepresentative(): null;
 
+// I0 (#181, #182): převzetí údajů o firmě a pozic z minulých ročníků, zveřejnění firmy
+if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.firmy-rocniky')) {
+    $companyId = isset($representative) ? $representative->getCompanyId() : null;
+    include ConfigurationCache::eventTemplates()['templates']."company-year/takeover.php";
+}
+
 if (isset($representative)) {
     $companyId = $representative->getCompanyId();
     /** @var  CompanyParameterInterface $companyParameter*/

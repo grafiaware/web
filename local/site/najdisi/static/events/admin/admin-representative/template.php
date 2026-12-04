@@ -72,7 +72,7 @@ if ($userRole == RoleEnum::EVENTS_ADMINISTRATOR)  {
     //------------------------------------------------------------------         
     $selectCompanies =[];    
     $selectCompanies [''] =  "vyber - povinné pole" ;
-    $companyEntities = $companyRepo->findByVersionAsc("2026");
+    $companyEntities = $companyRepo->findByVersionAsc($container->get(\Events\Service\Company\CompanyYearService::class)->currentVersion());   // I0 (#181): aktuální ročník z konfigurace
         /** @var CompanyInterface $comp */ 
     foreach ( $companyEntities as $comp) {
         $selectCompanies [$comp->getId()] =  $comp->getName() ;

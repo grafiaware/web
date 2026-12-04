@@ -182,6 +182,25 @@ class ConfigurationCache {
         return self::$cache['promo'] = $result;
     }
 
+    /**
+     * I0 (#181): ročníky firem – volitelná metoda Site\{Site}\ConfigurationEvents::companyYear().
+     * Site bez ní vrací prázdné pole (aktuální ročník = nejvyšší nearchivní ročník v company_version).
+     */
+    public static function companyYear(): array {
+        if (isset(self::$cache['companyYear'])) {
+            return self::$cache['companyYear'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationEvents';
+        $result = [];
+        if (class_exists($fqcn) && method_exists($fqcn, 'companyYear')) {
+            $result = $fqcn::companyYear();
+            if (!is_array($result)) {
+                throw new LogicException("$fqcn::companyYear() must return array");
+            }
+        }
+        return self::$cache['companyYear'] = $result;
+    }
+
     public static function api() {
         return self::resolve('api');
     }

@@ -34,6 +34,9 @@ use Events\Service\Lottery\LotteryDrawService;
 use Events\Service\Lottery\LotteryScanService;
 use Events\Service\Lottery\LotteryPaperService;
 use Events\Service\Lottery\CryptoRandomSource;
+use Events\Model\Dao\Company\CompanyYearDao;
+use Events\Service\Company\CompanyYearConfig;
+use Events\Service\Company\CompanyYearService;
 use Events\Model\Dao\Reservation\ReservationOfferDao;
 use Events\Model\Dao\Reservation\SchoolReservationDao;
 use Events\Service\Reservation\ReservationConfig;
@@ -523,6 +526,13 @@ class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             SchoolReservationDao::class => function(ContainerInterface $c) {
                 return new SchoolReservationDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            // I0 (#181): firmy po ročnících
+            CompanyYearService::class => function(ContainerInterface $c) {
+                return new CompanyYearService($c->get(CompanyYearDao::class), CompanyYearConfig::fromConfiguration());
+            },
+            CompanyYearDao::class => function(ContainerInterface $c) {
+                return new CompanyYearDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             // F2 (#47): trvalé odkazy s měřením
             PromoLinkService::class => function(ContainerInterface $c) {

@@ -29,10 +29,14 @@ if ( $userRole == RoleEnum::EVENTS_ADMINISTRATOR) {
         echo Html::tag('div', 
                 [
                     'class'=>'cascade nazev-firmy',
-                    'data-red-apiuri'=>"events/v1/data/company?version_fk=2026",
+                    'data-red-apiuri'=>"events/v1/data/company?version_fk=".rawurlencode($container->get(\Events\Service\Company\CompanyYearService::class)->currentVersion()),   // I0 (#181)
                 ]
             );
         
+    // I0 (#181): IČ firem
+    if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.firmy-rocniky')) {
+        include \Site\ConfigurationCache::eventTemplates()['templates']."company-year/registration-numbers.php";
+    }
 } else {
     echo Html::p("Stránka je určena pouze pro administraci.", ["class"=>"ui orange segment"]);
     
