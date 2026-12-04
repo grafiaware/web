@@ -16,7 +16,7 @@ final class BaselineDumpStructureParserTest extends TestCase
 {
     public function testParsesAuthBaselineTablesColumnsIndexesAndFks(): void
     {
-        $path = BaselineDumpPaths::dumpFile(MigrationTarget::Auth);
+        $path = $this->baselineOrSkip(MigrationTarget::Auth);
         $this->assertFileIsReadable($path);
 
         $structure = BaselineDumpStructureParser::parseFile($path);
@@ -42,7 +42,7 @@ final class BaselineDumpStructureParserTest extends TestCase
 
     public function testParsesEventsCompanyWithCompositeUniqueAndFk(): void
     {
-        $path = BaselineDumpPaths::dumpFile(MigrationTarget::Events);
+        $path = $this->baselineOrSkip(MigrationTarget::Events);
         $structure = BaselineDumpStructureParser::parseFile($path);
         $company = $structure->table('company');
         $this->assertNotNull($company);
@@ -55,14 +55,14 @@ final class BaselineDumpStructureParserTest extends TestCase
 
     public function testParsesRedPaperFulltextAndFk(): void
     {
-        $path = BaselineDumpPaths::dumpFile(MigrationTarget::Red);
+        $path = $this->baselineOrSkip(MigrationTarget::Red);
         $structure = BaselineDumpStructureParser::parseFile($path);
         $paper = $structure->table('paper');
         $this->assertNotNull($paper);
         $this->assertSame('FULLTEXT', $paper['indexes']['searchpaper']['type']);
         $this->assertSame(['headline', 'perex'], $paper['indexes']['searchpaper']['columns']);
         $this->assertSame('utf8mb3', $paper['charset']); // dump CHARSET=utf8 → utf8mb3
-        $this->assertCount(17, $structure->tables());
+        $this->assertCount(19, $structure->tables());   // najdisi.sql po rebuildu na MariaDB stacku (commit 0639b90f)
     }
 
     public function testComparerReportsMissingAndExtra(): void
@@ -215,5 +215,15 @@ SQL;
         $structure = BaselineDumpStructureParser::parse($sql);
         $this->assertFalse($structure->hasTable('schema_migrations'));
         $this->assertTrue($structure->hasTable('login'));
+    }
+
+    /** Baseline dumpy nejsou v gitu (data) – v CI a v čistém klonu chybí, test se přeskočí. */
+    private function baselineOrSkip(MigrationTarget $target): string
+    {
+        $path = BaselineDumpPaths::dumpFile($target);
+        if (!is_file($path)) {
+            $this->markTestSkipped('Baseline dump není k dispozici (docker/migrations není v gitu): ' . basename($path));
+        }
+        return $path;
     }
 }

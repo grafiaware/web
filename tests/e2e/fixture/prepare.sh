@@ -52,10 +52,13 @@ wait_http() {
   exit 1
 }
 
+# Po zápisu ConfigurationFeatures.php. Graceful nestačí: v obrazu je
+# opcache.validate_timestamps=0, PHP drží starý bytecode, dokud kontejner
+# nezačne znovu. Restart je jen služba web, volume databáze se nemaže.
 reload_web_php() {
   if docker compose ps --status running --services 2>/dev/null | grep -qx web; then
-    docker compose exec -T web apachectl graceful >/dev/null 2>&1 || true
-    sleep 3
+    docker compose restart web
+    wait_http
   fi
 }
 

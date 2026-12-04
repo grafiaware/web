@@ -77,6 +77,18 @@ class ConfigurationEvents extends ConfigurationConstants {
     }
 
     /**
+     * I0 (#181): ročníky firem (verze company.version_fk). Popis: docs/vp/zadani/I0.md.
+     * 'current' = aktuální ročník – nabídka pozic, výběr zastupované firmy, převzetí údajů a pozic z minulých ročníků.
+     * Nový ročník začne změnou 'current' (verze musí být v tabulce company_version – migrace I0 přidala 2027);
+     * předchozí ročník pak označit company_version.archive = 1 (stránky ročníku ukážou jen část údajů).
+     */
+    public static function companyYear() {
+        return [
+            'current' => '2026',
+        ];
+    }
+
+    /**
      * F1 + F2 (#47): trvalé odkazy /events/v1/r/<kód>[/<kanál>] s měřením. Popis: docs/vp/zadani/F1.md.
      * Funkci zapíná přepínač vp.odkazy (ConfigurationFeatures). Kanály sociálních sítí a webu jsou v tabulce
      * events.network (sloupec channel) – tady jen kanály bez vazby na síť.

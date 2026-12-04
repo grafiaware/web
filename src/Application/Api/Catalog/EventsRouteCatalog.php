@@ -5,6 +5,7 @@ namespace Application\Api\Catalog;
 use Application\Api\ModuleRouteCatalogInterface;
 use Application\Api\RouteDefinition;
 use Events\Middleware\Events\Controler\CompanyControler;
+use Events\Middleware\Events\Controler\CompanyYearControler;
 use Events\Middleware\Events\Controler\ComponentEventsControler;
 use Events\Middleware\Events\Controler\ComponentStaticControler;
 use Events\Middleware\Events\Controler\EventControler;
@@ -61,6 +62,11 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/company/:companyId/companyinfo', CompanyControler::class, 'addCompanyInfo', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/companyinfo/:companyIdA', CompanyControler::class, 'updateCompanyInfo', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/companyinfo/:companyIdA/remove', CompanyControler::class, 'removeCompanyInfo', MutationResponseMode::BROWSER_FORM),
+            // I0 (#181): firmy po ročnících – převzetí údajů a pozic z minulých ročníků, zveřejnění firmy, IČ
+            new RouteDefinition('POST', '/events/v1/company/:companyId/takeover', CompanyYearControler::class, 'takeOverCompany', MutationResponseMode::BROWSER_FORM, 'vp.firmy-rocniky'),
+            new RouteDefinition('POST', '/events/v1/company/:companyId/takeoverjobs', CompanyYearControler::class, 'takeOverJobs', MutationResponseMode::BROWSER_FORM, 'vp.firmy-rocniky'),
+            new RouteDefinition('POST', '/events/v1/company/:companyId/publish', CompanyYearControler::class, 'publishCompany', MutationResponseMode::BROWSER_FORM, 'vp.firmy-rocniky'),
+            new RouteDefinition('POST', '/events/v1/company/:companyId/registrationnumber', CompanyYearControler::class, 'setRegistrationNumber', MutationResponseMode::BROWSER_FORM, 'vp.firmy-rocniky'),
             new RouteDefinition('POST', '/events/v1/representative', CompanyControler::class, 'addRepresentative', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/representative/:loginLoginName/:companyId/remove', CompanyControler::class, 'removeRepresentative', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile', VisitorProfileControler::class, 'addVisitorProfile', MutationResponseMode::BROWSER_FORM),
