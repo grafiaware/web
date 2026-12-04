@@ -44,4 +44,29 @@ a2enconf servername >/dev/null 2>&1 || true
   done
 } > /etc/apache2/grafia-server-names.inc
 
+# Aplikace volá sama sebe přes HTTP(S) na jméno z prohlížeče (ValidatingService → auth/v1/validuser po přihlášení).
+# 1) Vývojová jména (WEB_DEV_HOSTS, WEB_PUBLIC_HOST) kontejner nezná – míří na 127.0.0.1 (vlastní Apache).
+# 2) Vývojový certifikát (mkcert ca.pem, jinak self-signed cert.pem) přidat mezi důvěryhodné, jinak PHP odmítne HTTPS
+#    („certificate verify failed“) a uživatel dostane hlášku „Spojení s auth serverem se nezdařilo“.
+{
+  for n in "${NAMES[@]}" "$SERVER_NAME"; do
+    n="$(echo "$n" | xargs)"
+    n="${n%%:*}"
+    if [[ -n "$n" && "$n" != "localhost" ]] && ! grep -qE "[[:space:]]${n//./\\.}([[:space:]]|$)" /etc/hosts; then
+      echo "127.0.0.1 ${n}" >> /etc/hosts
+    fi
+  done
+} 2>/dev/null || true
+
+DEV_CA=""
+if [[ -f /etc/apache2/ssl/ca.pem ]]; then
+  DEV_CA=/etc/apache2/ssl/ca.pem
+elif [[ -f /etc/apache2/ssl/cert.pem ]]; then
+  DEV_CA=/etc/apache2/ssl/cert.pem
+fi
+if [[ -n "$DEV_CA" ]] && command -v update-ca-certificates >/dev/null 2>&1; then
+  cp "$DEV_CA" /usr/local/share/ca-certificates/grafia-web-dev.crt
+  update-ca-certificates >/dev/null 2>&1 || echo "WARN: update-ca-certificates selhalo – HTTPS volání aplikace na sebe sama nemusí fungovat" >&2
+fi
+
 exec "$@"
