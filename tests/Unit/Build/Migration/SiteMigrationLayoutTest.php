@@ -47,6 +47,10 @@ final class SiteMigrationLayoutTest extends TestCase
         $this->assertStringEndsWith('najdisi.sql', $red);
         $this->assertStringEndsWith('single_login.sql', $auth);
         $this->assertStringEndsWith('events.sql', $events);
+        if (!is_file($red) || !is_file($auth) || !is_file($events)) {
+            // baseline dumpy nejsou v gitu (data) – v CI a v čistém klonu chybí
+            $this->markTestSkipped('Baseline dumpy nejsou k dispozici (docker/migrations není v gitu).');
+        }
         $this->assertFileIsReadable($red);
         $this->assertFileIsReadable($auth);
         $this->assertFileIsReadable($events);

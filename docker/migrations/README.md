@@ -4,6 +4,13 @@ Migrace i CLI rebuild běží nad **jedním společným Docker stackem** z koře
 
 Samostatný MySQL kontejner pro migrace (`docker-compose.migrations.yml`) je zrušený — není potřeba nic zastavovat ani přepínat kvůli portu `3306`.
 
+## Soubory nejsou v gitu
+
+SQL soubory v `docker/migrations/` (baseline, dumpy, `init/`, `grant-auth-events.sql`) obsahují data a DB účty,
+proto nejsou v repozitáři (`.gitignore`). Získáte je mimo git od správce projektu a nakopírujete do struktury níže.
+Bez `init/` MariaDB při prvním spuštění nezaloží databáze ani účty, bez `baseline/2025/` nejde rebuild ani tlačítko
+„Baseline 2025“ v Build panelu.
+
 ## Struktura složky (per site)
 
 ```text
@@ -11,7 +18,7 @@ docker/migrations/{site}/
   init/                    # SQL při prvním vytvoření volume (DB + účty)
   grant-auth-events.sql    # obnova DB účtů na už běžícím volume
   dumps/                   # raw produkční dumpy (gitignore) — jména = lokální DB
-  baseline/2025/           # commitnuté sanitizované baseline dumpy pro rebuild CLI
+  baseline/2025/           # sanitizované baseline dumpy pro rebuild CLI (mimo git)
 ```
 
 `{site}` odpovídá `strtolower(ActiveSite)` (výchozí v compose: `najdisi`, soubory `najdisi.sql`, `single_login.sql`, `events.sql`).
