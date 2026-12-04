@@ -47,5 +47,20 @@ interface CompanyInterface   extends PersistableEntityInterface {
      * @param string $versionFk
      * @return CompanyInterface
      */
-    public function setVersionFk($versionFk): CompanyInterface;    
+    public function setVersionFk($versionFk): CompanyInterface;
+
+    /** I0 (#181): IČ z veřejného rejstříku, nebo null. */
+    public function getRegistrationNumber();
+
+    public function setRegistrationNumber($registrationNumber): CompanyInterface;
+
+    /** I0: 1 = zveřejněná, 0 = převzatá a dosud nezveřejněná. */
+    public function getPublished();
+
+    public function setPublished($published): CompanyInterface;
+
+    /** I0: id firmy předchozího ročníku, ze které byla převzata, nebo null. */
+    public function getSourceCompanyId();
+
+    public function setSourceCompanyId($sourceCompanyId): CompanyInterface;
 }

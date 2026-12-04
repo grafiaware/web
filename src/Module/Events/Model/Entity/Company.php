@@ -16,6 +16,15 @@ class Company  extends PersistableEntityAbstract implements CompanyInterface {
     private $name;
    
     private $versionFk; //NOT NULL
+
+    /** I0 (#181): IČ z veřejného rejstříku – určuje firmu napříč ročníky (zůstává při přejmenování). */
+    private $registrationNumber;
+
+    /** I0: firma zveřejněná (převzatá firma 0 do zveřejnění zástupcem). */
+    private $published = 1;
+
+    /** I0: id firmy, ze které byla převzata (předchozí ročník), jinak null. */
+    private $sourceCompanyId;
     
     /**
      * 
@@ -69,6 +78,33 @@ class Company  extends PersistableEntityAbstract implements CompanyInterface {
     public function setVersionFk($versionFk): CompanyInterface {
         $this->versionFk = $versionFk;
         return $this;
-    }    
+    }
+
+    public function getRegistrationNumber() {
+        return $this->registrationNumber;
+    }
+
+    public function setRegistrationNumber($registrationNumber): CompanyInterface {
+        $this->registrationNumber = $registrationNumber;
+        return $this;
+    }
+
+    public function getPublished() {
+        return $this->published;
+    }
+
+    public function setPublished($published): CompanyInterface {
+        $this->published = $published;
+        return $this;
+    }
+
+    public function getSourceCompanyId() {
+        return $this->sourceCompanyId;
+    }
+
+    public function setSourceCompanyId($sourceCompanyId): CompanyInterface {
+        $this->sourceCompanyId = $sourceCompanyId;
+        return $this;
+    }
 }
 

@@ -82,10 +82,10 @@ use Access\Enum\RoleEnum;
     //----------------------------------------------------
     
     ###########################
-    $version = '2026';
+    $version = $container->get(\Events\Service\Company\CompanyYearService::class)->currentVersion();   // I0 (#181): aktuální ročník z konfigurace
     ###########################
    
-    $allCompanies = $companyRepo->find( "version_fk=:version_fk order by name ASC ", [":version_fk"=>$version]) ;   // pro výběr - select ve filtru
+    $allCompanies = $companyRepo->find( "version_fk=:version_fk AND published=1 order by name ASC ", [":version_fk"=>$version]) ;   // I0: jen zveřejněné firmy   // pro výběr - select ve filtru
 //    $allCompanies = $companyRepo->find( "version_fk=:version_fk order by name ASC ", [":version_fk"=>$version]) ;
 
     $selectCompanies =[];    

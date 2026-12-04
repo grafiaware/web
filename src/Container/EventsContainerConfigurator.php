@@ -92,6 +92,8 @@ use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\JobControler;
 use Events\Middleware\Events\Controler\DocumentControler;
 use Events\Middleware\Events\Controler\CompanyControler;
+use Events\Middleware\Events\Controler\CompanyYearControler;
+use Events\Service\Company\CompanyYearService;
 use Events\Middleware\Events\Controler\VisitorJobRequestControler;
 use Events\Middleware\Events\Controler\EventControler;
 use Events\Middleware\Events\Controler\FilterControler;
@@ -656,6 +658,11 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusPresentationRepo::class), $c->get(SchoolReservationService::class),
                         $c->get(ReservationMailer::class)))->injectContainer($c);
             },
+            // I0 (#181): firmy po ročnících
+            CompanyYearControler::class => function(ContainerInterface $c) {
+                return (new CompanyYearControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class), $c->get(CompanyYearService::class)))->injectContainer($c);
+            },
             // F1 + F2 (#47): odkazy s měřením
             PromoAuthLookup::class => function(ContainerInterface $c) {
                 return new PromoAuthLookup();
@@ -895,7 +902,8 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new RepresentationActionViewModel(
                         $c->get(StatusViewModel::class),
                         $c->get(RepresentativeRepo::class),
-                        $c->get(CompanyRepo::class),                        
+                        $c->get(CompanyRepo::class),
+                        $c->get(CompanyYearService::class),     // I0 (#181)
                     );
             },
             CompanySingleListViewModel::class => function(ContainerInterface $c) {
