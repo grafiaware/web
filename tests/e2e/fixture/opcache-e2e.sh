@@ -1,5 +1,5 @@
 # Přepnutí opcache.validate_timestamps na čas běhu vln Z14.
-# Source z run-wave1.sh a run-wave2.sh, nespouštět samostatně.
+# Source z run-wave1.sh, run-wave2.sh a run-wave3.sh, nespouštět samostatně.
 #
 # Vývojový obraz má validate_timestamps=1 a revalidate_freq=2.
 # Tady se do kontejneru web zapíše krátké ini s 0 (řadí se až za 99-grafia-web.ini),
@@ -9,7 +9,7 @@
 # php.ini v gitu se nepřepisuje.
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-  echo "opcache-e2e.sh se sourceuje z run-wave1.sh a run-wave2.sh." >&2
+  echo "opcache-e2e.sh se sourceuje z run-wave1.sh, run-wave2.sh a run-wave3.sh." >&2
   exit 2
 fi
 

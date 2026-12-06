@@ -5,10 +5,11 @@
 #   bash tests/e2e/fixture/prepare.sh              # schéma, pokud chybí, a pending migrace přes CLI
 #   bash tests/e2e/fixture/prepare.sh --reset      # docker compose down -v a znovu
 #   bash tests/e2e/fixture/prepare.sh --dump DIR   # volitelný dump mimo repo, pak CLI migrace
-#   bash tests/e2e/fixture/prepare.sh --flags on|off|restore
+#   bash tests/e2e/fixture/prepare.sh --flags on|off|k1|k2|k0|restore
 #
-# Seed účtů pro vrstvy C a D tahle vlna nedělá.
+# Seed účtů vrstvy C zakládá (heslo jen do gitignore .seed.json). Vrstva D se neseeduje.
 # Na Windows: Git Bash nebo WSL. Přepínače v gitu zůstávají vypnuté (restore).
+# --flags: on|off (vrstva B), k1|k2|k0 (vrstva C), restore.
 
 set -euo pipefail
 
@@ -72,8 +73,8 @@ apply_flags() {
     fi
     return 0
   fi
-  if [[ "$mode" != "on" && "$mode" != "off" ]]; then
-    echo "--flags chce on, off nebo restore." >&2
+  if [[ "$mode" != "on" && "$mode" != "off" && "$mode" != "k1" && "$mode" != "k2" && "$mode" != "k0" ]]; then
+    echo "--flags chce on, off, k1, k2, k0 nebo restore." >&2
     exit 2
   fi
   if [[ ! -f "$BACKUP" ]]; then
@@ -158,4 +159,9 @@ fi
 
 migrate_pending
 
-echo "Fixture: auth, events a red nemají pending migrace. Seed účtů pro vrstvy C a D první vlna nedělá."
+if ! docker compose exec -T web php tests/e2e/fixture/seed-accounts.php; then
+  echo "Seed účtů vrstvy C selhal." >&2
+  exit 1
+fi
+
+echo "Fixture: auth, events a red nemají pending migrace. Seed účtů vrstvy C je v DB."
