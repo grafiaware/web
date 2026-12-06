@@ -4,4 +4,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 fixture/.features.php.bak
+fixture/.seed.json
+fixture/.pages.json
 __pycache__/

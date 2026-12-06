@@ -8,6 +8,7 @@
     "test": "playwright test",
     "test:wave1": "bash fixture/run-wave1.sh",
     "test:wave2": "bash fixture/run-wave2.sh",
+    "test:wave3": "bash fixture/run-wave3.sh",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report"
