@@ -1,0 +1,5 @@
+; Soubory, které OPcache neukládá. Načtou se z disku i při validate_timestamps=0.
+; Hvězdička je povolená a znamená jeden úsek cesty (nepřekročí lomítko).
+; PHP 8.4, zend_accelerator_blacklist.c: * => [^/]*, ** by šlo přes adresáře.
+; Řádek se překládá na shodu od začátku cesty, středník je komentář.
+/var/www/html/app/Site/*/Configuration*.php

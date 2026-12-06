@@ -34,6 +34,7 @@ RUN apt-get update \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 COPY php.ini /usr/local/etc/php/conf.d/99-grafia-web.ini
+COPY opcache-blacklist.txt /usr/local/etc/php/opcache-blacklist.txt
 COPY entrypoint.sh /usr/local/bin/grafia-web-entrypoint.sh
 # Windows checkout (autocrlf) → CRLF by rozbil shebang („no such file or directory“).
 RUN sed -i 's/\r$//' /usr/local/bin/grafia-web-entrypoint.sh \
