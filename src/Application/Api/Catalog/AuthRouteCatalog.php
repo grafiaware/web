@@ -16,6 +16,8 @@ use Auth\Middleware\Login\Controler\UnconfirmedRegistrationControler;
 use Auth\Middleware\Login\Controler\LoginLogoutControler;
 use Auth\Middleware\Login\Controler\PasswordControler;
 use Auth\Middleware\Login\Controler\QrImageControler;
+use Auth\Middleware\Login\Controler\StaffAdminControler;
+use Auth\Middleware\Login\Controler\StaffControler;
 use Auth\Middleware\Login\Controler\RegistrationControler;
 use Auth\Middleware\Login\Controler\SynchroControler;
 use FrontControler\Response\MutationResponseMode;
@@ -62,6 +64,24 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/auth/v1/role', AuthControler::class, 'addRole', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/auth/v1/role/:role', AuthControler::class, 'updateRole', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/auth/v1/role/:role/remove', AuthControler::class, 'removeRole', MutationResponseMode::BROWSER_FORM),
+            // B1 (#234): obsluha veletrhu – přihlášení kartičkou stanoviště / jménem + PINem, administrace obsluhy
+            new RouteDefinition('GET', '/auth/v1/staff', StaffControler::class, 'home', null, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/staff', StaffControler::class, 'pinLogin', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/staff/person', StaffControler::class, 'setPerson', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('GET', '/auth/v1/staff/card/:token', StaffControler::class, 'cardPage', null, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/staff/card/:token', StaffControler::class, 'cardLogin', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('GET', '/auth/v1/admin/staff', StaffAdminControler::class, 'page', null, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/station', StaffAdminControler::class, 'createStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/rename', StaffAdminControler::class, 'renameStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/activate', StaffAdminControler::class, 'activateStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/deactivate', StaffAdminControler::class, 'deactivateStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/card', StaffAdminControler::class, 'issueCard', MutationResponseMode::HTML_REPORT, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/cards', StaffAdminControler::class, 'issueCardSet', MutationResponseMode::HTML_REPORT, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/person', StaffAdminControler::class, 'createPerson', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/person/:id/rename', StaffAdminControler::class, 'renamePerson', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/person/:id/pin', StaffAdminControler::class, 'setPin', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/person/:id/activate', StaffAdminControler::class, 'activatePerson', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/staff/person/:id/deactivate', StaffAdminControler::class, 'deactivatePerson', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('GET', '/auth/v1/qrimage/:qr', QrImageControler::class, 'qrImage', null),
             new RouteDefinition('POST', '/auth/v1/synchro', SynchroControler::class, 'synchro', MutationResponseMode::MACHINE_API),
             new RouteDefinition('POST', '/auth/v1/validuser', SynchroControler::class, 'validUser', MutationResponseMode::MACHINE_API),
