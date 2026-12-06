@@ -13,6 +13,16 @@
                         <p class=""><i class="user icon"></i><?= htmlspecialchars((string) $userName) ?></p>
                         <span class="item"></span>
                     </div>
+                    <?php
+                        // B1 (#234): návštěvník – Moje vstupenka; obsluha veletrhu – stránka obsluhy
+                        $b1Flags = \Application\Feature\FeatureFlags::fromConfiguration();
+                        $b1Role = (string) ($userRole ?? '');
+                    ?>
+                    <?php if ($b1Role === \Access\Enum\RoleEnum::VISITOR && $b1Flags->isEnabled('vp.vstupenka')): ?>
+                        <a class="ui fluid primary button" href="events/v1/ticket/page">Moje vstupenka</a>
+                    <?php elseif ($b1Role === \Access\Enum\RoleEnum::STAFF && $b1Flags->isEnabled('vp.obsluha')): ?>
+                        <a class="ui fluid primary button" href="auth/v1/staff">Obsluha</a>
+                    <?php endif; ?>
                     <form class="ui form" method="POST" action="">
                         <button class="ui fluid button" type="submit" name="logout" value="1"
                         formtarget="_self" formaction='auth/v1/logout'>

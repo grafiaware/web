@@ -112,6 +112,10 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/event/:eventId/remove', EventControler::class, 'removeEvent', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/maintenance/archivecompanies/:sourceVersion/:targetVersion', MaintenanceControler::class, 'archiveCompanies', MutationResponseMode::MACHINE_API),
             // D1 losování (docs/vp/zadani/D1.md), přepínač vp.losovani
+            // B1 (#234): Moje vstupenka – QR návštěvníka bez vazby na losování
+            new RouteDefinition('GET', '/events/v1/ticket/page', LotteryVisitorControler::class, 'ticketPage', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/ticket/image', LotteryVisitorControler::class, 'ticketImage', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/ticket/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/mycode/page', LotteryVisitorControler::class, 'myCodePage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/image', LotteryVisitorControler::class, 'myCodeImage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.losovani'),

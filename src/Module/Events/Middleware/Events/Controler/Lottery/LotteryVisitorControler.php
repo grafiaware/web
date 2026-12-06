@@ -82,6 +82,42 @@ class LotteryVisitorControler extends LotteryControlerAbstract {
         ])->withHeader('Cache-Control', 'private, no-cache');
     }
 
+    /**
+     * B1 (#234): „Moje vstupenka“ – QR kód návštěvníka bez vazby na losování (přepínač vp.vstupenka).
+     * Stejný kód jako losování (visitor_code), stejná offline stránka; vlastní service worker v events/v1/ticket/.
+     */
+    public function ticketPage(ServerRequestInterface $request): ResponseInterface {
+        if (!$this->isVisitor()) {
+            return $this->page($request, 'Moje vstupenka', 'text.php',
+                ['text' => 'Svou vstupenku (QR kód) uvidíte po přihlášení jako návštěvník.'], 403);
+        }
+        $login = $this->loginName();
+        $code = $this->lotteries->codeFor($login);
+        $png = $this->qr->generate($this->scanUrl($request, $code), 'Veletrh práce – vstupenka')->getString();
+        $joined = array_values(array_filter($this->lotteries->openLotteries(), fn($l) => $this->lotteries->isJoined((int) $l['id'], $login)));
+        return $this->page($request, 'Moje vstupenka', 'mycode.php', [
+            'ticket' => true,
+            'name' => $this->lotteries->displayName($login),
+            'code' => $code,
+            'qrDataUri' => 'data:image/png;base64,' . base64_encode($png),
+            'joined' => $joined,
+            'swUrl' => 'events/v1/ticket/sw',
+            'imageUrl' => 'events/v1/ticket/image',
+        ])->withHeader('Cache-Control', 'private, no-cache');
+    }
+
+    public function ticketImage(ServerRequestInterface $request): ResponseInterface {
+        if (!$this->isVisitor()) {
+            return $this->page($request, 'Moje vstupenka', 'text.php', ['text' => 'Přihlaste se jako návštěvník.'], 403);
+        }
+        $code = $this->lotteries->codeFor($this->loginName());
+        $png = $this->qr->generate($this->scanUrl($request, $code), 'Veletrh práce – vstupenka')->getString();
+        return $this->createStringOKResponse($png)
+            ->withHeader('Content-Type', 'image/png')
+            ->withHeader('Content-Disposition', 'attachment; filename="veletrh-vstupenka.png"')
+            ->withHeader('Cache-Control', 'private, max-age=86400');
+    }
+
     public function myCodeImage(ServerRequestInterface $request): ResponseInterface {
         if (!$this->isVisitor()) {
             return $this->page($request, 'Můj kód', 'text.php', ['text' => 'Přihlaste se jako návštěvník.'], 403);
