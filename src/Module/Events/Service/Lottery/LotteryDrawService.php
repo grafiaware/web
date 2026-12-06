@@ -195,6 +195,15 @@ class LotteryDrawService {
             WHERE w.lottery_id_fk = :l " . ($onlyUnclaimed ? "AND w.status = 'drawn' " : "") . "ORDER BY r.draw_at, w.id", ['l' => $lotteryId]));
     }
 
+    /** B1 (#234): nepřevzaté výhry návštěvníka ve všech losováních (výdej výher skenem vstupenky), nejstarší první. */
+    public function unclaimedOfLogin(string $loginName): array {
+        return $this->decorate($this->winnerDao->rows("SELECT w.*, p.name AS prize_name, l.name AS lottery_name, r.draw_at AS round_draw_at,
+                pt.number AS paper_number FROM lottery_winner w
+            JOIN lottery_prize p ON p.id = w.prize_id_fk JOIN lottery l ON l.id = w.lottery_id_fk
+            LEFT JOIN lottery_round r ON r.id = w.round_id_fk LEFT JOIN lottery_paper_ticket pt ON pt.id = w.paper_ticket_id_fk
+            WHERE w.login_login_name_fk = :n AND w.status = 'drawn' ORDER BY w.id", ['n' => $loginName]));
+    }
+
     private function decorate(array $rows): array {
         foreach ($rows as &$r) {
             if (($r['paper_number'] ?? null) !== null) {

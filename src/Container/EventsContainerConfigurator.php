@@ -158,6 +158,10 @@ use Events\Service\Lottery\LotteryDrawService;
 use Events\Service\Lottery\LotteryMailer;
 use Events\Service\Lottery\LotteryPaperService;
 use Events\Service\Lottery\LotteryScanService;
+use Events\Service\Scan\ScanConfig;
+use Events\Service\Scan\ScanService;
+use Events\Model\Dao\Scan\VisitorScanDao;
+use Events\Middleware\Events\Controler\Lottery\ScanControler;
 use Events\Service\Lottery\LotteryService;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationPublicControler;
@@ -694,6 +698,16 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                 return (new LotteryVisitorControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class), new QrImageGenerator(),
                         $c->get(AuthLookup::class), $c->get(LotteryMailer::class), $c->get(LotteryPaperService::class)))->injectContainer($c);
+            },
+            // B1 (#234): skener vstupenek
+            ScanService::class => function(ContainerInterface $c) {
+                return new ScanService($c->get(VisitorScanDao::class), ScanConfig::fromConfiguration(), $c->get(LotteryService::class),
+                        $c->get(LotteryScanService::class), $c->get(LotteryDrawService::class), $c->get(AuthLookup::class));
+            },
+            ScanControler::class => function(ContainerInterface $c) {
+                return (new ScanControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class), $c->get(ScanService::class),
+                        $c->get(CompanyRepo::class)))->injectContainer($c);
             },
             LotteryStaffControler::class => function(ContainerInterface $c) {
                 return (new LotteryStaffControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),

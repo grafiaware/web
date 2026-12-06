@@ -2,6 +2,8 @@
 
 namespace Events\Middleware\Events\Controler\Lottery;
 
+use Access\Enum\RoleEnum;
+use Application\Feature\FeatureFlags;
 use Auth\Service\Qr\QrImageGenerator;
 use Events\Service\Lottery\AuthLookup;
 use Events\Service\Lottery\LotteryMailer;
@@ -168,6 +170,21 @@ JS;
                 : 'Toto je ústřižek lístku do losování. Ústřižek si nechte – je dokladem výhry. Při výhře vás vyvoláme číslem.']);
         }
         $code = VisitorCodeGenerator::fromScannedText((string) $code);
+        // B1 (#234): obsluha stanoviště a zástupce firmy naskenovali vstupenku fotoaparátem telefonu → záznam na jejich
+        // stanoviště ve skeneru (skener kód odešle sám); návštěvník → „Moje vstupenka“; nepřihlášený → výzva k přihlášení.
+        if ($code !== null && FeatureFlags::fromConfiguration()->isEnabled('vp.vstupenka')) {
+            $role = $this->role();
+            if ($role === RoleEnum::STAFF || $role === RoleEnum::REPRESENTATIVE) {
+                return $this->createResponseRedirectSeeOther($request, 'events/v1/scanner?code=' . rawurlencode($code));
+            }
+            if ($role === RoleEnum::VISITOR) {
+                return $this->createResponseRedirectSeeOther($request, 'events/v1/ticket/page');
+            }
+            if ($role === null) {
+                return $this->page($request, 'Vstupenka', 'text.php',
+                    ['text' => 'Toto je vstupenka návštěvníka Veletrhu práce. Obsluha ji načte skenerem. Pokud je vaše, přihlaste se a otevřete „Moje vstupenka“.']);
+            }
+        }
         if (!$this->isStaff()) {
             return $this->page($request, 'Kód pro losování', 'text.php',
                 ['text' => 'Toto je váš kód pro losování. Ukažte ho obsluze u vchodu nebo na infostánku.']);

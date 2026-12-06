@@ -19,6 +19,7 @@ use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryStaffControler;
+use Events\Middleware\Events\Controler\Lottery\ScanControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationPublicControler;
@@ -116,6 +117,15 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/events/v1/ticket/page', LotteryVisitorControler::class, 'ticketPage', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/ticket/image', LotteryVisitorControler::class, 'ticketImage', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/ticket/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.vstupenka'),
+            // B1 (#234): skener vstupenek na stanovištích a evidence skenů
+            new RouteDefinition('GET', '/events/v1/scanner', ScanControler::class, 'scanner', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scan', ScanControler::class, 'scan', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scanner/manual', ScanControler::class, 'manual', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/scanner/search', ScanControler::class, 'search', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scan/claim/:winnerId', ScanControler::class, 'claim', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/admin/scans', ScanControler::class, 'overview', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/admin/scans/csv', ScanControler::class, 'csv', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/admin/scans/deletetest', ScanControler::class, 'deleteTest', MutationResponseMode::BROWSER_FORM, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/mycode/page', LotteryVisitorControler::class, 'myCodePage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/image', LotteryVisitorControler::class, 'myCodeImage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.losovani'),
