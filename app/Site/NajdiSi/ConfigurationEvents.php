@@ -88,6 +88,10 @@ class ConfigurationEvents extends ConfigurationConstants {
             'liveFrom' => '2027-01-27 07:00',
             'repeatSeconds' => 120,
             'maxOfflineMinutes' => 240,
+            // QR návštěvníka (mobil) i QR na útržku papírového lístku = vstupenka a současně los; útržek platí jen v den veletrhu
+            'ticketTitle' => 'Vstupenka VPV 2027',
+            'ticketText' => 'Tento útržek s QR kódem je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
+            'ticketTextMobile' => 'Tento QR kód je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
         ];
     }
 

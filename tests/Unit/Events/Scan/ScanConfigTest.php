@@ -41,4 +41,13 @@ final class ScanConfigTest extends TestCase {
         $this->assertSame(0, $c->repeatSeconds);
         $this->assertSame(1, $c->maxOfflineMinutes);
     }
+
+    public function testPaperValidOnlyOnEventDayOrAsTest(): void {
+        $c = ScanConfig::fromArray(['liveFrom' => '2027-01-27 07:00', 'ticketTitle' => 'Vstupenka VPV 2027']);
+        $this->assertTrue($c->isPaperValid($this->at('2027-01-20 10:00')), 'zkušební sken');
+        $this->assertTrue($c->isPaperValid($this->at('2027-01-27 15:00')));
+        $this->assertFalse($c->isPaperValid($this->at('2027-01-28 09:00')));
+        $this->assertSame('Vstupenka VPV 2027', $c->ticketTitle);
+        $this->assertTrue(ScanConfig::fromArray([])->isPaperValid($this->at('2030-01-01 00:00')));
+    }
 }

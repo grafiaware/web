@@ -4,7 +4,8 @@
  *
  * A4 na výšku, 4 lístky (2×2 A6, ústřižek dole) nebo 2 lístky (A5 na šířku, ústřižek vpravo).
  * Lístek: anketní díl (název, jméno, příjmení, e-mail, otázky ankety, souhlas s pravidly, malé číslo a kód)
- * + ústřižek za čárkovanou čarou (QR adresy skenu L<kód> vektorově, velké číslo, pokyny).
+ * + ústřižek za čárkovanou čarou (QR adresy skenu L<kód> vektorově, velké číslo, pokyny; s B1 nadpis „Vstupenka …“ a text
+ *   z data.ticket – útržek je vstupenkou a současně losem návštěvníka bez telefonu).
  * Písmo: TTF načtené přímo (Liberation Sans), plné UTF-8.
  * Tisk (#153): s volbou „Přizpůsobit“ (ne 100 %), list se řeže podle řezových značek (čárky na okrajích, křížek mezi lístky),
  * okraje listu se neořezávají. Obsah je od řezu GAP mm; u okraje listu o STRIP mm blíž k okraji PDF, protože tiskárna
@@ -266,6 +267,10 @@
         var lines1 = 'Při výhře vás vyvoláme číslem.';
         var lines2 = 'Ústřižek si nechte – je dokladem výhry.';
         var lines3 = 'Registrujte se na ' + data.registerHost + ' – příště vám stačí QR kód v mobilu.';
+        // B1 (#234): útržek = vstupenka a současně los (nadpis a text z konfigurace serveru)
+        var parts = data.ticket
+            ? [[data.ticket.title, 'bold'], [data.ticket.text, 'normal'], [lines3, 'normal']]
+            : [[lines1, 'bold'], [lines2, 'normal'], [lines3, 'normal']];
         if (st.side === 'bottom') {
             var top = stubLine(L, sx, sy, ins);
             doc.line(sx, top, sx + L.slipW, top);
@@ -277,7 +282,7 @@
             doc.setFontSize(st.number);
             doc.text(ticket.label, tx, qy - 1, {baseline: 'top'});
             var y = qy + mm(st.number) * 0.95 + 2;
-            y = stubText(doc, [[lines1, 'bold'], [lines2, 'normal'], [lines3, 'normal']], tx, y, tw, st.text, 'left');
+            y = stubText(doc, parts, tx, y, tw, st.text, 'left');
         } else {
             var left = stubLine(L, sx, sy, ins), cx = (left + sx + L.slipW - ins.r) / 2;   // na střed mezi čárou a pravou hranicí obsahu
             doc.line(left, sy, left, sy + L.slipH);
@@ -287,7 +292,7 @@
             doc.setFont('LS', 'bold');
             doc.setFontSize(st.number);
             doc.text(ticket.label, cx, qy2 + st.qr + 5, {baseline: 'top', align: 'center'});
-            stubText(doc, [[lines1, 'bold'], [lines2, 'normal'], [lines3, 'normal']], cx, qy2 + st.qr + 7 + mm(st.number),
+            stubText(doc, parts, cx, qy2 + st.qr + 7 + mm(st.number),
                 st.size - 10, st.text, 'center');
         }
     }

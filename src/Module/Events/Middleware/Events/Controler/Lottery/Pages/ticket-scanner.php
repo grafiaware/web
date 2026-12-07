@@ -41,7 +41,7 @@ $kindParam = $kinds ? $actor->stationKind : '';
 </div>
 <div class="card">
     <h2>Kód ručně</h2>
-    <form id="manual" class="row"><input type="text" id="manualCode" placeholder="kód ze vstupenky" autocomplete="off"><button type="submit">Odeslat</button></form>
+    <form id="manual" class="row"><input type="text" id="manualCode" placeholder="kód ze vstupenky nebo číslo lístku z útržku" autocomplete="off"><button type="submit">Odeslat</button></form>
 </div>
 <?php if ($detail): ?>
 <div class="card">
@@ -180,7 +180,7 @@ $kindParam = $kinds ? $actor->stationKind : '';
         }).catch(function () { show({ok: false, message: 'Kameru se nepodařilo zapnout – povolte ji v prohlížeči.'}); });
     });
     document.getElementById('manual').addEventListener('submit', function (e) {
-        e.preventDefault(); var v = document.getElementById('manualCode'); if (v.value.trim()) { last = {code: '', at: 0}; onCode(v.value.replace(/\s+/g, '')); v.value = ''; }
+        e.preventDefault(); var v = document.getElementById('manualCode'); if (v.value.trim()) { last = {code: '', at: 0}; onCode(v.value.replace(/\s+/g, '').replace(/^Lístek(č\.)?/i, '')); v.value = ''; }
     });
     var search = document.getElementById('search');
     if (search) {

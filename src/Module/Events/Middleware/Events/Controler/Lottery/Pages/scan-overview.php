@@ -24,9 +24,9 @@ $kind = fn($k) => \Access\Staff\StaffStationKind::label((string) $k);
 <div class="card">
     <h2>Podle stanoviště</h2>
     <table>
-        <tr><th>Druh</th><th>Stanoviště</th><th>Skenů</th><th>Návštěvníků</th><th>Opakovaných</th></tr>
+        <tr><th>Druh</th><th>Stanoviště</th><th>Skenů</th><th>Návštěvníků</th><th>z toho útržků</th><th>Opakovaných</th></tr>
         <?php foreach ($data['byStation'] as $r): ?>
-            <tr><td><?= $h($kind($r['station_kind'])) ?></td><td><?= $h($r['station_name']) ?></td><td><?= (int) $r['scans'] ?></td><td><?= (int) $r['visitors'] ?></td><td><?= (int) $r['repeats'] ?></td></tr>
+            <tr><td><?= $h($kind($r['station_kind'])) ?></td><td><?= $h($r['station_name']) ?></td><td><?= (int) $r['scans'] ?></td><td><?= (int) $r['visitors'] ?></td><td><?= (int) $r['papers'] ?></td><td><?= (int) $r['repeats'] ?></td></tr>
         <?php endforeach; ?>
     </table>
 </div>

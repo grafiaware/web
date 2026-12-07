@@ -63,7 +63,7 @@ final class ScanServiceTest extends AppRunner {
 
     private static function cleanup(): void {
         $dao = self::$c->get(LotteryDao::class);
-        $dao->exec("DELETE FROM visitor_scan WHERE station_name LIKE :p", ['p' => self::PREFIX . '%']);
+        $dao->exec("DELETE FROM visitor_scan WHERE station_name LIKE :p", ['p' => self::PREFIX . '%']);   // před lístky (FK)
         $dao->exec("DELETE FROM lottery WHERE name LIKE :p", ['p' => self::PREFIX . '%']);
         $dao->exec("DELETE FROM login WHERE login_name LIKE :p", ['p' => self::PREFIX . '%']);
     }
@@ -91,7 +91,7 @@ final class ScanServiceTest extends AppRunner {
         $paper = new LotteryPaperService($s, self::$c->get(LotteryPaperTicketDao::class), new CryptoRandomSource());
         $scans = new ScanService(self::$c->get(VisitorScanDao::class),
             ScanConfig::fromArray(['liveFrom' => '2027-01-27 07:00', 'repeatSeconds' => 120]),
-            $s, new LotteryScanService($s, $paper), $draws);
+            $s, new LotteryScanService($s, $paper), $draws, null, $paper);
         ['a' => $a, 'b' => $b] = self::$logins;
 
         $id = $s->saveLottery(null, ['name' => self::PREFIX . 'veletrh', 'status' => 'open']);
@@ -153,6 +153,31 @@ final class ScanServiceTest extends AppRunner {
         self::at('11:20');
         $this->assertSame([], $scans->scan($codeA, null, $desk)['prizes']);
 
+        // útržek papírového lístku = vstupenka návštěvníka bez telefonu (jen v den veletrhu, jen ve svém losování)
+        $set = $paper->createSet($id, 1);
+        $ticket = $paper->tickets($id, $set['from'], $set['to'])[0];
+        $label = LotteryPaperService::label((int) $ticket['number']);
+        self::at('11:30');
+        $res = $scans->scan('https://example.test/events/v1/scan/' . LotteryPaperService::scanCode($ticket['code']), null, $entrance);
+        $this->assertTrue($res['ok'], $res['message']);
+        $this->assertSame($label, $res['name']);
+        $this->assertArrayNotHasKey('login', $res, 'nepřiřazený lístek nemá login');
+        $this->assertStringContainsString(self::PREFIX . 'veletrh', $res['message']);
+        $this->assertNotNull($s->paperPresence($id, (int) $ticket['id']), 'útržek u vchodu vydá los');
+        self::at('11:31');
+        $this->assertTrue($scans->scan(LotteryPaperService::scanCode($ticket['code']), null, $entrance)['repeated']);
+        $res = $scans->scan((string) (int) $ticket['number'], null, $this->actor(StaffStationKind::INFO_DESK));
+        if ($res['ok']) {   // stejné číslo může mít lístek jiného otevřeného losování v testovací DB
+            $this->assertSame($label, $res['name']);
+        } else {
+            $this->assertStringContainsString('více losováních', $res['message']);
+        }
+        $res = $scans->scan(LotteryPaperService::scanCode($ticket['code']), null, $desk);
+        $this->assertSame([], $res['prizes']);
+        self::$now = new DateTimeImmutable('2027-01-28 09:00:00', new \DateTimeZone('Europe/Prague'));
+        $this->assertSame('paper_expired', $scans->scan(LotteryPaperService::scanCode($ticket['code']), null, $entrance)['result']);
+        self::at('11:40');
+
         // ruční záznam podle loginu (bez telefonu)
         $this->assertTrue($scans->manual($b, $this->actor(StaffStationKind::INFO_DESK))['ok']);
         $this->assertFalse($scans->manual('', $entrance)['ok']);
@@ -161,9 +186,10 @@ final class ScanServiceTest extends AppRunner {
         $mine = fn(array $rows) => array_values(array_filter($rows, fn($r) => str_starts_with((string) $r['station_name'], self::PREFIX)));
         $live = $mine($scans->overview(false)['byStation']);
         $entranceRow = array_values(array_filter($live, fn($r) => $r['station_kind'] === StaffStationKind::ENTRANCE))[0];
-        $this->assertSame(3, (int) $entranceRow['scans']);
-        $this->assertSame(2, (int) $entranceRow['visitors']);
-        $this->assertSame(1, (int) $entranceRow['repeats']);
+        $this->assertSame(5, (int) $entranceRow['scans']);
+        $this->assertSame(3, (int) $entranceRow['visitors'], 'a, b a útržek');
+        $this->assertSame(1, (int) $entranceRow['papers']);
+        $this->assertSame(2, (int) $entranceRow['repeats']);
         $this->assertCount(1, $mine($scans->overview(true)['byStation']));
         $this->assertNotEmpty($mine($scans->exportRows(false)));
         $this->assertGreaterThanOrEqual(1, $scans->deleteTestScans());

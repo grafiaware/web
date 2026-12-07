@@ -197,11 +197,20 @@ class LotteryDrawService {
 
     /** B1 (#234): nepřevzaté výhry návštěvníka ve všech losováních (výdej výher skenem vstupenky), nejstarší první. */
     public function unclaimedOfLogin(string $loginName): array {
+        return $this->unclaimedWhere('w.login_login_name_fk = :n', ['n' => $loginName]);
+    }
+
+    /** B1 (#234): nepřevzaté výhry papírového lístku (útržek = vstupenka návštěvníka bez telefonu). */
+    public function unclaimedOfPaper(int $paperTicketId): array {
+        return $this->unclaimedWhere('w.paper_ticket_id_fk = :t', ['t' => $paperTicketId]);
+    }
+
+    private function unclaimedWhere(string $where, array $params): array {
         return $this->decorate($this->winnerDao->rows("SELECT w.*, p.name AS prize_name, l.name AS lottery_name, r.draw_at AS round_draw_at,
                 pt.number AS paper_number FROM lottery_winner w
             JOIN lottery_prize p ON p.id = w.prize_id_fk JOIN lottery l ON l.id = w.lottery_id_fk
             LEFT JOIN lottery_round r ON r.id = w.round_id_fk LEFT JOIN lottery_paper_ticket pt ON pt.id = w.paper_ticket_id_fk
-            WHERE w.login_login_name_fk = :n AND w.status = 'drawn' ORDER BY w.id", ['n' => $loginName]));
+            WHERE $where AND w.status = 'drawn' ORDER BY w.id", $params));
     }
 
     private function decorate(array $rows): array {

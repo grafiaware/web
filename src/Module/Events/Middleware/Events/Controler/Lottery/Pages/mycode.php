@@ -8,12 +8,18 @@
 /** @var string $qrDataUri */
 /** @var array $joined */
 /** @var string $swUrl */
+/** @var string|null $ticketTitle B1: nadpis pod QR vstupenky (ConfigurationEvents::scan()) */
+/** @var string|null $ticketText */
 ?>
 <div class="card" style="text-align:center">
     <h1><?= !empty($ticket) ? 'Moje vstupenka' : 'Můj kód pro losování' ?></h1>
     <p><b><?= htmlspecialchars($name) ?></b></p>
     <img src="<?= $qrDataUri ?>" alt="QR kód" style="width: 100%; max-width: 320px; image-rendering: pixelated;" />
     <p class="muted">Kód: <?= htmlspecialchars(implode(' ', str_split($code, 4))) ?></p>
+    <?php if (!empty($ticket) && !empty($ticketTitle)): ?>
+        <h2><?= htmlspecialchars($ticketTitle) ?></h2>
+        <p><?= htmlspecialchars((string) ($ticketText ?? '')) ?></p>
+    <?php endif; ?>
     <?php if (!$joined && !empty($ticket)): ?>
         <p class="muted">Ukažte kód u vchodu na veletrh, u stánků a v poradně.</p>
     <?php elseif (!$joined): ?>

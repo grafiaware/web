@@ -2,6 +2,8 @@
 
 namespace Events\Middleware\Events\Controler\Lottery;
 
+use Events\Service\Scan\ScanConfig;
+use Application\Feature\FeatureFlags;
 use Events\Service\Lottery\LotteryPaperService;
 use FrontControler\StatusEnum;
 use Events\Service\Lottery\LotteryService;
@@ -96,6 +98,11 @@ class LotteryPaperControler extends LotteryControlerAbstract {
         $data['perPage'] = in_array($per, [2, 4], true) ? $per : $this->lotteries->config()->paperPerPage;
         $data['scanBase'] = $this->absoluteUrl($request, 'events/v1/scan/');
         $data['registerHost'] = preg_replace('~^https?://~', '', rtrim($this->absoluteUrl($request, ''), '/'));
+        // B1 (#234): útržek je vstupenkou a současně losem – nadpis a text z ConfigurationEvents::scan()
+        if (FeatureFlags::fromConfiguration()->isEnabled('vp.vstupenka')) {
+            $scan = ScanConfig::fromConfiguration();
+            $data['ticket'] = ['title' => $scan->ticketTitle, 'text' => $scan->ticketText];
+        }
         if ($data['lottery']['rulesUrl'] !== null) {
             $data['lottery']['rulesText'] = preg_replace('~^https?://~', '', $data['lottery']['rulesUrl']);
         }
