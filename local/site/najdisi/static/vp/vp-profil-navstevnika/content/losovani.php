@@ -13,7 +13,8 @@ $lotteryItems = [];
 foreach ($lotteryService->openLotteries() as $lotteryRow) {
     $lid = (int) $lotteryRow['id'];
     $joined = $lotteryService->isJoined($lid, $loginName);
-    if ($joined || $lotteryService->canJoin($lotteryRow)) {
+    // B1 (#234): zkušební losování se nenabízí – vidí ho jen tester, kterého do něj zapojil administrátor
+    if ($joined || ($lotteryService->canJoin($lotteryRow) && !LotteryService::isTestLottery($lotteryRow))) {
         $lotteryItems[] = ['lottery' => $lotteryRow, 'joined' => $joined, 'canJoin' => $lotteryService->canJoin($lotteryRow),
             'questions' => $lotteryService->questions($lid), 'answers' => $lotteryService->answers($lid, $loginName),
             'status' => $joined ? $lotteryService->visitorStatus($lid, $loginName) : null];

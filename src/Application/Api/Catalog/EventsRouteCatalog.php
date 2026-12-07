@@ -154,6 +154,9 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/lottery/:id/question', LotteryAdminControler::class, 'saveQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/question/:questionId', LotteryAdminControler::class, 'saveQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/question/:questionId/remove', LotteryAdminControler::class, 'removeQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            // B1 (#234, krok 5): zkušební losování – testeři, smazání po zkoušce
+            new RouteDefinition('POST', '/events/v1/lottery/:id/testers', LotteryAdminControler::class, 'addTesters', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/:id/delete', LotteryAdminControler::class, 'deleteTestLottery', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id/winners', LotteryAdminControler::class, 'winners', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id/unclaimed/csv', LotteryAdminControler::class, 'unclaimedCsv', null, 'vp.losovani'),
             // D1c (#108): papírové lístky
