@@ -88,6 +88,9 @@ class ScanControler extends LotteryControlerAbstract {
                 ? array_diff_key(StaffStationKind::LABELS, [StaffStationKind::MODERATOR => true]) : [],
             'code' => (string) $this->param($request, 'code', ''),
             'jsQrUrl' => 'public/assets/lib/jsQR-1.4.0.min.js',
+            // krok 4: odkazy na historii vylosovaných (výdej výher, infostánek)
+            'historyLotteries' => in_array($actor->stationKind, [StaffStationKind::PRIZE_DESK, StaffStationKind::INFO_DESK], true)
+                && $actor->isOrganizer() ? $this->lotteries->openLotteries() : [],
         ]);
     }
 

@@ -20,6 +20,7 @@ use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryStaffControler;
 use Events\Middleware\Events\Controler\Lottery\ScanControler;
+use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationPublicControler;
@@ -131,6 +132,14 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/events/v1/mycode/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/scan/:code', LotteryVisitorControler::class, 'scanLanding', null, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/join', LotteryVisitorControler::class, 'join', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            // B1 (#234, krok 4): moderátor, promítání s klíčem, historie – před /events/v1/lottery/:id
+            new RouteDefinition('GET', '/events/v1/lottery/moderator', LotteryModeratorControler::class, 'moderator', null, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/moderator/draw/:roundId', LotteryModeratorControler::class, 'draw', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/moderator/substitute/:winnerId', LotteryModeratorControler::class, 'substitute', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/display/:key', LotteryModeratorControler::class, 'display', null, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/display/:key/state', LotteryModeratorControler::class, 'displayState', null, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/:id/history', LotteryModeratorControler::class, 'historyPage', null, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/:id/displaykey', LotteryModeratorControler::class, 'displayKey', MutationResponseMode::HTML_REPORT, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery', LotteryAdminControler::class, 'index', null, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery', LotteryAdminControler::class, 'saveLottery', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id', LotteryAdminControler::class, 'detail', null, 'vp.losovani'),

@@ -52,6 +52,7 @@ class StaffControler extends LoginControlerAbstract {
                 'person' => StaffContext::person($security),
                 'persons' => $this->staff->persons(true),
                 'scannerEnabled' => $this->featureFlags()->isEnabled('vp.vstupenka'),
+                'lotteryEnabled' => $this->featureFlags()->isEnabled('vp.losovani'),
             ]);
         }
         return $this->staffPage($request, 'Přihlášení obsluhy', 'pin.php', [

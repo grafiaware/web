@@ -5,6 +5,7 @@
 /** @var string|null $person */
 /** @var array $persons */
 /** @var bool $scannerEnabled */
+/** @var bool $lotteryEnabled */
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 ?>
 <h1>Obsluha veletrhu</h1>
@@ -27,7 +28,13 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
     <button type="submit" class="full secondary">Uložit jméno</button>
 </form>
 
-<?php if ($scannerEnabled): ?>
+<?php if ($station['kind'] === \Access\Staff\StaffStationKind::MODERATOR): ?>
+    <?php if ($lotteryEnabled): ?>
+        <a class="button full" href="events/v1/lottery/moderator">Losování</a>
+    <?php else: ?>
+        <p class="muted">Losování zatím není zapnuté.</p>
+    <?php endif; ?>
+<?php elseif ($scannerEnabled): ?>
     <a class="button full" href="events/v1/scanner">Skener</a>
 <?php else: ?>
     <p class="muted">Skener zatím není zapnutý.</p>

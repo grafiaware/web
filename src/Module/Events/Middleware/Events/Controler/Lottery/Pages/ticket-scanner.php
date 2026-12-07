@@ -5,6 +5,7 @@
 /** @var array<string, string> $kinds pro administrátora – volba druhu stanoviště */
 /** @var string $code sken z fotoaparátu telefonu (scanLanding) */
 /** @var string $jsQrUrl */
+/** @var array $historyLotteries otevřená losování – odkaz na historii vylosovaných */
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 $isStaff = $actor->role === \Access\Enum\RoleEnum::STAFF;
 $detail = $actor->seesVisitorDetail();
@@ -47,6 +48,16 @@ $kindParam = $kinds ? $actor->stationKind : '';
     <h2>Vyhledat návštěvníka (bez telefonu)</h2>
     <form id="search" class="row"><input type="search" id="q" placeholder="e-mail, jméno nebo přihlašovací jméno"><button type="submit" class="secondary">Hledat</button></form>
     <div id="found"></div>
+</div>
+<?php endif; ?>
+<?php if ($historyLotteries): ?>
+<div class="card">
+    <h2>Historie vylosovaných</h2>
+    <div class="row">
+        <?php foreach ($historyLotteries as $l): ?>
+            <a class="btn secondary" href="events/v1/lottery/<?= (int) $l['id'] ?>/history"><?= $h($l['name']) ?></a>
+        <?php endforeach; ?>
+    </div>
 </div>
 <?php endif; ?>
 <div class="card">

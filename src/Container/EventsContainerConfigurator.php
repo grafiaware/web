@@ -159,6 +159,9 @@ use Events\Service\Lottery\LotteryMailer;
 use Events\Service\Lottery\LotteryPaperService;
 use Events\Service\Lottery\LotteryScanService;
 use Events\Service\Scan\ScanConfig;
+use Events\Service\Lottery\LotteryDisplayService;
+use Events\Model\Dao\Lottery\LotteryDao;
+use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
 use Events\Service\Scan\ScanService;
 use Events\Model\Dao\Scan\VisitorScanDao;
 use Events\Middleware\Events\Controler\Lottery\ScanControler;
@@ -713,6 +716,15 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                 return (new LotteryStaffControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class), $c->get(LotteryScanService::class),
                         $c->get(LotteryDrawService::class), $c->get(AuthLookup::class)))->injectContainer($c);
+            },
+            // B1 (#234, krok 4): moderátor, promítání, historie
+            LotteryDisplayService::class => function(ContainerInterface $c) {
+                return new LotteryDisplayService($c->get(LotteryDao::class), $c->get(LotteryDrawService::class));
+            },
+            LotteryModeratorControler::class => function(ContainerInterface $c) {
+                return (new LotteryModeratorControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class), $c->get(LotteryDrawService::class),
+                        $c->get(LotteryDisplayService::class), new QrImageGenerator()))->injectContainer($c);
             },
             LotteryPaperControler::class => function(ContainerInterface $c) {
                 return (new LotteryPaperControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
