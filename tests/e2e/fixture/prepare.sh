@@ -5,11 +5,12 @@
 #   bash tests/e2e/fixture/prepare.sh              # schéma, pokud chybí, a pending migrace přes CLI
 #   bash tests/e2e/fixture/prepare.sh --reset      # docker compose down -v a znovu
 #   bash tests/e2e/fixture/prepare.sh --dump DIR   # volitelný dump mimo repo, pak CLI migrace
-#   bash tests/e2e/fixture/prepare.sh --flags on|off|k1|k2|k0|restore
+#   bash tests/e2e/fixture/prepare.sh --flags on|off|k1|k2|k0|d|d0|restore
 #
-# Seed účtů vrstvy C zakládá (heslo jen do gitignore .seed.json). Vrstva D se neseeduje.
+# Seed účtů vrstvy C zakládá (heslo jen do gitignore .seed.json).
+# Vrstva D si losování založí v UI, sem se neseeduje.
 # Na Windows: Git Bash nebo WSL. Přepínače v gitu zůstávají vypnuté (restore).
-# --flags: on|off (vrstva B), k1|k2|k0 (vrstva C), restore.
+# --flags: on|off (vrstva B), k1|k2|k0 (vrstva C), d|d0 (vrstva D), restore.
 
 set -euo pipefail
 
@@ -73,8 +74,8 @@ apply_flags() {
     fi
     return 0
   fi
-  if [[ "$mode" != "on" && "$mode" != "off" && "$mode" != "k1" && "$mode" != "k2" && "$mode" != "k0" ]]; then
-    echo "--flags chce on, off, k1, k2, k0 nebo restore." >&2
+  if [[ "$mode" != "on" && "$mode" != "off" && "$mode" != "k1" && "$mode" != "k2" && "$mode" != "k0" && "$mode" != "d" && "$mode" != "d0" ]]; then
+    echo "--flags chce on, off, k1, k2, k0, d, d0 nebo restore." >&2
     exit 2
   fi
   if [[ ! -f "$BACKUP" ]]; then
