@@ -35,6 +35,8 @@ class RoleEnum  extends Enum {
     // ADR 003 (docs/architektura/003-pristup-build.md): přístup k Build panelu /build
     /** Role z tabulky role – přiděluje global_role_grantor / auth_role_grantor (ne supervisor). */
     const BUILD_OPERATOR = 'build_operator';
+    /** B1 (#234): účet stanoviště obsluhy veletrhu – zakládá jen administrace obsluhy (auth/v1/admin/staff), přihlášení kartičkou nebo PINem. */
+    const STAFF = 'staff';
     /** Účet z konfigurace na serveru (ConfigurationRoot.local.php, buildOperator) – pseudorole, není v tabulce role, nejde přidělit. */
     const GLOBAL_BUILD_OPERATOR = 'global_build_operator';
 }

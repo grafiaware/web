@@ -2,6 +2,9 @@
 
 namespace Events\Middleware\Events\Controler\Lottery;
 
+use Access\Enum\RoleEnum;
+use Application\Feature\FeatureFlags;
+use Events\Service\Scan\ScanConfig;
 use Auth\Service\Qr\QrImageGenerator;
 use Events\Service\Lottery\AuthLookup;
 use Events\Service\Lottery\LotteryMailer;
@@ -82,6 +85,45 @@ class LotteryVisitorControler extends LotteryControlerAbstract {
         ])->withHeader('Cache-Control', 'private, no-cache');
     }
 
+    /**
+     * B1 (#234): „Moje vstupenka“ – QR kód návštěvníka bez vazby na losování (přepínač vp.vstupenka).
+     * Stejný kód jako losování (visitor_code), stejná offline stránka; vlastní service worker v events/v1/ticket/.
+     */
+    public function ticketPage(ServerRequestInterface $request): ResponseInterface {
+        if (!$this->isVisitor()) {
+            return $this->page($request, 'Moje vstupenka', 'text.php',
+                ['text' => 'Svou vstupenku (QR kód) uvidíte po přihlášení jako návštěvník.'], 403);
+        }
+        $login = $this->loginName();
+        $code = $this->lotteries->codeFor($login);
+        $scan = ScanConfig::fromConfiguration();
+        $png = $this->qr->generate($this->scanUrl($request, $code), $scan->ticketTitle)->getString();
+        $joined = array_values(array_filter($this->lotteries->openLotteries(), fn($l) => $this->lotteries->isJoined((int) $l['id'], $login)));
+        return $this->page($request, 'Moje vstupenka', 'mycode.php', [
+            'ticket' => true,
+            'ticketTitle' => $scan->ticketTitle,
+            'ticketText' => $scan->ticketTextMobile,
+            'name' => $this->lotteries->displayName($login),
+            'code' => $code,
+            'qrDataUri' => 'data:image/png;base64,' . base64_encode($png),
+            'joined' => $joined,
+            'swUrl' => 'events/v1/ticket/sw',
+            'imageUrl' => 'events/v1/ticket/image',
+        ])->withHeader('Cache-Control', 'private, no-cache');
+    }
+
+    public function ticketImage(ServerRequestInterface $request): ResponseInterface {
+        if (!$this->isVisitor()) {
+            return $this->page($request, 'Moje vstupenka', 'text.php', ['text' => 'Přihlaste se jako návštěvník.'], 403);
+        }
+        $code = $this->lotteries->codeFor($this->loginName());
+        $png = $this->qr->generate($this->scanUrl($request, $code), ScanConfig::fromConfiguration()->ticketTitle)->getString();
+        return $this->createStringOKResponse($png)
+            ->withHeader('Content-Type', 'image/png')
+            ->withHeader('Content-Disposition', 'attachment; filename="veletrh-vstupenka.png"')
+            ->withHeader('Cache-Control', 'private, max-age=86400');
+    }
+
     public function myCodeImage(ServerRequestInterface $request): ResponseInterface {
         if (!$this->isVisitor()) {
             return $this->page($request, 'Můj kód', 'text.php', ['text' => 'Přihlaste se jako návštěvník.'], 403);
@@ -122,6 +164,20 @@ JS;
     public function scanLanding(ServerRequestInterface $request, $code): ResponseInterface {
         // D1c: QR z ústřižku papírového lístku (L<kód>)
         $paperCode = LotteryPaperService::codeFromScannedText((string) $code);
+        $ticketOn = FeatureFlags::fromConfiguration()->isEnabled('vp.vstupenka');
+        if ($paperCode !== null && $ticketOn) {
+            // B1 (#234): útržek je vstupenkou návštěvníka bez telefonu – obsluha a zástupce zaznamenají ve skeneru
+            $role = $this->role();
+            if ($role === RoleEnum::STAFF || $role === RoleEnum::REPRESENTATIVE) {
+                return $this->createResponseRedirectSeeOther($request, 'events/v1/scanner?code='
+                    . rawurlencode(LotteryPaperService::scanCode($paperCode)));
+            }
+            if (!$this->isStaff()) {
+                $scan = ScanConfig::fromConfiguration();
+                return $this->page($request, $scan->ticketTitle, 'text.php', ['text' => $scan->ticketText
+                    . ' Platí jen v den veletrhu. Obsluha ji načte skenerem u vchodu, na infostánku a na stáncích.']);
+            }
+        }
         if ($paperCode !== null) {
             $ticket = $this->isStaff() ? $this->papers->byCode($paperCode) : null;
             if ($ticket !== null) {
@@ -132,6 +188,21 @@ JS;
                 : 'Toto je ústřižek lístku do losování. Ústřižek si nechte – je dokladem výhry. Při výhře vás vyvoláme číslem.']);
         }
         $code = VisitorCodeGenerator::fromScannedText((string) $code);
+        // B1 (#234): obsluha stanoviště a zástupce firmy naskenovali vstupenku fotoaparátem telefonu → záznam na jejich
+        // stanoviště ve skeneru (skener kód odešle sám); návštěvník → „Moje vstupenka“; nepřihlášený → výzva k přihlášení.
+        if ($code !== null && $ticketOn) {
+            $role = $this->role();
+            if ($role === RoleEnum::STAFF || $role === RoleEnum::REPRESENTATIVE) {
+                return $this->createResponseRedirectSeeOther($request, 'events/v1/scanner?code=' . rawurlencode($code));
+            }
+            if ($role === RoleEnum::VISITOR) {
+                return $this->createResponseRedirectSeeOther($request, 'events/v1/ticket/page');
+            }
+            if ($role === null) {
+                return $this->page($request, 'Vstupenka', 'text.php',
+                    ['text' => 'Toto je vstupenka návštěvníka Veletrhu práce. Obsluha ji načte skenerem. Pokud je vaše, přihlaste se a otevřete „Moje vstupenka“.']);
+            }
+        }
         if (!$this->isStaff()) {
             return $this->page($request, 'Kód pro losování', 'text.php',
                 ['text' => 'Toto je váš kód pro losování. Ukažte ho obsluze u vchodu nebo na infostánku.']);
