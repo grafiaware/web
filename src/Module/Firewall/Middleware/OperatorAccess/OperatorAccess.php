@@ -144,7 +144,8 @@ class OperatorAccess extends AppMiddlewareAbstract implements MiddlewareInterfac
                 ? '<p><strong>Jste přihlášen jako ' . $e($currentUser) . ' bez role ' . $e($this->area->role)
                     . '. Přihlášením účtem z konfigurace se odhlásíte z webu.</strong></p>'
                 : '')
-            . ($active ? '' : '<p style="color: #b00;">' . $e($state) . '</p>')
+            // #241: stav účtu vždy – aktivní s platností, jinak červeně proč přihlášení nepůjde
+            . '<p' . ($active ? '' : ' style="color: #b00;"') . '>' . $e($state) . '</p>'
             . ($error !== null ? '<p style="color: #b00;">' . $e($error) . '</p>' : '')
             . '<form method="POST" action="' . $e($action) . '">'
             . '<p><label>Jméno <input name="login" autocomplete="username" required></label></p>'
