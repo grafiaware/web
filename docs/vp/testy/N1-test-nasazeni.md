@@ -45,6 +45,7 @@ být jméno stroje v DNS a celý test se dělá na tomto jménu – ne na `local
 | #   | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | --------- | ------------------ | -------- | -------- |
 | 0.1 | D | `git pull` testovací větve; `docker compose up -d --build --force-recreate web` (nový kontejner načte `.env` a vývojový certifikát) | Bez chyby | | |
+| 0.1a | D | `docker compose exec web composer install`, pak `docker compose exec web composer show pes/pes-model` | Knihovny podle `composer.lock`; `pes/pes-model` verze **8.28.0 nebo vyšší** (oprava registrace #239) | | |
 | 0.2 | D | `docker compose exec web printenv WEB_PUBLIC_HOST` a v `.env` hodnoty `WEB_PUBLIC_SCHEME`, `WEB_HTTP_PORT`, `WEB_HTTPS_PORT` | Jméno stroje (např. `vs.dev.local`), schéma `https`; porty zapsat do Záznamu testu (`<web-http>` = `http://<jméno>:<WEB_HTTP_PORT>`, při portu 80 bez čísla) | | |
 | 0.3 | D | `ping <jméno>` (nebo `nslookup`) z PC i z telefonu | Jméno se přeloží na LAN IP tohoto PC | | |
 | 0.4 | D | Otevřít `<web>` (`https://<jméno>/`) | Web bez varování o certifikátu (CA z `docker/certs/ca.pem` nainstalovaná) | | |
@@ -180,5 +181,5 @@ Web používejte jen na `<web>` (HTTPS). Odkazy z e-mailů otevírejte tak, jak 
 
 | # | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|---|
-| 8.1 | | Pro P1 nastavit přepínače jako 1. vydání: `vp.profil-dokumenty` a `vp.zajem-email` zapnuté, ostatní (i přepínače správy účtů z části 6) vypnuté | Web funguje; účty z části 6 zůstávají. Registrace s vypnutým A1 potřebuje opravu #239 – jestli ještě není ve větvi, P1 počká | | |
+| 8.1 | | Pro P1 nastavit přepínače jako 1. vydání: `vp.profil-dokumenty` a `vp.zajem-email` zapnuté, ostatní (i přepínače správy účtů z části 6) vypnuté | Web funguje; účty z části 6 zůstávají. | | |
 | 8.2 | D | Zálohu z 1.1 si ponechat; DB po N1 nemazat – P1 navazuje | — | | |

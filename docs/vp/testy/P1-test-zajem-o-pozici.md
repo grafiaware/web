@@ -12,8 +12,9 @@ a oprávnění (kdo co vidí).
   odkazy z e-mailů otevírejte bez úprav adresy – nefunkční odkaz je nález.
 - **Před začátkem a po každém `git pull`:** v Build panelu Stav migrací pro red, auth, events a čekající spustit
   ([N1 bod 4.9](N1-test-nasazeni.md#4-migrace)).
-- **Registrace s vypnutým A1** potřebuje opravu #239 (1. průchod: účet nevznikl v `credentials`). Bez ní P1 nezačínat;
-  přepínače A1/A2 kvůli tomu **nezapínat** (test by pak ověřoval jinou registraci, než bude v 1. vydání).
+- **Registrace s vypnutým A1 i A2** (1. vydání): v 1. průchodu účet nevznikl v `credentials` (#239); projevy chyby
+  odstranila úprava v `pes-model` 8.28 (8. 12. 2026). Přepínače A1/A2 **nezapínat** – body 1.1–1.3 a 2.1 ověřují právě tuto
+  registraci. Když účet zase nevznikne, zapsat CHYBA s odkazem na #239.
 - **Přepínače (jako 1. vydání):** `vp.profil-dokumenty`, `vp.zajem-email` zapnuté, ostatní vypnuté
   (`app/Site/NajdiSi/ConfigurationFeatures.php`, v Dockeru jen lokálně – necommitovat). Část 8 je mění.
 - **Soubory k testu:** `cv.pdf`, `dopis.pdf`, `nove-cv.pdf` (libovolné malé PDF), `virus.exe` (libovolný soubor s příponou .exe – stačí přejmenovat textový soubor),
