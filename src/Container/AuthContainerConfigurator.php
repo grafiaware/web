@@ -84,6 +84,7 @@ use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
 use Auth\Middleware\Login\Controler\UnconfirmedRegistrationControler;
+use Auth\Middleware\AuthMail\Controler\AuthMailControler;
 use Auth\Middleware\Login\Controler\RegistrationControler;
 use Auth\Middleware\Login\Controler\ConfirmControler;
 use Auth\Middleware\Login\Controler\PasswordControler;
@@ -452,6 +453,13 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(DbAuthenticator::class))
                     )->injectContainer($c);  // inject component kontejner
                     ;
+            },
+            AuthMailControler::class => function(ContainerInterface $c) {      // #201: /authmail
+                return (new AuthMailControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class))
+                    )->injectContainer($c);
             },
             RegistrationControler::class => function(ContainerInterface $c) {
                 return (new RegistrationControler(

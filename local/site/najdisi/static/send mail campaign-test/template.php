@@ -16,10 +16,10 @@ use Pes\Core\Text\Html;
                                    
             <div>
                 <button class="ui primary button" type="submit"
-                        formaction="<?= Text::encodeUrlPath("sendmail/v1/validate/$campaign")?>"> validate </button>
+                        formaction="<?= Text::encodeUrlPath("authmail/v1/validate/$campaign")?>"> validate </button>
             </div>
             <div>
                 <button class="ui secondary button" type="submit"
-                        formaction="<?= Text::encodeUrlPath("sendmail/v1/send/$campaign")?>"> send </button>
+                        formaction="<?= Text::encodeUrlPath("authmail/v1/send/$campaign")?>"> send </button>
             </div>
         </form>           
