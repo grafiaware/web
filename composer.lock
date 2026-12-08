@@ -679,16 +679,16 @@
         },
         {
             "name": "pes/pes-model",
-            "version": "v8.27.3",
+            "version": "v8.28.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-model.git",
-                "reference": "545169ea7229abd070cac267c5c0f8322a7075ca"
+                "reference": "158643fee94af28a9b136bb22cccb63a53076127"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-model/zipball/545169ea7229abd070cac267c5c0f8322a7075ca",
-                "reference": "545169ea7229abd070cac267c5c0f8322a7075ca",
+                "url": "https://api.github.com/repos/box4pes/pes-model/zipball/158643fee94af28a9b136bb22cccb63a53076127",
+                "reference": "158643fee94af28a9b136bb22cccb63a53076127",
                 "shasum": ""
             },
             "require": {
@@ -730,7 +730,7 @@
                 "issues": "https://github.com/box4pes/pes-model/issues",
                 "source": "https://github.com/box4pes/pes-model"
             },
-            "time": "2026-10-20T14:42:47+00:00"
+            "time": "2026-12-07T16:50:57+00:00"
         },
         {
             "name": "pes/pes-router",
