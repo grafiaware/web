@@ -62,6 +62,7 @@ class LoginControlerAbstract extends FrontControlerAbstract {
             bool $fromConfiguration = false): SecurityInterface {
         $security = $this->statusSecurityRepo->get();
         $security->newContext($loginAggregateFull);
+        \Access\Staff\StaffContext::clear($security);   // B1 (#234): kontext obsluhy nastaví jen StaffControler po přihlášení
         if ($this->featureFlags()->isEnabled(RoleGrantPolicy::FEATURE)) {
             // A9: čas posledního přihlášení, vynulování zpomalení, log přihlášení
             $loginName = $loginAggregateFull->getLoginName();

@@ -26,7 +26,7 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
     : ($lottery['join_from'] ? (new DateTimeImmutable($lottery['join_from']))->format('Y-m-d') : '');
 ?>
 <div class="card">
-    <h1><?= $h($lottery['name']) ?></h1>
+    <h1><?= $h($lottery['name']) ?><?= LotteryService::isTestLottery($lottery) ? ' <span class="muted">(zkušební)</span>' : '' ?></h1>
     <p class="row">
         <?php foreach ($stations as $key => $s): ?>
             <a class="btn" href="events/v1/lottery/<?= $id ?>/scanner?station=<?= urlencode($key) ?>">Skener: <?= $h($s['label'] ?? $key) ?></a>
@@ -34,7 +34,23 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
         <a class="btn secondary" href="events/v1/lottery/<?= $id ?>/winners">Výhry</a>
         <a class="btn secondary" href="events/v1/lottery/<?= $id ?>/paper">Papírové lístky</a>
         <?php if ($isAdmin): ?><a class="btn secondary" href="events/v1/lottery/<?= $id ?>/unclaimed/csv">Export nevyzvednutých (CSV)</a><?php endif; ?>
+        <a class="btn secondary" href="events/v1/lottery/moderator">Moderátor</a>
+        <a class="btn secondary" href="events/v1/lottery/<?= $id ?>/history">Historie vylosovaných</a>
     </p>
+    <?php if ($isAdmin): /* B1 (#234): promítání – odkaz s tajným klíčem */ ?>
+        <div class="row">
+            <form method="POST" action="events/v1/lottery/<?= $id ?>/displaykey"
+                  onsubmit="return confirm('Vytvořit nový odkaz na promítání? Starý odkaz přestane platit.');">
+                <button type="submit" class="secondary">Nový odkaz na promítání</button>
+            </form>
+            <?php if (!empty($lottery['display_key_hash'])): ?>
+                <span class="muted">Odkaz je vytvořený.</span>
+                <form method="POST" action="events/v1/lottery/<?= $id ?>/displaykey" onsubmit="return confirm('Zrušit odkaz na promítání?');">
+                    <button type="submit" class="small secondary" name="revoke" value="1">Zrušit odkaz</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </div>
 
 <div class="card" id="kola">
@@ -122,6 +138,22 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
     </div>
     <?php endforeach; ?>
 </div>
+
+<?php if (LotteryService::isTestLottery($lottery) && $isAdmin): /* B1 (#234, krok 5) */ ?>
+<div class="card" id="zkouska">
+    <h2>Zkušební losování</h2>
+    <p class="muted">Návštěvníkům se nenabízí. Testeři (přihlašovací jména účtů návštěvníků, jedno na řádek) uvidí losování v profilu
+        a vyplní anketu. Skeny před začátkem veletrhu vydávají losy jen ve zkušebních losováních.</p>
+    <form method="POST" action="events/v1/lottery/<?= $id ?>/testers">
+        <textarea name="logins" rows="4" placeholder="tester1&#10;tester2"></textarea>
+        <p><button type="submit">Zapojit testery</button></p>
+    </form>
+    <form method="POST" action="events/v1/lottery/<?= $id ?>/delete"
+          onsubmit="return confirm('Smazat zkušební losování se všemi koly, cenami, losy, výherci a papírovými lístky? Nelze vrátit.');">
+        <button type="submit" class="secondary">Smazat zkušební losování</button>
+    </form>
+</div>
+<?php endif; ?>
 
 <div class="card" id="udaje">
     <h2>Údaje losování</h2>

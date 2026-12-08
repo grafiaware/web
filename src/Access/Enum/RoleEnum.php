@@ -36,4 +36,6 @@ class RoleEnum  extends Enum {
     /** Role z tabulky role – přiděluje global_role_grantor / auth_role_grantor (ne supervisor).
      *  Stejnou roli má v session i účet global_build_operator z konfigurace serveru (ConfigurationRoot.local.php, buildOperator). */
     const BUILD_OPERATOR = 'build_operator';
+    /** B1 (#234): účet stanoviště obsluhy veletrhu – zakládá jen administrace obsluhy (auth/v1/admin/staff), přihlášení kartičkou nebo PINem. */
+    const STAFF = 'staff';
 }

@@ -60,7 +60,7 @@ class LotteryAdminControler extends LotteryControlerAbstract {
         if (!$this->isAdmin()) {
             return $this->denied($request);
         }
-        $data = $this->fields($request, ['name', 'description', 'status', 'join_from', 'join_until', 'rules_url']);
+        $data = $this->fields($request, ['name', 'description', 'status', 'join_from', 'join_until', 'rules_url', 'test']);
         $data['join_from'] = $this->dateTimeParam($request, 'join_from', '00:00');
         $data['join_until'] = $this->dateTimeParam($request, 'join_until', '23:59');
         if (($tooLong = TextLimits::check(TextLimits::LOTTERY, $data)) !== null) {
@@ -69,6 +69,36 @@ class LotteryAdminControler extends LotteryControlerAbstract {
         $lid = $this->lotteries->saveLottery($id === null ? null : (int) $id, $data);
         $this->addFlashMessage('Losování uloženo.', FlashSeverityEnum::SUCCESS);
         return $this->createResponseRedirectSeeOther($request, "events/v1/lottery/{$lid}" . ($id === null ? '' : '#udaje'));
+    }
+
+    /** B1 (#234): zapojení testerů do zkušebního losování (přihlašovací jména, jedno na řádek). */
+    public function addTesters(ServerRequestInterface $request, $id): ResponseInterface {
+        if (!$this->isAdmin()) {
+            return $this->denied($request);
+        }
+        if (!LotteryService::isTestLottery($this->lotteries->lottery((int) $id))) {
+            $this->addFlashMessage('Testery lze zapojit jen do zkušebního losování.', FlashSeverityEnum::WARNING);
+            return $this->createResponseRedirectSeeOther($request, "events/v1/lottery/{$id}");
+        }
+        $res = $this->lotteries->addTesters((int) $id, preg_split('~[\s,;]+~', (string) $this->param($request, 'logins', '')));
+        $this->addFlashMessage('Zapojeno testerů: ' . count($res['added']) . '.', FlashSeverityEnum::SUCCESS);
+        if ($res['missing']) {
+            $this->addFlashMessage('Nenalezená přihlašovací jména: ' . implode(', ', $res['missing']) . '.', FlashSeverityEnum::WARNING);
+        }
+        return $this->createResponseRedirectSeeOther($request, "events/v1/lottery/{$id}#zkouska");
+    }
+
+    /** B1 (#234): smazání zkušebního losování po zkoušce (ostré smazat nejde). */
+    public function deleteTestLottery(ServerRequestInterface $request, $id): ResponseInterface {
+        if (!$this->isAdmin()) {
+            return $this->denied($request);
+        }
+        if ($this->lotteries->deleteTestLottery((int) $id)) {
+            $this->addFlashMessage('Zkušební losování smazáno.', FlashSeverityEnum::SUCCESS);
+            return $this->createResponseRedirectSeeOther($request, 'events/v1/lottery');
+        }
+        $this->addFlashMessage('Smazat lze jen zkušební losování.', FlashSeverityEnum::WARNING);
+        return $this->createResponseRedirectSeeOther($request, "events/v1/lottery/{$id}");
     }
 
     public function saveRound(ServerRequestInterface $request, $id, $roundId = null): ResponseInterface {

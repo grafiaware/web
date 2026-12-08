@@ -504,6 +504,31 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(DisplayNameService::class))
                     )->injectContainer($c);  // inject component kontejner
             },
+            // B1 (#234): obsluha veletrhu
+            \Auth\Model\Dao\Staff\StaffDao::class => function(ContainerInterface $c) {
+                return new \Auth\Model\Dao\Staff\StaffDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            \Auth\Service\Staff\StaffAccessService::class => function(ContainerInterface $c) {
+                return new \Auth\Service\Staff\StaffAccessService($c->get(\Auth\Model\Dao\Staff\StaffDao::class), $c->get(LoginTokenService::class));
+            },
+            \Auth\Middleware\Login\Controler\StaffControler::class => function(ContainerInterface $c) {
+                return (new \Auth\Middleware\Login\Controler\StaffControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Auth\Service\Staff\StaffAccessService::class),
+                        $c->get(LoginAggregateFullRepo::class))
+                    )->injectContainer($c);
+            },
+            \Auth\Middleware\Login\Controler\StaffAdminControler::class => function(ContainerInterface $c) {
+                return (new \Auth\Middleware\Login\Controler\StaffAdminControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Auth\Service\Staff\StaffAccessService::class),
+                        $c->get(QrImageGenerator::class))
+                    )->injectContainer($c);
+            },
             LoginLinkControler::class => function(ContainerInterface $c) {
                 return (new LoginLinkControler(
                         $c->get(StatusSecurityRepo::class),
