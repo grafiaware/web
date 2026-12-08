@@ -162,10 +162,13 @@ class MigrationControler extends BuildControlerAbstract
         $lines = htmlspecialchars($e->getMessage());
         $lines = nl2br($lines, false);
 
+        $dumpLabel = htmlspecialchars(basename($e->dumpPath));
+
         return '<h3>Blokováno — struktura DB ≠ baseline dump</h3>'
             . '<p>První zápis do <code>schema_migrations</code> vyžaduje shodu struktury '
-            . '(ne dat) s <code>docker/migrations/baseline/2025/'
-            . htmlspecialchars($e->target->value) . '.sql</code>.</p>'
+            . '(ne dat) s baseline dumpem <code>' . $dumpLabel . '</code> '
+            . '(cíl <code>' . htmlspecialchars($e->target->value) . '</code>, '
+            . 'cesta <code>docker/migrations/{site}/baseline/2025/</code>).</p>'
             . '<pre style="white-space:pre-wrap">' . $lines . '</pre>';
     }
 

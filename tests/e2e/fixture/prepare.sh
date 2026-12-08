@@ -5,10 +5,12 @@
 #   bash tests/e2e/fixture/prepare.sh              # schéma, pokud chybí, a pending migrace přes CLI
 #   bash tests/e2e/fixture/prepare.sh --reset      # docker compose down -v a znovu
 #   bash tests/e2e/fixture/prepare.sh --dump DIR   # volitelný dump mimo repo, pak CLI migrace
-#   bash tests/e2e/fixture/prepare.sh --flags on|off|restore
+#   bash tests/e2e/fixture/prepare.sh --flags on|off|k1|k2|k0|d|d0|restore
 #
-# Seed účtů pro vrstvy C a D tahle vlna nedělá.
+# Seed účtů vrstvy C zakládá (heslo jen do gitignore .seed.json).
+# Vrstva D si losování založí v UI, sem se neseeduje.
 # Na Windows: Git Bash nebo WSL. Přepínače v gitu zůstávají vypnuté (restore).
+# --flags: on|off (vrstva B), k1|k2|k0 (vrstva C), d|d0 (vrstva D), restore.
 
 set -euo pipefail
 
@@ -52,10 +54,13 @@ wait_http() {
   exit 1
 }
 
+# Po zápisu ConfigurationFeatures.php. Restart je jen služba web, volume
+# databáze se nemaže. Konfigurace site je na opcache blacklistu, takže se
+# z disku načte i při validate_timestamps=0 (vlna e2e to na čas běhu zapne).
 reload_web_php() {
   if docker compose ps --status running --services 2>/dev/null | grep -qx web; then
-    docker compose exec -T web apachectl graceful >/dev/null 2>&1 || true
-    sleep 3
+    docker compose restart web
+    wait_http
   fi
 }
 
@@ -69,8 +74,8 @@ apply_flags() {
     fi
     return 0
   fi
-  if [[ "$mode" != "on" && "$mode" != "off" ]]; then
-    echo "--flags chce on, off nebo restore." >&2
+  if [[ "$mode" != "on" && "$mode" != "off" && "$mode" != "k1" && "$mode" != "k2" && "$mode" != "k0" && "$mode" != "d" && "$mode" != "d0" ]]; then
+    echo "--flags chce on, off, k1, k2, k0, d, d0 nebo restore." >&2
     exit 2
   fi
   if [[ ! -f "$BACKUP" ]]; then
@@ -155,4 +160,9 @@ fi
 
 migrate_pending
 
-echo "Fixture: auth, events a red nemají pending migrace. Seed účtů pro vrstvy C a D první vlna nedělá."
+if ! docker compose exec -T web php tests/e2e/fixture/seed-accounts.php; then
+  echo "Seed účtů vrstvy C selhal." >&2
+  exit 1
+fi
+
+echo "Fixture: auth, events a red nemají pending migrace. Seed účtů vrstvy C je v DB."

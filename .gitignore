@@ -9,8 +9,11 @@
 /_files/
 /_docs/
 /_db_dumps/
-/docker/migrations/dumps/*
-!/docker/migrations/dumps/.gitkeep
+# docker/migrations: SQL (dumpy s daty, baseline, init a granty s DB účty) nepatří do gitu – soubory jsou mimo repozitář
+/docker/migrations/**/*.sql
+!/docker/migrations/**/README.md
+/docker/migrations/*/dumps/*
+!/docker/migrations/*/dumps/.gitkeep
 /uri.log
 /_www_na_logs/
 # A9: účet global_role_grantor – lokální konfigurace na serveru, nikdy do gitu (#92)

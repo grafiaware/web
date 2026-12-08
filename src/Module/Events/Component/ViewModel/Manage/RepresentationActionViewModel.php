@@ -10,6 +10,8 @@ use Events\Component\ViewModel\Manage\RepresentationActionViewModelInterface;
 use Events\Model\Entity\RepresentativeInterface;
 
 use Access\Enum\RoleEnum;
+use Application\Feature\FeatureFlags;
+use Events\Service\Company\CompanyYearService;
 
 use ArrayIterator;
 
@@ -29,7 +31,8 @@ class RepresentationActionViewModel extends ViewModelAbstract implements Represe
     public function __construct(
             StatusViewModelInterface $status,
             RepresentativeRepoInterface $representativeRepo,
-            CompanyRepoInterface $companyRepo
+            CompanyRepoInterface $companyRepo,
+            private ?CompanyYearService $companyYear = null    // I0 (#181)
             ) {
         $this->status = $status;
         $this->representativeRepo = $representativeRepo;
@@ -95,12 +98,27 @@ class RepresentationActionViewModel extends ViewModelAbstract implements Represe
         $representatives = $this->getRepresentativesByLoginName($loginName);
         foreach ($representatives as $representative) {
             /** @var RepresentativeInterface $representative */
-            $a[$representative->getCompanyId()] = $this->companyRepo->get($representative->getCompanyId())->getName();
+            $company = $this->companyRepo->get($representative->getCompanyId());
+            // I0 (#181): s přepínačem vp.firmy-rocniky jen firmy aktuálního ročníku, s rokem v popisku
+            $a[$representative->getCompanyId()] = $company->getName() . ($this->yearFilter() ? ' (' . $company->getVersionFk() . ')' : '');
         }
         return $a;
     }
     
     private function getRepresentativesByLoginName($loginName): array {
-        return $this->representativeRepo->findByLoginName($loginName);
+        $representatives = $this->representativeRepo->findByLoginName($loginName);
+        if (!$this->yearFilter()) {
+            return $representatives;
+        }
+        $current = $this->companyYear->currentVersion();
+        return array_values(array_filter($representatives, function (RepresentativeInterface $r) use ($current) {
+            $company = $this->companyRepo->get($r->getCompanyId());
+            return isset($company) && (string) $company->getVersionFk() === $current;
+        }));
+    }
+
+    /** I0 (#181): výběr zastupované firmy jen z aktuálního ročníku – se zapnutým přepínačem vp.firmy-rocniky. */
+    private function yearFilter(): bool {
+        return isset($this->companyYear) && FeatureFlags::fromConfiguration()->isEnabled('vp.firmy-rocniky');
     }
 }

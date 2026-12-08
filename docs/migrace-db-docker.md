@@ -1,90 +1,95 @@
-# Lokální MySQL (Docker) pro migrace DB
+# Lokální Docker (MariaDB stack) pro migrace a rebuild DB
 
-Návod pro **cestu B**: Docker Desktop u vývojáře + volitelně Cursor self-hosted worker.  
-Cíl: ověřit verzované migrace (`migrations/`) a Build panel (`/build`) proti lokální MySQL, aniž by se měnil stávající PHP/web stack.
+Cíl: ověřit verzované migrace (`migrations/`), CLI rebuild (`scripts/db-rebuild.php`) a Build panel (`/build`) přímo na **jednom společném Docker stacku** ([`docker-compose.yml`](../docker-compose.yml): Apache + PHP 8.4 + **MariaDB 11.4** + smtp4dev), bez přepínání kontejnerů a bez konfliktu portu `3306`.
 
 Související soubory v repo:
 
 | Soubor | Účel |
 |--------|------|
-| `docker-compose.migrations.yml` | Compose služba MySQL |
-| `docker/migrations/init/` | SQL při prvním vytvoření volume (DB + účty) |
-| `docker/migrations/grant-auth-events.sql` | Obnova účtů na **už běžícím** volume (bez `down -v`) |
-| `docker/migrations/dumps/` | Sem dávat lokální dumpy (necommittovat citlivá data) |
-| `docker/migrations/baseline/2025/` | Commitnuté baseline dumpy 2025 pro rebuild CLI |
+| `docker-compose.yml` | Jednotný plný stack (`web`, `db` MariaDB 11.4, `mail`, volitelně `playwright`) |
+| `docker-compose.mysql.yml` | Volitelný override DB na MySQL 8 (pro jednorázovou kontrolu kompatibility) |
+| `docker/migrations/README.md` | Rychlý přehled `docker/migrations/` a rebuildu |
+| `docker/migrations/{site}/init/` | SQL při prvním vytvoření volume (DB + účty); compose default = `najdisi/init` |
+| `docker/migrations/{site}/grant-auth-events.sql` | Obnova účtů na **už běžícím** volume (bez `down -v`) |
+| `docker/migrations/{site}/dumps/` | Raw prod dumpy (gitignore); jména = lokální DB (`najdisi.sql`, …) |
+| `docker/migrations/{site}/baseline/2025/` | Commitnuté baseline dumpy 2025 pro rebuild CLI |
 | `scripts/db-rebuild.php` | CLI rebuild (bez UI loginu): drop → baseline dump → žurnál 2025 → migrate |
-| `migrations/` | Verzované SQL migrace |
+| `migrations/` | Verzované SQL migrace (MySQL i MariaDB) |
 | Agent Store plán | `docs/migrace-db.md` (mimo repo) — strategie baseline / multi-instance |
 
 ---
 
-## 1. K čemu kontejnery jsou (a co v nich není)
+## 1. Jeden stack (už žádný oddělený MySQL migrations kontejner)
 
-**Je:** jeden kontejner **MySQL 8** na `127.0.0.1:3306` s databázemi a účty odpovídajícími lokální konfiguraci NajdiSi (`najdisi`, `single_login`, `events`).
+Dříve existoval samostatný `docker-compose.migrations.yml` (`mysql:8.0`), který kolidoval na portu `3306` s plným stackem. Ten je zrušený — migrace i rebuild běží nad stejnou databází **`db` (MariaDB 11.4, kontejner `grafia-web-db`)** jako aplikace.
 
-**Není:** PHP, Apache/nginx ani celý web. Stávající lokální aplikace (PES, `index.php`, vhost) zůstává jak ji máte — jen se připojí na Docker MySQL místo (nebo vedle) jiné lokální instance.
+- **Celý stack** (doporučeno): `docker compose up -d` — spustí `web`, `db`, `mail`. Uvnitř kontejneru `web` přesměruje `socat` `127.0.0.1:3306` na `db:3306`, a port `3306` je zároveň vystavený na hosta (`127.0.0.1:3306`), takže `Configuration*.php` fungují beze změny jak z kontejneru `web`, tak z hostitelského PHP/klienta.
+- **Jen DB bez webu/mailu** (např. s lokálním PHP na hostu): `docker compose up -d db` — používá stejnou službu, stejný volume `grafia_web_db_data` i stejné init SQL (`docker/migrations/najdisi/init`).
 
-Pro celý stack včetně Apache/PHP/HTTPS viz **`docs/vp/DOCKER.md`** (`docker-compose.yml`). Tento soubor zůstává pro režim „jen DB + PHP na hostu“. Nespojujte oba compose najednou (stejný port 3306).
-
-Proč takhle (historicky): site konfigurace míří na `127.0.0.1:3306`; MySQL kontejner je izolovaná, resetovatelná DB pro migrace. Plný compose řeší DB host uvnitř `web` přes socat na localhost.
-
-**`sql_mode`:** compose vypíná `ONLY_FULL_GROUP_BY` (blíž MariaDB / legacy Hierarchy SQL). Po změně compose:
+**`sql_mode`:** compose vypíná `ONLY_FULL_GROUP_BY` (legacy Hierarchy SQL). Kontrola:
 
 ```bash
-docker compose -f docker-compose.migrations.yml down
-docker compose -f docker-compose.migrations.yml up -d
-# bez -v — data ve volume zůstanou
-docker compose -f docker-compose.migrations.yml exec mysql mysql -uroot -proot -e "SELECT @@sql_mode;"
+docker compose exec db mariadb -uroot -proot -e "SELECT @@sql_mode;"
 ```
 
 Očekávejte mode **bez** `ONLY_FULL_GROUP_BY`. Detaily: Agent Store `docs/mysql-only-full-group-by.md`.
 
-**Charset:** server + init DB = **`utf8mb4` / `utf8mb4_unicode_ci`** (ne legacy `utf8` = utf8mb3). Compose má i `--character-set-client-handshake=FALSE`, aby CLI import bez explicitního charsetu nepadl na latin1. Po změně compose stačí restart **bez** `-v` (mysqld args); init SQL se znovu nespustí — existující DB charset se nemění, dokud neuděláte `down -v` nebo `ALTER DATABASE`.
+**Charset:** server + init DB = **`utf8mb4` / `utf8mb4_unicode_ci`** (ne legacy `utf8` = utf8mb3). Compose má i `--character-set-client-handshake=FALSE`, aby CLI import bez explicitního charsetu nepadl na latin1. Po změně `command` v compose stačí `docker compose up -d`; init SQL se znovu nespustí, dokud neuděláte `down -v`.
 
 ```bash
-docker compose -f docker-compose.migrations.yml exec mysql mysql -uroot -proot -e "SHOW VARIABLES WHERE Variable_name IN ('character_set_server','collation_server');"
+docker compose exec db mariadb -uroot -proot -e "SHOW VARIABLES WHERE Variable_name IN ('character_set_server','collation_server');"
 ```
 
 **PES/PDO:** `OptionsProviderMysql` při connect volá `SET NAMES {charset} COLLATE {collation}` z site config (`red.db.charset` atd.). NajdiSi má `utf8` / `utf8_general_ci` — **ne** latin1. Čeština (BMP) s `SET NAMES utf8` funguje, pokud data v DB nejsou poškozená. DSN charset neobsahuje.
 
-> Pokud už na portu **3306** běží jiná MySQL, buď ji zastavte, nebo v compose změňte mapování (např. `"3307:3306"`) a upravte port v site konfiguraci.
+**Ověření proti MySQL 8 (volitelné):** migrace musí projít na MariaDB i MySQL 8. Výjimečně můžete stack přepnout na MySQL 8 přes override (`docker-compose.mysql.yml`). Protože datové soubory MariaDB 11.4 a MySQL 8 nejsou kompatibilní, je před přepnutím nutný čistý volume (`down -v`):
+
+```bash
+docker compose down -v
+DB_IMAGE=mysql:8.0 docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
+# návrat zpět na MariaDB 11.4:
+docker compose down -v
+docker compose up -d
+```
+
+> Pokud už na hostu na portu **3306** běží jiná lokální MySQL (např. MySQL Notifier / XAMPP), zastavte ji před `docker compose up -d`, nebo změňte `DB_PORT` v `.env`.
 
 ---
 
 ## 2. Co spustit jako první (vývojář)
 
 1. Nainstalujte a spusťte **Docker Desktop** (nebo ekvivalent s `docker compose`).
-2. V kořeni repo:
+2. V kořeni repo spusťte stack (plný návod pro Windows/HTTPS: `docs/vp/DOCKER-WINDOWS.md`):
 
 ```bash
-docker compose -f docker-compose.migrations.yml up -d
+docker compose up -d --build
 ```
 
-3. Počkejte na healthy stav:
+3. Počkejte na healthy stav služby `db`:
 
 ```bash
-docker compose -f docker-compose.migrations.yml ps
+docker compose ps
 ```
 
-4. Ověřte připojení (volitelně) — **jeden řádek** (funguje v bash i PowerShell):
+4. Ověřte databáze — **jeden řádek** (funguje v bash i PowerShell):
 
 ```bash
-docker compose -f docker-compose.migrations.yml exec mysql mysql -uroot -proot -e "SHOW DATABASES;"
+docker compose exec db mariadb -uroot -proot -e "SHOW DATABASES;"
 ```
 
 Měli byste vidět mimo jiné `najdisi`, `single_login`, `events`.
 
-> **Pokračování řádku:** v bash je to `\`, v PowerShell **backtick** `` ` ``. Na Windows příkaz `...\ exec mysql \ mysql ...` selže (`exec: "\\"`), protože `\` není pokračování řádku. Preferujte jednofádkové příkazy výše.
+> **Pokračování řádku:** v bash je to `\`, v PowerShell **backtick** `` ` ``. Preferujte jednořádkové příkazy.
 
-5. Spusťte **stávající lokální PHP/web** tak, jak obvykle (active site např. NajdiSi). Host DB je `127.0.0.1`, port `3306` — sedí s `ConfigurationRed` / `Auth` / `Events`.
+5. Prohlížeč: `http://localhost/` (nebo HTTPS podle `docs/vp/DOCKER.md`), `active-site.php` lokálně nastaveno na `NajdiSi` (necommittovat).
 
 Heslo root v kontejneru: `root` / `root` (jen pro lokál, ne pro produkci).
 
 Zastavení / kompletní smazání dat volume:
 
 ```bash
-docker compose -f docker-compose.migrations.yml down      # kontejner pryč, data zůstanou
-docker compose -f docker-compose.migrations.yml down -v   # i volume = čistý start včetně init SQL
+docker compose down      # kontejnery pryč, data DB zůstanou
+docker compose down -v   # i volume = čistý start včetně init SQL
 ```
 
 ---
@@ -94,56 +99,55 @@ docker compose -f docker-compose.migrations.yml down -v   # i volume = čistý s
 Typický scénář migrací: **schema (a data) z produkční verze na vývoj**.
 
 1. Z produkce (nebo anonymizovaného stagingu) exportujte dump cílové DB (`najdisi` / `single_login` / `events` — podle toho, co testujete).
-2. Soubor uložte např. do `docker/migrations/dumps/` (do gitu nedávejte osobní údaje).
-3. Import do běžícího kontejneru (příklad red DB `najdisi`). Dumpy z editoru/produkce jsou typicky **UTF-8**.
+2. Soubor uložte do `docker/migrations/najdisi/dumps/` (nebo `{site}/dumps/`) (do gitu nedávejte osobní údaje).
+3. Import do běžícího kontejneru `grafia-web-db` (příklad red DB `najdisi`). Dumpy z editoru/produkce jsou typicky **UTF-8**.
 
-**Na Windows nepoužívejte** `Get-Content … | docker compose … mysql` — PowerShell pipe překóduje bajty a diakritika skončí v DB jako `?` (`HEX` = `3F`). Reconnect / `SET NAMES` to neopraví → `down -v` a znovu import.
+**Na Windows nepoužívejte** `Get-Content … | docker compose … mariadb` — PowerShell pipe překóduje bajty a diakritika skončí v DB jako `?` (`HEX` = `3F`). Reconnect / `SET NAMES` to neopraví → `down -v` a znovu import.
 
 **Doporučené cesty (utf8mb4):**
 
 | Způsob | Poznámka |
 |--------|----------|
-| **MySQL Workbench** | Server `127.0.0.1:3306`, import dumpu, connection/default charset **utf8mb4** |
-| **`docker cp` + mysql** | Bajty 1:1, bez PowerShell pipe (blok níže) |
+| **MySQL Workbench / DBeaver** | Server `127.0.0.1:3306`, import dumpu, connection/default charset **utf8mb4** |
+| **`docker cp` + mariadb** | Bajty 1:1, bez PowerShell pipe (blok níže) |
 | bash / Git Bash / WSL | Redirect `< soubor.sql` je v pořádku |
 
 ```powershell
-# Import UTF-8 dumpu + grant (bez Get-Content)
-$Dump = "docker/migrations/dumps/najdisi.sql"
+# PowerShell: import UTF-8 dumpu + grant (bez Get-Content)
+$Dump = "docker/migrations/najdisi/dumps/najdisi.sql"
 $Db = "najdisi"
-$C = "grafia-web-mysql-migrations"
-$F = "docker-compose.migrations.yml"
+$C = "grafia-web-db"
 
-docker compose -f $F up -d
+docker compose up -d db
 docker cp $Dump "${C}:/tmp/import.sql"
-docker compose -f $F exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 $Db < /tmp/import.sql"
-docker compose -f $F exec -T mysql rm -f /tmp/import.sql
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 $Db < /tmp/import.sql"
+docker compose exec -T db rm -f /tmp/import.sql
 
-docker cp docker/migrations/grant-auth-events.sql "${C}:/tmp/grant.sql"
-docker compose -f $F exec -T mysql sh -c "mysql -uroot -proot --default-character-set=utf8mb4 < /tmp/grant.sql"
-docker compose -f $F exec -T mysql rm -f /tmp/grant.sql
+docker cp docker/migrations/najdisi/grant-auth-events.sql "${C}:/tmp/grant.sql"
+docker compose exec -T db sh -c "mariadb -uroot -proot --default-character-set=utf8mb4 < /tmp/grant.sql"
+docker compose exec -T db rm -f /tmp/grant.sql
 
-# Ověření (LIMIT 5 na ROOT/Blocks nic neříká — hledejte diakritiku / ?)
-docker compose -f $F exec -T mysql mysql -uroot -proot --default-character-set=utf8mb4 $Db -e "SELECT id, title, HEX(title) AS hx, CHAR_LENGTH(title) AS chars, LENGTH(title) AS bytes FROM menu_item WHERE title LIKE '%?%' OR title REGEXP '[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]' LIMIT 20;"
+# Ověření diakritiky
+docker compose exec -T db mariadb -uroot -proot --default-character-set=utf8mb4 $Db -e "SELECT id, title, HEX(title) AS hx, CHAR_LENGTH(title) AS chars, LENGTH(title) AS bytes FROM menu_item WHERE title LIKE '%?%' OR title REGEXP '[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]' LIMIT 20;"
 ```
 
 ```bash
 # bash / Git Bash / WSL
-docker compose -f docker-compose.migrations.yml exec -T mysql \
-  mysql -uroot -proot --default-character-set=utf8mb4 najdisi \
-  < docker/migrations/dumps/najdisi.sql
-docker compose -f docker-compose.migrations.yml exec -T mysql \
-  mysql -uroot -proot --default-character-set=utf8mb4 \
-  < docker/migrations/grant-auth-events.sql
+docker compose exec -T db \
+  mariadb -uroot -proot --default-character-set=utf8mb4 najdisi \
+  < docker/migrations/najdisi/dumps/najdisi.sql
+docker compose exec -T db \
+  mariadb -uroot -proot --default-character-set=utf8mb4 \
+  < docker/migrations/najdisi/grant-auth-events.sql
 ```
 
-Poškozená data (`?` v UI, `3F` v HEX): `docker compose -f docker-compose.migrations.yml down -v`, `up -d`, znovu Workbench nebo blok výše.
+Poškozená data (`?` v UI, `3F` v HEX): `docker compose down -v`, `docker compose up -d`, znovu Workbench nebo blok výše.
 
 > Okrajově: kdyby dump opravdu byl Windows-1250 (vzácné u dnešních exportů), nejdřív ho v editoru uložte jako UTF-8, pak importujte stejně.
 
 4. Po importu je žurnál `schema_migrations` buď už v dumpu, nebo chybí → **Baseline 2025** (viz níže).
 
-5. Grant účty jsou v kroku 3 (dump nepřinese produkční uživatele; `/build` potřebuje auth i events). Init (`docker/migrations/init/`) běží jen při prvním volume — proto grant skript (nemusíte `down -v`, pokud data necháte).
+5. Grant účty jsou v kroku 3 (dump nepřinese produkční uživatele; `/build` potřebuje auth i events). Init (`docker/migrations/najdisi/init/`) běží jen při prvním volume — proto grant skript (nemusíte `down -v`, pokud data necháte).
 
 ### Lokální účty (NajdiSi, non-prod)
 
@@ -168,7 +172,7 @@ Konvence (viz také `migrations/README.md`):
 
 ### V Build panelu (`/build`)
 
-1. Otevřete Build panel lokální aplikace (GET `/build` podle vašeho vhostu / base path).
+1. Otevřete Build panel lokální aplikace (`GET /build`).
 2. Sekce **Migrace databází**:
    - **Stav migrací (red|auth|events)** — co je v žurnálu, co je pending.
    - **Baseline 2025 bez SQL** — zapíše marker `2025` do `schema_migrations` **té připojené DB**, nespouští ALTER.
@@ -183,11 +187,11 @@ Auth: verzujeme **od teď** — na „schema jak je“ stačí Baseline 2025 bez
 
 ## 5. Multi-server a žurnál per DB
 
-Žurnál žije **uvnitř MySQL databáze** (`schema_migrations`), ne na app serveru.
+Žurnál žije **uvnitř databáze** (`schema_migrations`), ne na app serveru.
 
 - Více app serverů → **jedna** DB = jeden žurnál (v pořádku).
 - Více kopií DB (prod, váš Docker, kolegův Docker) = **více žurnálů**. Baseline/migrate na každé kopii zvlášť.
-- Docker MySQL u vás je jedna instance; stav se nesdílí s produkcí, dokud neimportujete dump (nebo ručně nenastavíte marker).
+- Docker MariaDB u vás je jedna instance; stav se nesdílí s produkcí, dokud neimportujete dump (nebo ručně nenastavíte marker).
 
 Proto status v Build panelu vždy říká stav **právě připojené** DB z site konfigurace.
 
@@ -252,11 +256,11 @@ Team pool: `agent worker --pool start` + service account klíč.
 | Podmínka | Proč |
 |---------|------|
 | Stroj **zapnutý**, worker proces **běží** | Agent posílá tool cally na worker; po uspání notebooku / ukončení terminalu worker zmizí |
-| Docker Desktop **běží** | Compose a MySQL healthcheck |
+| Docker Desktop **běží** | Compose a MariaDB healthcheck |
 | Worker startovaný z **repo web** (nebo `--worker-dir`) | Agent vidí stejné soubory / compose |
 | Outbound HTTPS | Worker se připojuje ven; inbound porty netřeba |
 
-S tímto setupem může agent např. spustit `docker compose -f docker-compose.migrations.yml up -d`, zkontrolovat `ps`, případně připravit import dumpu. Build panel (HTTP) ověříte v prohlížeči proti lokálnímu PHP, nebo agentem pokud má přístup k vašemu lokálnímu URL.
+S tímto setupem může agent např. spustit `docker compose up -d`, zkontrolovat `ps`, případně spustit `docker compose exec -T web php scripts/db-rebuild.php ...`.
 
 ---
 
@@ -264,30 +268,35 @@ S tímto setupem může agent např. spustit `docker compose -f docker-compose.m
 
 Po přepnutí git větve (nebo když žurnál „předbíhá“ soubory) použijte **CLI**, ne UI login — drop DB/auth často panel `/build` znefunkční.
 
-Baseline dumpy: `docker/migrations/baseline/2025/{red,auth,events}.sql`  
-(`red` = struktura + plná CMS data z project-start dumpu; `auth`/`events` = struktura + seed. Zdrojové produkční dumpy zůstávají v gitignore `docker/migrations/dumps/`.)
+Baseline dumpy: `docker/migrations/{site}/baseline/2025/{localDb}.sql` (např. `najdisi/najdisi.sql`, `single_login.sql`, `events.sql`)  
+(Zdrojové produkční dumpy: gitignore `docker/migrations/{site}/dumps/` se stejnými jmény souborů.)
+
+Skript můžete spustit přímo uvnitř kontejneru `web` (doporučeno — nepotřebuje PHP na hostu, přes `socat` míří na `db:3306`), nebo z hostitelského PHP na `127.0.0.1:3306`:
 
 ```bash
 # destruktivní: drop všech tabulek targetu → import baseline → žurnál 2025 → migrate pending
-php scripts/db-rebuild.php --target=all --yes
-php scripts/db-rebuild.php --target=red --yes
+docker compose exec web php scripts/db-rebuild.php --target=all --yes
+docker compose exec web php scripts/db-rebuild.php --target=red --yes
+
+# explicitní site (když app/Site/active-site.php zatím není NajdiSi)
+docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
 
 # jen drift (ahead / behind / ok) — exit 1 při nesouladu
-php scripts/db-rebuild.php --drift-check
+docker compose exec web php scripts/db-rebuild.php --drift-check
 ```
 
 Guard: při `PES_RUNNING_ON_PRODUCTION_HOST` rebuild **odmítne**, dokud nedáte `--force-prod`.
 
-**Import sanitizace:** `DatabaseRebuilder` před `executeSequence` prožene dump přes `BaselineDumpSanitizer` — strip `--` komentářů (Manipulator dělí podle `;` i uvnitř nich), `DEFINER=…`, přepis `SQL SECURITY DEFINER` → `INVOKER`, `GRANT`/`SET DEFAULT ROLE`/`mysql.*`, orphan `@OLD_*` epilogu. Build DBA **nepotřebuje** `SYSTEM_USER` / `SUPER`. App granty (`grant-auth-events.sql`) stačí; root jen když zakládáte DB/users.
+**Import sanitizace:** `DatabaseRebuilder` před `executeSequence` prožene dump přes `BaselineDumpSanitizer` — strip `--` komentářů (Manipulator dělí podle `;` i uvnitř nich), sandbox direktivy `/*M!999999\- enable the sandbox mode */`, `DEFINER=…`, přepis `SQL SECURITY DEFINER` → `INVOKER`, `utf8mb4_uca1400_ai_ci` → `utf8mb4_unicode_ci`, `GRANT`/`SET DEFAULT ROLE`/`mysql.*`, orphan `@OLD_*` epilogu. Build DBA **nepotřebuje** `SYSTEM_USER` / `SUPER`. App granty (`docker/migrations/{site}/grant-auth-events.sql`) stačí; root jen když zakládáte DB/users.
 
-**Obnova po failed rebuildu** (typicky zbude jen `schema_migrations`, Build ukazuje vše pending): znovu spusťte `php scripts/db-rebuild.php --target=all --yes` (drop tabulek → čistý baseline → žurnál 2025 → migrate). Není potřeba `down -v`, pokud MySQL users/granty žijí.
+**Obnova po failed rebuildu** (typicky zbude jen `schema_migrations`, Build ukazuje vše pending): znovu spusťte `docker compose exec web php scripts/db-rebuild.php --target=all --yes` (drop tabulek → čistý baseline → žurnál 2025 → migrate). Není potřeba `down -v`, pokud DB users/granty žijí.
 
 **Drift check (HTTP):** middleware `MigrationDriftMiddleware` (web stack) — read-only, cache ~60 s. Dev: `error_log` + hlavička `X-Migration-Drift`. Prod: hard fail při ahead/behind. **Žádný** auto-drop v request path.
 
-Regenerace commitnutých baseline dumpů z lokálních `dumps_produkce/`:
+Regenerace commitnutých baseline dumpů z `docker/migrations/{site}/dumps/`:
 
 ```bash
-php scripts/prepare-baseline-dumps.php
+docker compose exec web php scripts/prepare-baseline-dumps.php --site=NajdiSi
 ```
 
 (Header komentáře **nesmí** obsahovat `;` — jinak je `Manipulator::sqlExplode` rozseká na ne-SQL. Skript + sanitizer to hlídají.)
@@ -296,11 +305,11 @@ php scripts/prepare-baseline-dumps.php
 
 ```text
 Docker Desktop zapnutý
-  → docker compose -f docker-compose.migrations.yml up -d
-  → (volitelně) php scripts/db-rebuild.php --target=all --yes
-     nebo ruční import dumpu + /build Baseline 2025 + migrate
-  → lokální PHP/web běží, site = NajdiSi (nebo jiná s DB na 127.0.0.1:3306)
-  → prohlížeč: /build → Stav migrací  /  php scripts/db-rebuild.php --drift-check
+  → docker compose up -d
+  → docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --target=all --yes
+    (nebo ruční import dumpu + /build Baseline 2025 + migrate)
+  → http://localhost/  /  /build → Stav migrací
+  → docker compose exec web php scripts/db-rebuild.php --site=NajdiSi --drift-check
 ```
 
 Pro agenta navíc: `agent worker start` (ne `cursor worker start`) v repo + běžící Docker.

@@ -27,7 +27,7 @@ if ($loginName=="Barbie25Girl" || $loginName=="JerryNoName" || $loginName=="visi
 //if (isset($role) && ($role==RoleEnum::REPRESENTATIVE || $role==RoleEnum::EVENTS_ADMINISTRATOR)) {
     echo Html::p("Přehled je až do termínu konání veletrhu zobrazován pouze přihlášeným testerům. Rozpracované informace o firmách a pozicích tak nejsou veřejné.", ["class"=>"ui segment"]);
     ###########################
-    $version = '2026';
+    $version = $container->get(\Events\Service\Company\CompanyYearService::class)->currentVersion();   // I0 (#181)
     ###########################
     /** @var CompanyRepoInterface $companyRepo */
     $companyRepo = $container->get(CompanyRepo::class );
