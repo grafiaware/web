@@ -8,9 +8,16 @@ a oprávnění (kdo co vidí).
   (dokumenty), #188 (přiřazení zástupce); zastřešující #177. Podmínka vydání – [`VYDANI.md`](../VYDANI.md), krok 1.
 - **Předpoklad:** [N1](N1-test-nasazeni.md) dokončený v tomtéž prostředí (DB po migracích, účty z N1 existují).
 - **Prostředí:** Docker (smtp4dev http://localhost:5000), pak testovací doména na serveru (e-maily na vlastní adresy).
+  V Dockeru web vždy na `<web>` = `https://<jméno stroje>/` (např. `https://vs.dev.local/`) jako v [N1 části 0](N1-test-nasazeni.md#0-příprava-prostředí-d);
+  odkazy z e-mailů otevírejte bez úprav adresy – nefunkční odkaz je nález.
+- **Před začátkem a po každém `git pull`:** v Build panelu Stav migrací pro red, auth, events a čekající spustit
+  ([N1 bod 4.9](N1-test-nasazeni.md#4-migrace)).
+- **Registrace s vypnutým A1 i A2** (1. vydání): v 1. průchodu účet nevznikl v `credentials` (#239); projevy chyby
+  odstranila úprava v `pes-model` 8.28 (8. 12. 2026). Přepínače A1/A2 **nezapínat** – body 1.1–1.3 a 2.1 ověřují právě tuto
+  registraci. Když účet zase nevznikne, zapsat CHYBA s odkazem na #239.
 - **Přepínače (jako 1. vydání):** `vp.profil-dokumenty`, `vp.zajem-email` zapnuté, ostatní vypnuté
   (`app/Site/NajdiSi/ConfigurationFeatures.php`, v Dockeru jen lokálně – necommitovat). Část 8 je mění.
-- **Soubory k testu:** `cv.pdf`, `dopis.pdf`, `nove-cv.pdf` (libovolné malé PDF), `virus.exe` (libovolný soubor s příponou .exe),
+- **Soubory k testu:** `cv.pdf`, `dopis.pdf`, `nove-cv.pdf` (libovolné malé PDF), `virus.exe` (libovolný soubor s příponou .exe – stačí přejmenovat textový soubor),
   `velky.pdf` (přes 10 MB).
 
 ## Záznam testu
@@ -40,7 +47,7 @@ snímek obrazovky. Hlášení výsledků viz [README.md](README.md). Hesla nezap
 | 1.2 | Potvrdit registraci odkazem z e-mailu | „Potvrzeno, Vaše registrace byla dokončena.“; e-mail o dokončení registrace | | |
 | 1.3 | Přihlásit se `p1_navstevnik`, otevřít Profil návštěvníka | Formulář osobních údajů; pod ním blok „Životopis a motivační dopis“ s textem „Soubory můžete nahrát, až uložíte údaje profilu“ | | |
 | 1.4 | Vyplnit a uložit osobní údaje (jméno, příjmení, telefon, vzdělání, dovednosti) | Údaje uložené; v bloku „Životopis a motivační dopis“ dvě části (Životopis, Motivační dopis) „Zatím nenahráno.“, povolené typy a „nejvýše 10 MB“ | | |
-| 1.5 | Životopis: vybrat `virus.exe` → Nahrát soubor | „Soubor virus.exe má nepovolený typ… Soubor neuložen.“ | | |
+| 1.5 | Životopis: vybrat `virus.exe` → Nahrát soubor. Dialog výběru souboru nabízí jen povolené typy – v něm přepnout filtr na „Všechny soubory (*.*)“ (nebo napsat jméno `virus.exe` do pole Název souboru) | „Soubor virus.exe má nepovolený typ… Soubor neuložen.“ | | |
 | 1.6 | Životopis: `velky.pdf` (přes 10 MB) → Nahrát soubor | Hláška „… je příliš velký …“; nic se neuloží. (Na serveru s nižším limitem PHP může přijít „Nebyl vybrán žádný soubor“ – zapsat do poznámky) | | |
 | 1.7 | Životopis: `cv.pdf` → Nahrát soubor | „Uložen váš životopis: cv.pdf.“; v bloku „Uloženo: cv.pdf (… kB)“, tlačítka Vyměnit soubor a Smazat soubor | | |
 | 1.8 | Motivační dopis: `dopis.pdf` → Nahrát soubor | „Uložen váš motivační dopis: dopis.pdf.“ | | |
@@ -52,7 +59,7 @@ snímek obrazovky. Hlášení výsledků viz [README.md](README.md). Hesla nezap
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
 | 2.1 | V jiném prohlížeči (nebo anonymním okně) registrace `p1_zastupce`, vlastní e-mail (jiný než v 1.1), **se** zaškrtnutým „zástupce firmy“; potvrdit odkazem | Registrace dokončena; role `visitor` (roli zástupce přidělí správce) | | |
-| 2.2 | Jako **supervisor** v ADMIN CREDENTIALS (adresa z N1) změnit roli `p1_zastupce` na `representative` | Role změněna | | |
+| 2.2 | Jako **events_administrator** v ADMIN CREDENTIALS (adresa z N1) změnit roli `p1_zastupce` na `representative` (s vypnutou správou rolí A9 stránku spravuje jen `events_administrator`; supervisor uvidí „Stránka je určena pouze pro editaci v administraci.“) | Role změněna | | |
 | 2.3 | Jako **events_administrator** v administraci firem (events admin → firmy) založit firmu `P1 Testovací firma` | Firma v seznamu | | |
 | 2.4 | Events admin → zástupci firem: přiřadit `p1_zastupce` k `P1 Testovací firma` | „Zástupce p1_zastupce přiřazen k firmě P1 Testovací firma.“ a „E-mail o dokončení registrace odeslán na …“; e-mail přijde (text „Jste zástupcem firmy P1 Testovací firma…“) | | |
 | 2.5 | Totéž přiřazení znovu | „Zástupce p1_zastupce už je k firmě P1 Testovací firma přiřazen.“ – žádná chyba | | |

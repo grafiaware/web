@@ -6,8 +6,11 @@ a Build panel (HTTP i HTTPS), migrace, účet `global_role_grantor` a první rol
 - **Balíky:** ADR 003 – přístup k `/build` ([`docs/architektura/003-pristup-build.md`](../../architektura/003-pristup-build.md)),
   A9 (role), vydání #168 ([`VYDANI.md`](../VYDANI.md))
 - **Dvě prostředí** – scénář projděte nejdřív v Dockeru, pak na serveru:
-  - **D – Docker** podle [DOCKER.md](../DOCKER.md): `http://localhost/` i `https://localhost/`, smtp4dev
-    (http://localhost:5000), MariaDB.
+  - **D – Docker** podle [DOCKER.md](../DOCKER.md) (Windows: [DOCKER-WINDOWS.md](../DOCKER-WINDOWS.md)), smtp4dev
+    (http://localhost:5000), MariaDB. **Adresy v Dockeru – viz část 0:** web vždy přes **HTTPS** na jméně vašeho stroje
+    (`https://<jméno>/`, např. `https://vs.dev.local/`); **HTTP** jen tam, kde to bod výslovně říká (formulář Build panelu),
+    a to s portem z `.env` (`WEB_HTTP_PORT`, např. `http://vs.dev.local:8080/`). V tabulkách níže je `<web>` = `https://<jméno>`
+    a `<web-http>` = `http://<jméno>:<port>`.
   - **S – server:** testovací doména na produkčním serveru (adresu, FTP a přístup do správy databází hostingu dodá Petr).
     Na serveru platí `PES_RUNNING_ON_PRODUCTION_HOST` – web bez proběhlých migrací **nefunguje** a Build panel
     přihlašuje vždy přes HTTP Basic auth. E-maily odcházejí na skutečné adresy – používejte jen vlastní.
@@ -23,7 +26,7 @@ a Build panel (HTTP i HTTPS), migrace, účet `global_role_grantor` a první rol
 | Tester | | |
 | Datum | | |
 | Commit (`git log -1 --format=%h`) | | |
-| Adresa webu | `http://localhost/`, `https://localhost/` | |
+| Adresa webu (`<web>`, `<web-http>`) | | |
 | DB red / auth / events (jména) | `najdisi` / `single_login` / `events` | |
 | Adresa ADMIN CREDENTIALS | (část 6) | |
 | Adresa ADMIN ROLE | (část 6) | |
@@ -32,6 +35,24 @@ Výsledek u každého bodu: **OK** / **CHYBA** / **NEPROVEDENO** / **NEJASNÉ**,
 u chyby do poznámky postup, hlášku, snímek obrazovky. Hlášení výsledků viz [README.md](README.md).
 
 **Hesla** (`global_build_operator`, `global_role_grantor`, testovací účty) nikam nezapisujte – ani do protokolu.
+
+## 0. Příprava prostředí (D)
+
+Opakovaný test (po 1. průchodu 4.–7. 12. 2026): odkazy v e-mailech a QR vedou na `WEB_PUBLIC_HOST` z `.env`, proto musí
+být jméno stroje v DNS a celý test se dělá na tomto jménu – ne na `localhost`. Testovací větev založená z aktuálního
+`master-vp`.
+
+| #   | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
+| --- | --------- | --------- | ------------------ | -------- | -------- |
+| 0.1 | D | `git pull` testovací větve; `docker compose up -d --build --force-recreate web` (nový kontejner načte `.env` a vývojový certifikát) | Bez chyby | | |
+| 0.1a | D | `docker compose exec web composer install`, pak `docker compose exec web composer show pes/pes-model` | Knihovny podle `composer.lock`; `pes/pes-model` verze **8.28.0 nebo vyšší** (oprava registrace #239) | | |
+| 0.2 | D | `docker compose exec web printenv WEB_PUBLIC_HOST` a v `.env` hodnoty `WEB_PUBLIC_SCHEME`, `WEB_HTTP_PORT`, `WEB_HTTPS_PORT` | Jméno stroje (např. `vs.dev.local`), schéma `https`; porty zapsat do Záznamu testu (`<web-http>` = `http://<jméno>:<WEB_HTTP_PORT>`, při portu 80 bez čísla) | | |
+| 0.3 | D | `ping <jméno>` (nebo `nslookup`) z PC i z telefonu | Jméno se přeloží na LAN IP tohoto PC | | |
+| 0.4 | D | Otevřít `<web>` (`https://<jméno>/`) | Web bez varování o certifikátu (CA z `docker/certs/ca.pem` nainstalovaná) | | |
+| 0.5 | D | Otevřít http://localhost:5000 | smtp4dev | | |
+
+Pravidlo pro celý test: **nepřepisovat adresy z e-mailů** (např. `vs.dev.local` → `localhost`). Když odkaz z e-mailu
+nefunguje, je to nález – zapsat do poznámky celou adresu.
 
 ## 1. Databáze a DB uživatelé
 
@@ -55,7 +76,7 @@ Import vždy s kódováním **utf8mb4**.
 |---|---|---|---|---|---|
 | 2.1 | D | Import (Git Bash / WSL): `docker compose exec -T db mariadb -uroot -proot --default-character-set=utf8mb4 najdisi < docker/migrations/baseline/2025/red.sql`, totéž `auth.sql` → `single_login`, `events.sql` → `events` | Bez chyby; v `najdisi` tabulky `menu_item`, `paper`…, v `single_login` `login`, `credentials`, `role`; tabulka `schema_migrations` **neexistuje** | | |
 | 2.2 | S | Import tří souborů do tří nových DB ve správě databází hostingu (phpMyAdmin / Adminer), kódování souboru UTF-8 / utf8mb4 | Bez chyby; čeština v datech (např. názvy položek menu) bez otazníků | | |
-| 2.3 | D | Otevřít `http://localhost/` | Web se zobrazí (v Dockeru je kontrola migrací jen varování v logu) | | |
+| 2.3 | D | Otevřít `<web>` | Web se zobrazí, i když migrace ještě neproběhly – v Dockeru kontrola migrací web nezastaví, jen zapíše varování do logu (`docker compose logs web`). Na serveru (2.4) se web bez migrací nezobrazí | | |
 | 2.4 | S | Otevřít úvodní stránku testovací domény | Web **nefunguje** – chyba kontroly migrací („Migration drift…“ / chybová stránka). Očekávané: migrace ještě neproběhly | | |
 
 ## 3. Účet `global_build_operator` a přihlášení do Build panelu
@@ -67,20 +88,23 @@ Konfigurace účtu je v `app/Site/NajdiSi/ConfigurationRoot.local.php` – soubo
 |---|---|---|---|---|---|
 | 3.1 | | Hash hesla: `php scripts/global-account-hash.php` (v Dockeru `docker compose exec web php scripts/global-account-hash.php`; pro server stačí spustit v Dockeru). Heslo aspoň 12 znaků, dvakrát | Skript vypíše řádek `'passwordHash' => '…',`; kratší heslo nebo neshoda → chybová hláška | | |
 | 3.2 | | Zkopírovat `ConfigurationRoot.local.php.example` jako `ConfigurationRoot.local.php`; v sekci `buildOperator`: `'enabled' => true`, hash z 3.1, `'valid' => '01:00'`. Sekce `roleGrantor` zatím `'enabled' => false`. Na serveru soubor nahrát přes FTP | `git status` soubor neukazuje (D) | | |
-| 3.3 | D | **HTTP:** otevřít `http://localhost/build` | Přesměrování na `http://localhost/build/login` – formulář „Build panel“ (jméno, heslo); u textu „Přihlaste se účtem z konfigurace serveru (platí do …)“ čas o 1 h pozdější než uložení souboru | | |
+| 3.3 | D | **HTTP:** otevřít `<web-http>/build` | Přesměrování na `<web-http>/build/login` – formulář „Build panel“ (jméno, heslo); u textu „Přihlaste se účtem z konfigurace serveru (platí do …)“ čas o 1 h pozdější než uložení souboru (v 1. průchodu text chyběl – #241) | | |
 | 3.4 | D | Formulář: `global_build_operator`, **špatné** heslo | Asi po 1 s „Neplatné přihlášení.“; panel se neotevře | | |
 | 3.5 | D | Formulář: `global_build_operator`, správné heslo | Panel s tlačítky „Vypiš konfiguraci“… a oddílem „Migrace databází“ (Stav / Spusť migrace / Baseline 2025 pro red, auth, events) | | |
 | 3.6 | D | V konzoli prohlížeče (F12) na panelu: `fetch('build/logout', {method: 'POST'}).then(r => console.log(r.status))`, pak obnovit stránku | Po obnovení zase přihlašovací formulář (odhlášeno) | | |
-| 3.7 | D | **HTTPS:** v novém anonymním okně otevřít `https://localhost/build` | Prohlížeč se zeptá na jméno a heslo (dialog prohlížeče, ne formulář webu) | | |
+| 3.7 | D | **HTTPS:** v novém anonymním okně otevřít `<web>/build` | Prohlížeč se zeptá na jméno a heslo (dialog prohlížeče, ne formulář webu) | | |
 | 3.8 | D | Dialog zrušit (Storno) | Text „Build panel: … Přístup má také uživatel webu s rolí build_operator.“ (stav 401) | | |
-| 3.9 | D | Znovu `https://localhost/build`, `global_build_operator` a správné heslo | Panel Build | | |
+| 3.9 | D | Znovu `<web>/build`, `global_build_operator` a správné heslo | Panel Build | | |
 | 3.10 | S | **HTTP:** otevřít `http://<testovací doména>/build` (pokud hosting nepřesměruje na HTTPS) | Dialog prohlížeče na jméno a heslo (na serveru vždy Basic auth). **Heslo nezadávat** (po HTTP by šlo nešifrovaně) – Storno → text 401. Pokud hosting přesměruje na HTTPS, zapsat do poznámky | | |
 | 3.11 | S | **HTTPS:** `https://<testovací doména>/build`, `global_build_operator` a heslo | Panel Build. Pokud se dialog opakuje i se správným heslem → hosting nepředává hlavičku Authorization: zkontrolovat `.htaccess` (řádek `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]`), zapsat do poznámky | | |
-| 3.12 | D | **Platnost:** v `ConfigurationRoot.local.php` `'valid' => '00:01'`, uložit; po 2 minutách v anonymním okně `http://localhost/build/login` | „Platnost účtu z konfigurace serveru vypršela … – pro prodloužení soubor … znovu uložte“; přihlášení správným heslem neprojde | | |
+| 3.12 | D | **Platnost:** v `ConfigurationRoot.local.php` `'valid' => '00:01'`, uložit; po 2 minutách zavřít **všechna** anonymní okna, otevřít nové anonymní okno a v něm `<web-http>/build/login` | „Platnost účtu z konfigurace serveru vypršela … – pro prodloužení soubor … znovu uložte“; přihlášení správným heslem neprojde | | |
 | 3.13 | D | `'valid' => '01:00'`, uložit, přihlásit znovu | Přihlášení projde (platnost běží od nového uložení) | | |
-| 3.14 | D | `'valid'` smazat (řádek odstranit), uložit, otevřít formulář | „… nemá platnost – doplňte 'valid' => 'hh:mm' …“; přihlášení neprojde. Pak `'valid' => '01:00'` vrátit | | |
+| 3.14 | D | Odhlásit se (konzole jako v 3.6, nebo zavřít všechna anonymní okna a otevřít nové); `'valid'` smazat (řádek odstranit), uložit, v anonymním okně otevřít `<web-http>/build/login` | „… nemá platnost – doplňte 'valid' => 'hh:mm' …“; přihlášení neprojde. Pak `'valid' => '01:00'` vrátit | | |
 
 ## 4. Migrace
+
+**Části 1–2 musí proběhnout těsně předtím** (prázdné DB + baseline). Když 4.1 ukáže, že migrace už proběhly, DB nejsou
+čerstvé – vrátit se k 1.2.
 
 Build panel spouští migrace **po databázích** (red, auth, events): „Spusť migrace“ provede všechny čekající migrace dané
 DB najednou – jednotlivě po funkcích je spustit nejde. Které migrace patří ke které funkci, ukazuje tabulka pod body;
@@ -96,6 +120,7 @@ funkce se pak zapínají přepínači.
 | 4.6 | | **Spusť migrace (events)** | Bez chyby | | |
 | 4.7 | | **Stav migrací** pro všechny tři DB | Žádná čekající migrace | | |
 | 4.8 | | Otevřít úvodní stránku webu (D i S) | Web funguje, menu se zobrazí; na S už bez chyby kontroly migrací | | |
+| 4.9 | | **Po každém `git pull` / sloučení nového kódu během testu** (i v P1): Stav migrací pro všechny tři DB, čekající spustit | Žádná čekající migrace. (V 1. průchodu chyběla migrace I0 → v P1 2.3 chyba `Unknown column 'registration_number'`) | | |
 
 | DB | Migrace (soubor v `migrations/<db>/`) | Funkce |
 |---|---|---|
@@ -111,12 +136,13 @@ funkce se pak zapínají přepínači.
 | events | `20261122000001_r1_school_reservation` | R1 rezervace |
 | events | `20261124000001_f1_network_channel`, `20261124000002_f1_promo_link` | F1 |
 | events | `20261125000001_f3_promo_qr_svg` | F3 QR plakáty |
+| events | `20261204000001_i0_company_year` | I0 firmy po ročnících (`company.registration_number`, `published`…) |
 
 ## 5. Supervisor bez přístupu k Build panelu
 
 | # | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|---|
-| 5.1 | D | Na webu se přihlásit jako **supervisor** z baseline (heslo zná Petr, případně nastavit podle scénáře [A3–A9](A3-A6-A8-A9-test-sprava-uctu.md) P2) a v téže kartě otevřít `http://localhost/build` | Přihlašovací formulář Build panelu – supervisor přístup **nemá** | | |
+| 5.1 | D | Na webu se přihlásit jako **supervisor** z baseline (heslo zná Petr, případně nastavit podle scénáře [A3–A9](A3-A6-A8-A9-test-sprava-uctu.md) P2) a v téže kartě otevřít `<web>/build` | Dialog prohlížeče na jméno a heslo (HTTPS = Basic auth) – supervisor přístup **nemá**; Storno → text 401 | | |
 
 ## 6. Účet `global_role_grantor` a první role
 
@@ -124,6 +150,8 @@ Zapněte přepínače správy účtů (K2): `vp.registrace-emailem`, `vp.prihlas
 `vp.zakladani-uctu`, `vp.osobni-jmeno`, `vp.sprava-roli` – bez `vp.sprava-roli` účet `global_role_grantor` neexistuje,
 bez `vp.zakladani-uctu` chybí blok „Nový účet“. V Dockeru lokálně v `ConfigurationFeatures.php`; na serveru v nahrané
 verzi (připraví Petr).
+
+Web používejte jen na `<web>` (HTTPS). Odkazy z e-mailů otevírejte tak, jak jsou (část 0).
 
 | # | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|---|
@@ -133,10 +161,10 @@ verzi (připraví Petr).
 | 6.4 | | Přihlásit se na webu `global_role_grantor` se správným heslem | „Jste přihlášeni jako správce přidělování rolí z konfigurace serveru.“ | | |
 | 6.5 | | Otevřít ADMIN ROLE přímou adresou (v DB z baseline `web/v1/page/item/695925b0b7391`); adresu zapsat do Záznamu | Tabulka rolí obsahuje mimo jiné `auth_role_grantor`, `red_role_grantor`, `events_role_grantor`, `red_administrator`, `build_operator`; **ne** `global_role_grantor` ani `global_build_operator` | | |
 | 6.6 | | Otevřít ADMIN CREDENTIALS přímou adresou (baseline `web/v1/page/item/6780c42d2a6af`); adresu zapsat | Stránka správy účtů; v nabídce rolí je `build_operator`, není `global_role_grantor` ani `global_build_operator` | | |
-| 6.7 | | Blokem „Nový účet“ založit `t_auth_grantor` s rolí `auth_role_grantor` a vlastním e-mailem (heslo e-mailem) | „Účet … je založený“; e-mail „Nastavení hesla“ (D: smtp4dev, S: vaše schránka); heslo nastavit | | |
+| 6.7 | | Blokem „Nový účet“ založit `t_auth_grantor` s rolí `auth_role_grantor` a vlastním e-mailem (heslo e-mailem) | „Účet … je založený“; e-mail „Nastavení hesla“ (D: smtp4dev, S: vaše schránka); odkaz v e-mailu vede na `<web>` a otevře se bez úprav; heslo nastavit | | |
 | 6.8 | | Totéž `t_build` s rolí `build_operator` | Účet založen, heslo nastaveno | | |
-| 6.9 | | Odhlásit se; přihlásit `t_auth_grantor` a otevřít ADMIN CREDENTIALS | Účty spravuje; v nabídce rolí je `build_operator` | | |
-| 6.10 | | Přihlásit se na webu jako `t_build` a v téže kartě otevřít `/build` | Panel Build **bez dalšího přihlášení** (role `build_operator` ze session webu) | | |
+| 6.9 | | Odhlásit se; přihlásit `t_auth_grantor` a otevřít ADMIN CREDENTIALS | Účty spravuje; v nabídce rolí je `build_operator`. Žlutá hláška „Spojení s auth serverem se nezdařilo…“ se **nesmí** objevit (v 1. průchodu ano – nejspíš starý kontejner bez 0.1); když se objeví, zapsat CHYBA | | |
+| 6.10 | | Přihlásit se na webu (`<web>`) jako `t_build` a v téže kartě otevřít `<web>/build` | Panel Build **bez dalšího přihlášení** (role `build_operator` ze session webu) | | |
 
 ## 7. Vypnutí účtů z konfigurace
 
@@ -145,13 +173,13 @@ verzi (připraví Petr).
 | 7.1 | | V `ConfigurationRoot.local.php` obě sekce `'enabled' => false`, uložit / nahrát | — | | |
 | 7.2 | | Web nepřihlášen | Červený pruh o `global_role_grantor` zmizel | | |
 | 7.3 | | Přihlásit `global_role_grantor` | „Neplatné přihlášení!“ | | |
-| 7.4 | | V anonymním okně `/build` (D: http – formulář; https / S – dialog), `global_build_operator` a heslo | Přihlášení neprojde; text „Účet z konfigurace serveru není zapnutý …“ | | |
-| 7.5 | | Přihlášen `t_build` na webu → `/build` | Panel Build (přístup zůstává uživateli s rolí) | | |
+| 7.4 | | V novém anonymním okně `<web-http>/build` (D: formulář) a `<web>/build` (D i S: dialog), `global_build_operator` a heslo | Přihlášení neprojde; text „Účet z konfigurace serveru není zapnutý …“ | | |
+| 7.5 | | V běžném (ne anonymním) okně: přihlásit se na `<web>` jako `t_build`, v téže kartě napsat do adresního řádku `<web>/build` | Panel Build (přístup zůstává uživateli s rolí). V 1. průchodu „Page not found“ – když se opakuje, zapsat celou adresu z adresního řádku | | |
 | 7.6 | S | Soubor `ConfigurationRoot.local.php` na serveru: nechat s `'enabled' => false`, nebo smazat (rozhodne Petr) | Zapsat do poznámky, jak bylo naloženo | | |
 
 ## 8. Úklid a předání pro P1
 
 | # | Prostředí | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|---|
-| 8.1 | | Pro P1 nastavit přepínače jako 1. vydání: `vp.profil-dokumenty` a `vp.zajem-email` zapnuté, ostatní (i přepínače správy účtů z části 6) vypnuté | Web funguje; účty z části 6 zůstávají | | |
+| 8.1 | | Pro P1 nastavit přepínače jako 1. vydání: `vp.profil-dokumenty` a `vp.zajem-email` zapnuté, ostatní (i přepínače správy účtů z části 6) vypnuté | Web funguje; účty z části 6 zůstávají. | | |
 | 8.2 | D | Zálohu z 1.1 si ponechat; DB po N1 nemazat – P1 navazuje | — | | |
