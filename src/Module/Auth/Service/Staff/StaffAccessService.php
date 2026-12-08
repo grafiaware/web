@@ -142,10 +142,11 @@ class StaffAccessService {
         if (!$station['active']) {
             throw new StaffException("Stanoviště „{$station['name']}“ je zneplatněné – nejdřív ho aktivujte.");
         }
-        return $this->dao->transaction(function () use ($login) {
-            $this->deleteCards($login);
-            return $this->tokens->issue($login, self::PURPOSE_CARD, self::CARD_TTL_MINUTES);
-        });
+        // Bez transakce: LoginTokenDao (pes-model DaoEditAbstract::execInsertWithKeyVerification) commituje i transakci,
+        // kterou nezačal, a vnější commit by pak skončil „There is no active transaction“. Když vydání selže, stanoviště
+        // zůstane bez kartičky a kartička se vydá znovu.
+        $this->deleteCards($login);
+        return $this->tokens->issue($login, self::PURPOSE_CARD, self::CARD_TTL_MINUTES);
     }
 
     /**
