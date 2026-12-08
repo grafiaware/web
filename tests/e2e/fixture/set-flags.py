@@ -2,7 +2,8 @@
 """Zapne nebo vypne přepínače v ConfigurationFeatures.php.
 
 on/off mění jen vp.registrace-emailem a vp.prihlaseni-odkazem (vrstva B).
-k1, k2 a k0 jsou kombinace vrstvy C. Ostatní klíče nechá.
+k1, k2 a k0 jsou kombinace vrstvy C.
+d a d0 mění jen vp.losovani (vrstva D). Ostatní klíče nechá.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ C_KEYS = (
     "vp.osobni-jmeno",
     "vp.sprava-roli",
 )
-MODES = ("on", "off", "k1", "k2", "k0")
+D_KEYS = ("vp.losovani",)
+MODES = ("on", "off", "k1", "k2", "k0", "d", "d0")
 
 
 def set_keys(text: str, keys: tuple[str, ...], enabled: bool) -> str:
@@ -43,12 +45,16 @@ def set_flags(text: str, mode: str) -> str:
         return set_keys(text, B_KEYS + C_KEYS, True)
     if mode == "k0":
         return set_keys(text, B_KEYS + C_KEYS, False)
+    if mode == "d":
+        return set_keys(text, D_KEYS, True)
+    if mode == "d0":
+        return set_keys(text, D_KEYS, False)
     raise SystemExit(f"neznámý režim {mode}")
 
 
 def main(argv: list[str]) -> None:
     if len(argv) != 3 or argv[2] not in MODES:
-        raise SystemExit("použití: set-flags.py <soubor> on|off|k1|k2|k0")
+        raise SystemExit("použití: set-flags.py <soubor> on|off|k1|k2|k0|d|d0")
     path = Path(argv[1])
     path.write_text(set_flags(path.read_text(encoding="utf-8"), argv[2]), encoding="utf-8")
 
