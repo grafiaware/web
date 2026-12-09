@@ -1,4 +1,4 @@
-# Po pullu / merge: TLS certy (pokud chybí), build image web, recreate Apache kontejneru.
+# Po pullu / merge: TLS certy (pokud chybí), build image web, recreate Apache + Caddy proxy.
 # Spouštějte z PowerShellu v libovolném adresáři — skript najde kořen repo sám
 # a nemění aktuální složku terminálu.
 #
@@ -85,8 +85,8 @@ try {
         throw "docker compose build web selhal (kód $LASTEXITCODE)"
     }
 
-    Write-Host "docker compose up -d --force-recreate web"
-    & docker compose up -d --force-recreate web
+    Write-Host "docker compose up -d --force-recreate web proxy"
+    & docker compose up -d --force-recreate web proxy
     if ($LASTEXITCODE -ne 0) {
         throw "docker compose up selhal (kód $LASTEXITCODE)"
     }
@@ -94,7 +94,8 @@ try {
     Write-Host ""
     & docker compose ps
     Write-Host ""
-    Write-Host "Hotovo. Log web: docker compose logs -f web"
+    Write-Host "Hotovo. Logy: docker compose logs -f proxy web"
+    Write-Host "HTTP/2 ověření: curl -kI --http2 https://localhost   (očekávejte HTTP/2 200)"
     Write-Host "WEB_PUBLIC_HOST: docker compose exec web printenv WEB_PUBLIC_HOST"
 }
 finally {

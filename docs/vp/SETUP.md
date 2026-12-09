@@ -50,7 +50,7 @@ Srovnává ji migrace `events/20260104000003_alter_login_pro_synchro.sql` (oprav
 Cascade posílá desítky paralelních requestů; na HTTP/1.1 končí ve frontě prohlížeče.
 Pro **WAMP/XAMPP** a **produkční Apache** zapněte HTTP/2 na SSL vhostu (`Protocols h2 …`) —
 návod, vzor vhostu a ověření (DevTools / curl): [HTTP2.md](HTTP2.md).
-Docker Desktop řeší HTTP/2 samostatně ([PR #252](https://github.com/grafiaware/web/pull/252)).
+Docker Desktop řeší HTTP/2 přes Caddy (`proxy`) — viz [DOCKER.md](DOCKER.md) (ne `Protocols h2` v Apache s prefork).
 
 ## Známé problémy lokálního běhu
 

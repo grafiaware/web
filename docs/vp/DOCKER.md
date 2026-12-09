@@ -1,6 +1,6 @@
-# Docker vývojové prostředí (Apache + PHP + DB + SMTP)
+# Docker vývojové prostředí (Caddy + Apache + PHP + DB + SMTP)
 
-Cíl: celý stack v **Docker Desktop**, zdrojáky dál na disku v git repu (IDE beze změny), web z prohlížeče na hostu i z **LAN / mobilu přes HTTP i HTTPS** (QR, WebView).
+Cíl: celý stack v **Docker Desktop**, zdrojáky dál na disku v git repu (IDE beze změny), web z prohlížeče na hostu i z **LAN / mobilu přes HTTP i HTTPS** (QR, WebView). Veřejný vstup je **Caddy** (`proxy`, HTTP/2); Apache+PHP zůstává služba `web`.
 
 **Windows (PowerShell / NetBeans, cesta `C:\Apacheroot\web`) — podrobný návod:** [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md)  
 Související: [SETUP.md](SETUP.md) (Composer, site, dumpy), [migrace-db-docker.md](../migrace-db-docker.md) (jen DB), [rebuild-na-mariadb-stacku.md](rebuild-na-mariadb-stacku.md) (opakovatelný rebuild na MariaDB stacku).
@@ -9,12 +9,15 @@ Související: [SETUP.md](SETUP.md) (Composer, site, dumpy), [migrace-db-docker.
 
 | Služba | Kontejner | Porty (výchozí) | Účel |
 |--------|-----------|-----------------|------|
-| `web` | Apache + PHP 8.4 | 80, 443 | Aplikace, bind-mount `./` |
+| `proxy` | Caddy 2 | 80, 443 | Veřejný vstup: TLS + **HTTP/2**, reverse proxy na `web` |
+| `web` | Apache + PHP 8.4 | (jen docker síť) | Aplikace, bind-mount `./`; interní HTTPS pro self-call |
 | `db` | MariaDB 11.4 | 3306 | `najdisi`, `single_login`, `events` + účty z init SQL |
 | `mail` | smtp4dev | 25 (SMTP), 5000 (UI/API) | Fake SMTP — maily se nedoručují |
-| `playwright` | (profil `e2e`) | — | Klikací testy |
+| `playwright` | (profil `e2e`) | — | Klikací testy (`https://web` = přímý Apache) |
 
 Konfigurace sites dál míří na `127.0.0.1:3306` a SMTP `localhost:25`. V kontejneru `web` je **socat** přesměruje na služby `db` a `mail`, takže `Configuration*.php` neměníte.
+
+**HTTP/2:** oficiální image `php:*-apache` běží s **MPM prefork** (kvůli `mod_php`). `mod_http2` s preforkem HTTP/2 **neaktivuje** (Apache loguje `AH10034` — *mpm module (prefork.c) is not supported by mod_http2 … HTTP/2 protocol will be inactive*). Proto je na okraji stacku Caddy (`proxy`), ne `Protocols h2` přímo v Apache (to z PR #252 nestačilo — prohlížeč zůstal na HTTP/1.1 a často viděl `Upgrade: h2`).
 
 ## Rychlý start (Docker Desktop)
 
@@ -70,7 +73,7 @@ WEB_CERT_HOSTS=localhost,ps.dev.local,vs.dev.local,ks.dev.local
   (Záložní parser `.env` v `PublicBaseUrl` **smazat po #92**, až bude centrální bootstrap env / tajemství.)
 - `WEB_DEV_HOSTS` — všechna jména týmu v Apache `ServerAlias` a (pokud není `WEB_CERT_HOSTS`) v TLS SAN.
 - Mapování jména → LAN IP: DNS/DHCP, nebo aplikace na telefonu.
-- Po změně `.env`: `docker compose up -d --force-recreate web` a ověření `docker compose exec web printenv WEB_PUBLIC_HOST`.
+- Po změně `.env`: `docker compose up -d --force-recreate web proxy` a ověření `docker compose exec web printenv WEB_PUBLIC_HOST`.
 
 1. Certifikáty: `generate-certs.ps1` / `.sh` (načte `.env`, preferujte **mkcert**).
 2. Na telefon **nainstalujte** `docker/certs/ca.pem` jako důvěryhodnou CA — [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) §11.
@@ -157,7 +160,27 @@ Formuláře migrací používají relativní `action` a tag `<base href="…">`.
 
 - `WARN: chybí docker/certs/cert.pem…` — jen vypne HTTPS; samotné to Apache nespadí. Spusťte `generate-certs` a `docker compose up -d`.
 - `ServerAlias only used in <VirtualHost>` — fatální: `ServerAlias` nesmí být v globálním conf. Oprava je v entrypointu + `IncludeOptional` ve vhostech.
-- Po pulli na Windows (druhý stroj): **ne kopírovat příkazy z chatu** (CRLF), ale `.\docker\recreate-web.ps1` z gitu — doplní certy pokud chybí, `build web`, `--force-recreate web`.
+- Po pulli na Windows (druhý stroj): **ne kopírovat příkazy z chatu** (CRLF), ale `.\docker\recreate-web.ps1` z gitu — doplní certy pokud chybí, `build web`, `--force-recreate web proxy`.
+
+## HTTP/2 — ověření (Docker)
+
+Po `docker compose up -d --build` (Windows: `.\docker\recreate-web.ps1`):
+
+```bash
+# Apache v `web` musí být prefork (očekávané u mod_php) — h2 neřeší Apache
+docker compose exec web apachectl -V | grep -i mpm
+# Server MPM: Prefork
+
+# Starší / špatný setup: AH10034 = HTTP/2 na Apache neaktivní
+docker compose logs web | grep AH10034 || true
+
+# Prohlížeč / host jde na Caddy (`proxy`) — očekávejte HTTP/2
+curl -kI --http2 https://localhost
+# HTTP/2 200   (ne HTTP/1.1)
+```
+
+V Chrome/Edge DevTools → Síť → sloupec **Protokol** = `h2` (ne `http/1.1`).  
+Pokud vidíte `Upgrade: h2` a pořád HTTP/1.1, jdete přímo na Apache bez Caddy, nebo běží starý compose bez služby `proxy`.
 
 ## Výkon na Windows (Docker Desktop)
 
@@ -170,9 +193,9 @@ a frontou HTTP/1.1 (`blocked` v DevTools).
 **Doporučené pořadí:**
 
 1. **Repozitář uvnitř WSL2** (`git clone` ve WSL), `docker compose` z WSL — největší zisk (PHP i statika).
-2. Image má **opcache** (`docker/php/php.ini`) a na HTTPS **HTTP/2** (`Protocols h2 http/1.1`) —
-   méně fronty u desítek paralelních cascade GET. Po změně image/vhost: `docker compose up -d --build`
-   (na Windows po pullu raději `.\docker\recreate-web.ps1`).
+2. Image má **opcache** (`docker/php/php.ini`); na veřejném HTTPS je **HTTP/2 přes Caddy** (`proxy`) —
+   méně fronty u desítek paralelních cascade GET. Po změně image/compose/Caddyfile:
+   `docker compose up -d --build` (na Windows po pullu `.\docker\recreate-web.ps1`).
 3. Agregace cascade API / méně vln requestů — až jako změna aplikace.
 
 Podrobnosti pro Windows: [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) (sekce Výkon).
@@ -181,13 +204,14 @@ Podrobnosti pro Windows: [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) (sekce Výkon).
 
 | Cesta | Účel |
 |-------|------|
-| `docker-compose.yml` | Plný stack |
+| `docker-compose.yml` | Plný stack (`proxy` + `web` + `db` + `mail`) |
 | `docker-compose.mysql.yml` | Override MySQL 8 |
 | `docker-compose.php83.yml` | Override PHP 8.3 |
 | `.env.docker.example` | Vzor pro `.env` |
 | `docker/php/` | Dockerfile, entrypoint (socat), php.ini |
 | `docker/apache/` | vhost HTTP/HTTPS, htaccess.dev |
+| `docker/caddy/` | Caddyfile (TLS + HTTP/2 edge) |
 | `docker/certs/` | generování TLS (`generate-certs.ps1` / `.sh`; necommitovat PEM) |
-| `docker/recreate-web.ps1` | Windows: po pullu build + recreate web (+ certy pokud chybí) |
+| `docker/recreate-web.ps1` | Windows: po pullu build + recreate `web` + `proxy` (+ certy pokud chybí) |
 | `docs/vp/DOCKER-WINDOWS.md` | Podrobný Windows / PowerShell / mobil návod |
 | `tests/e2e/` | Playwright |

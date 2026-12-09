@@ -9,7 +9,7 @@ Produkčně běží jako site **NajdiSi**.
 | [SETUP.md](SETUP.md) | Lokální prostředí pro vývoj |
 | [DOCKER.md](DOCKER.md) | Docker Desktop: Apache + PHP + MariaDB + HTTPS/LAN + Playwright |
 | [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) | Windows PowerShell: krok za krokem včetně mobilu / CA |
-| [HTTP2.md](HTTP2.md) | HTTP/2 mimo Docker (WAMP + produkce); Docker → PR #252 |
+| [HTTP2.md](HTTP2.md) | HTTP/2 mimo Docker (WAMP + produkce); Docker → [DOCKER.md](DOCKER.md) (Caddy `proxy`) |
 | [MIGRACE.md](MIGRACE.md) | Pravidla pro migrace DB v balících VP |
 | [VYDANI.md](VYDANI.md) | Kontrolní seznam vydání do produkce (záloha, sloučení, migrace, přepínače, ověření, návrat) |
 | [testy/](testy/) | Ruční testovací scénáře; [plán E2E](testy/E2E-PLAN.md) (Playwright) |

@@ -14,7 +14,8 @@ u kaskády výrazně zkrátí.
 | **Docker Desktop** (`docker/`, `docker-compose.yml`) | ne — neměnit zde | [PR #252](https://github.com/grafiaware/web/pull/252) |
 
 Analýza HAR (Docker vs WAMP, obě HTTP/1.1): projektový store `docs/har-docker-vs-wamp.md`
-(projekt *db migration*). Docker část (opcache + `Protocols h2` ve vhostu) je v PR #252.
+(projekt *db migration*). Docker: opcache v #252; HTTP/2 na Apache `Protocols h2` s MPM prefork
+**nefunguje** (AH10034) — oprava je edge Caddy (`proxy`) před Apachem, viz [DOCKER.md](DOCKER.md) § HTTP/2.
 
 ## Proč HTTPS
 
@@ -169,6 +170,6 @@ Sdílený `src` / `cascade.js` v tomto PR **neměníme**.
 
 ## Související
 
-- Docker HTTP/2 + opcache: [PR #252](https://github.com/grafiaware/web/pull/252), [DOCKER.md](DOCKER.md)
+- Docker opcache: [PR #252](https://github.com/grafiaware/web/pull/252); Docker HTTP/2 (Caddy `proxy`): [DOCKER.md](DOCKER.md)
 - Lokální setup bez Dockeru: [SETUP.md](SETUP.md)
 - Vzor SSL vhostu: [`apache-http2-ssl-vhost.example.conf`](apache-http2-ssl-vhost.example.conf)
