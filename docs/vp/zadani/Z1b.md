@@ -3,7 +3,7 @@
 - **Větev roadmapy:** Z Základ (viz [ROADMAP.md](../ROADMAP.md)); navazuje na Z1 (#41)
 - **Issue:** #249
 - **Řešitel:** Claude
-- **Stav zadání:** návrh
+- **Stav zadání:** schváleno (Petr, 9. 12. 2026)
 
 ## Cíl
 
@@ -41,10 +41,12 @@ server events zavolá server auth (`file_get_contents`) a teprve pak stránku se
      přihlášeného uživatele (z odpovědi `validuser`).
   4. **Seznam zástupců:** `admin-representative` nabízí jen účty s `auth_role = representative` a `deleted_due_to_auth = 0`.
   5. **`auth/v1/validuser`:** vrací i roli; pro neexistující účet `invalidUser` bez pádu.
-  6. **Ochrana rozhraní:** `auth/v1/synchro` a `auth/v1/validuser` přijmou jen volání se sdíleným tajemstvím
-     (hlavička `X-Auth-Sync-Key`, hodnota z konfigurace; bez nastavené hodnoty v Dockeru / vývoji projde, na produkci
-     odmítne). Events ho posílá. Hodnota zatím v `ConfigurationAuth`/`ConfigurationEvents` + `.local.php`, se Z9a v
-     `ConfigurationCredentials.local.php`.
+  6. **Ochrana rozhraní – sdílené tajemství:** náhodný řetězec (32 bajtů, hex) v konfiguraci auth i events (soubory
+     `.local.php` mimo git; se Z9a v `ConfigurationCredentials.local.php`). Events ho posílá při volání ze serveru na
+     server v hlavičce `X-Auth-Sync-Key` (HTTPS); auth porovná `hash_equals`, při neshodě 403 bez dat. Hodnota chybí:
+     na produkci auth odmítne vše, ve vývoji / Dockeru volání pustí. Tajemství nikdy do logu ani odpovědi. Výměna =
+     nová hodnota v obou konfiguracích. Se Z12 (auth na jiné doméně) lze bez změny rozhraní zpevnit na HMAC z těla
+     a času (ochrana proti zopakování zachyceného požadavku).
   7. **Výpadek auth:** stránka se sestaví s dosavadními daty, administrátor uvidí upozornění (jako dnes
      `reportFailedHttpSync`); další pokus až po intervalu.
 - Nepatří sem:
@@ -99,15 +101,14 @@ synchronizaci pro administrátory lze vypnout prázdným seznamem `adminRoles`.
 
 ## Stav a další krok
 
-9. 12. 2026 – návrh zadání (Claude). Čeká na schválení Petrem.
+9. 12. 2026 – zadání schváleno (Petr). Další krok: implementace ve větvi `vp/z1b-zadani` (PR #250).
 
-## Otevřené otázky
+## Rozhodnutí (Petr, 9. 12. 2026)
 
-1. ~~Seznam „administrátorských“ rolí~~ – **rozhodnuto (Petr 9. 12.): jen `events_administrator`.** `supervisor` je role
-   pro editaci celého stromu menu v modulu red (název historický), role `*_role_grantor` mají oprávnění jen k přidělování
-   rolí v auth. Seznam zůstává v konfiguraci pro budoucí role.
-2. Interval 60 s – vyhovuje? (Kratší = čerstvější seznam, delší = méně volání auth; Synchro tlačítko zůstává pro „hned“.)
-3. Sdílené tajemství už teď (bod 6), nebo až se Z12? Doporučuji teď: `auth/v1/synchro` dnes vydá seznam všech
-   přihlašovacích jmen komukoli a po Z1b i s rolemi.
-4. Ukládat roli do `events.login.auth_role` (migrace), nebo ji při každém zobrazení selectu brát z odpovědi auth bez
-   ukládání? Doporučuji ukládat – synchronizace je omezená intervalem a role se hodí i jinde (filtry, testeři losování).
+1. Automatická úplná synchronizace jen pro roli `events_administrator`. `supervisor` je role pro editaci celého stromu
+   menu v modulu red (název historický), role `*_role_grantor` mají oprávnění jen k přidělování rolí v auth. Seznam
+   zůstává v konfiguraci pro budoucí role.
+2. Interval 60 s – synchronizace přihlášeného administrátora nejvýš jednou za 60 s (čas poslední v session); účty
+   administrátorů se rychle nemění, tlačítko Synchro zůstává pro „hned“.
+3. Sdílené tajemství zavést hned (bod 6 Rozsahu).
+4. Role se ukládá do `events.login.auth_role`.
