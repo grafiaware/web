@@ -63,7 +63,7 @@ class RepresentationActionViewModel extends ViewModelAbstract implements Represe
             }
             
             $editData = $representativeActions->getDataEditable();
-            $companyName = isset($companyId) ? $this->companyRepo->get($statusRepresesentative->getCompanyId())->getName() : '';
+            $companyName = isset($companyId) ? $this->companyRepo->get($statusRepresesentative->getCompanyId())->getDisplayName() : '';   // I0b (#247)
         }
         $placeholderKey = '';
         
@@ -100,7 +100,7 @@ class RepresentationActionViewModel extends ViewModelAbstract implements Represe
             /** @var RepresentativeInterface $representative */
             $company = $this->companyRepo->get($representative->getCompanyId());
             // I0 (#181): s přepínačem vp.firmy-rocniky jen firmy aktuálního ročníku, s rokem v popisku
-            $a[$representative->getCompanyId()] = $company->getName() . ($this->yearFilter() ? ' (' . $company->getVersionFk() . ')' : '');
+            $a[$representative->getCompanyId()] = $company->getDisplayName() . ($this->yearFilter() ? ' (' . $company->getVersionFk() . ')' : '');
         }
         return $a;
     }

@@ -75,7 +75,7 @@ class CompanyFamilyCompanyInfoViewModel extends ViewModelFamilyItemAbstract {
         /** @var CompanyInterface $company */ 
         $company = $this->companyRepo->get($this->getFamilyRouteSegment()->getParentId());
 //        $companyShortcut = preg_split('~[^\p{L}\p{N}\']+~u',$company ? $company->getName() : '')[0];
-        $companyShortcut = trim($company->getName());
+        $companyShortcut = trim((string) $company->getDisplayName());   // I0b (#247): soubory stánku podle názvu pro prezentaci
         // I0 (#181): obrázek stánku podle ročníku firmy (ne natvrdo 2026)
         $yearPath = (string) (\Events\Service\Company\CompanyYearRules::yearOf((string) $company->getVersionFk()) ?? $company->getVersionFk());
         $exhibitorStandImage = ConfigurationCache::files()['@presenter']."/stanky/$yearPath/$companyShortcut.png";

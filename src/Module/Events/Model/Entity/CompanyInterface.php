@@ -49,6 +49,14 @@ interface CompanyInterface   extends PersistableEntityInterface {
      */
     public function setVersionFk($versionFk): CompanyInterface;
 
+    /** I0b (#247): název, pod kterým se vystavovatel prezentuje, nebo null (pak se zobrazuje getName() – jméno podle rejstříku). */
+    public function getPresentedName();
+
+    public function setPresentedName($presentedName): CompanyInterface;
+
+    /** I0b (#247): název k zobrazení a k hledání souborů firmy (prezentace, stánek) – presented_name, jinak name. */
+    public function getDisplayName();
+
     /** I0 (#181): IČ z veřejného rejstříku, nebo null. */
     public function getRegistrationNumber();
 

@@ -137,6 +137,10 @@ funkce se pak zapínají přepínači.
 | events | `20261124000001_f1_network_channel`, `20261124000002_f1_promo_link` | F1 |
 | events | `20261125000001_f3_promo_qr_svg` | F3 QR plakáty |
 | events | `20261204000001_i0_company_year` | I0 firmy po ročnících (`company.registration_number`, `published`…) |
+| events | `20261207000002_b1_visitor_scan` | B1 evidence skenů vstupenek, zkušební losování |
+| events | `20261207000003_b1_visitor_scan_paper` | B1 útržek papírového lístku jako vstupenka |
+| events | `20261209000001_i0b_company_presented_name` | I0b název firmy pro prezentaci (`company.presented_name`) |
+| auth | `20261207000001_b1_staff` | B1 obsluha veletrhu (role `staff`, stanoviště, osoby s PINem) |
 
 ## 5. Supervisor bez přístupu k Build panelu
 

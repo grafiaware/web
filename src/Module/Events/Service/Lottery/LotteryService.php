@@ -100,13 +100,53 @@ class LotteryService {
             'rules_url' => trim((string) ($data['rules_url'] ?? '')) ?: null,
         ];
         if ($id === null) {
-            $this->lotteryDao->exec("INSERT INTO lottery (name, description, status, join_from, join_until, rules_url)
-                VALUES (:name, :description, :status, :join_from, :join_until, :rules_url)", $p);
+            // B1 (#234): příznak zkušebního losování se nastaví jen při založení (pak se nemění – ostrá a zkušební data se nemíchají)
+            $this->lotteryDao->exec("INSERT INTO lottery (name, description, status, join_from, join_until, rules_url, test)
+                VALUES (:name, :description, :status, :join_from, :join_until, :rules_url, :test)",
+                $p + ['test' => !empty($data['test']) ? 1 : 0]);
             return $this->lotteryDao->lastId();
         }
         $this->lotteryDao->exec("UPDATE lottery SET name = :name, description = :description, status = :status,
             join_from = :join_from, join_until = :join_until, rules_url = :rules_url WHERE id = :id", $p + ['id' => $id]);
         return $id;
+    }
+
+    ### zkušební losování (B1, #234) ##################################################
+
+    public static function isTestLottery(?array $lottery): bool {
+        return $lottery !== null && (int) ($lottery['test'] ?? 0) === 1;
+    }
+
+    /**
+     * Zapojí testery do zkušebního losování (návštěvníkům se nenabízí, zapojit se sami nemohou). Bez ankety a souhlasu.
+     *
+     * @param string[] $loginNames
+     * @return array{added: string[], missing: string[]} missing = přihlašovací jméno v evidenci není
+     */
+    public function addTesters(int $lotteryId, array $loginNames): array {
+        $ret = ['added' => [], 'missing' => []];
+        if (!self::isTestLottery($this->lottery($lotteryId))) {
+            return $ret;
+        }
+        foreach (array_unique(array_filter(array_map('trim', $loginNames), 'strlen')) as $name) {
+            $login = $this->lotteryDao->row("SELECT login_name FROM login WHERE login_name = :n", ['n' => $name]);
+            if ($login === null) {
+                $ret['missing'][] = $name;
+                continue;
+            }
+            $loginName = (string) $login['login_name'];
+            if (!$this->isJoined($lotteryId, $loginName)) {
+                $this->ticketDao->exec("INSERT INTO lottery_ticket (lottery_id_fk, login_login_name_fk, reason) VALUES (:l, :n, :r)",
+                    ['l' => $lotteryId, 'n' => $loginName, 'r' => self::REASON_REGISTRATION]);
+            }
+            $ret['added'][] = $loginName;
+        }
+        return $ret;
+    }
+
+    /** Smaže zkušební losování se vším (kola, ceny, losy, výherci, papírové lístky – ON DELETE CASCADE). Ostré nesmaže. */
+    public function deleteTestLottery(int $lotteryId): bool {
+        return $this->lotteryDao->exec("DELETE FROM lottery WHERE id = :id AND test = 1", ['id' => $lotteryId]) === 1;
     }
 
     public function rounds(int $lotteryId): array {
@@ -281,7 +321,8 @@ class LotteryService {
      */
     public function join(int $lotteryId, string $loginName, bool $consent, array $input): array {
         $lottery = $this->lottery($lotteryId);
-        if ($lottery === null || !$this->canJoin($lottery)) {
+        if ($lottery === null || !$this->canJoin($lottery)
+                || (self::isTestLottery($lottery) && !$this->isJoined($lotteryId, $loginName))) {   // zkušební: jen zapojení testeři (anketa)
             return ['lottery' => 'Do tohoto losování se teď zapojit nelze.'];
         }
         $errors = [];

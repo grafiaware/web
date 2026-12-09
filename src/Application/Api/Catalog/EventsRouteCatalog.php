@@ -19,6 +19,8 @@ use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryStaffControler;
+use Events\Middleware\Events\Controler\Lottery\ScanControler;
+use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationPublicControler;
@@ -112,11 +114,32 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/event/:eventId/remove', EventControler::class, 'removeEvent', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/maintenance/archivecompanies/:sourceVersion/:targetVersion', MaintenanceControler::class, 'archiveCompanies', MutationResponseMode::MACHINE_API),
             // D1 losování (docs/vp/zadani/D1.md), přepínač vp.losovani
+            // B1 (#234): Moje vstupenka – QR návštěvníka bez vazby na losování
+            new RouteDefinition('GET', '/events/v1/ticket/page', LotteryVisitorControler::class, 'ticketPage', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/ticket/image', LotteryVisitorControler::class, 'ticketImage', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/ticket/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.vstupenka'),
+            // B1 (#234): skener vstupenek na stanovištích a evidence skenů
+            new RouteDefinition('GET', '/events/v1/scanner', ScanControler::class, 'scanner', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scan', ScanControler::class, 'scan', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scanner/manual', ScanControler::class, 'manual', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/scanner/search', ScanControler::class, 'search', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/scan/claim/:winnerId', ScanControler::class, 'claim', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/admin/scans', ScanControler::class, 'overview', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/admin/scans/csv', ScanControler::class, 'csv', null, 'vp.vstupenka'),
+            new RouteDefinition('POST', '/events/v1/admin/scans/deletetest', ScanControler::class, 'deleteTest', MutationResponseMode::BROWSER_FORM, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/mycode/page', LotteryVisitorControler::class, 'myCodePage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/image', LotteryVisitorControler::class, 'myCodeImage', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/mycode/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/scan/:code', LotteryVisitorControler::class, 'scanLanding', null, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/join', LotteryVisitorControler::class, 'join', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            // B1 (#234, krok 4): moderátor, promítání s klíčem, historie – před /events/v1/lottery/:id
+            new RouteDefinition('GET', '/events/v1/lottery/moderator', LotteryModeratorControler::class, 'moderator', null, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/moderator/draw/:roundId', LotteryModeratorControler::class, 'draw', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/moderator/substitute/:winnerId', LotteryModeratorControler::class, 'substitute', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/display/:key', LotteryModeratorControler::class, 'display', null, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/display/:key/state', LotteryModeratorControler::class, 'displayState', null, 'vp.losovani'),
+            new RouteDefinition('GET', '/events/v1/lottery/:id/history', LotteryModeratorControler::class, 'historyPage', null, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/:id/displaykey', LotteryModeratorControler::class, 'displayKey', MutationResponseMode::HTML_REPORT, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery', LotteryAdminControler::class, 'index', null, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery', LotteryAdminControler::class, 'saveLottery', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id', LotteryAdminControler::class, 'detail', null, 'vp.losovani'),
@@ -131,6 +154,9 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/lottery/:id/question', LotteryAdminControler::class, 'saveQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/question/:questionId', LotteryAdminControler::class, 'saveQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('POST', '/events/v1/lottery/:id/question/:questionId/remove', LotteryAdminControler::class, 'removeQuestion', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            // B1 (#234, krok 5): zkušební losování – testeři, smazání po zkoušce
+            new RouteDefinition('POST', '/events/v1/lottery/:id/testers', LotteryAdminControler::class, 'addTesters', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
+            new RouteDefinition('POST', '/events/v1/lottery/:id/delete', LotteryAdminControler::class, 'deleteTestLottery', MutationResponseMode::BROWSER_FORM, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id/winners', LotteryAdminControler::class, 'winners', null, 'vp.losovani'),
             new RouteDefinition('GET', '/events/v1/lottery/:id/unclaimed/csv', LotteryAdminControler::class, 'unclaimedCsv', null, 'vp.losovani'),
             // D1c (#108): papírové lístky

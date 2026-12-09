@@ -183,6 +183,21 @@ class ConfigurationCache {
     }
 
     /**
+     * B1 (#234): skener vstupenek – volitelná metoda Site\{Site}\ConfigurationEvents::scan(); jinak prázdné pole.
+     */
+    public static function scan(): array {
+        if (isset(self::$cache['scan'])) {
+            return self::$cache['scan'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationEvents';
+        $result = (class_exists($fqcn) && method_exists($fqcn, 'scan')) ? $fqcn::scan() : [];
+        if (!is_array($result)) {
+            throw new LogicException("$fqcn::scan() must return array");
+        }
+        return self::$cache['scan'] = $result;
+    }
+
+    /**
      * I0 (#181): ročníky firem – volitelná metoda Site\{Site}\ConfigurationEvents::companyYear().
      * Site bez ní vrací prázdné pole (aktuální ročník = nejvyšší nearchivní ročník v company_version).
      */

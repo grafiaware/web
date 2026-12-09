@@ -77,6 +77,25 @@ class ConfigurationEvents extends ConfigurationConstants {
     }
 
     /**
+     * B1 (#234): skener vstupenek a evidence skenů (docs/vp/zadani/B1.md). Přepínač vp.vstupenka.
+     * 'liveFrom' = začátek veletrhu (Y-m-d H:i, čas Europe/Prague); skeny před ním jsou zkušební (zkoušky obsluhy),
+     *   zkušební losování; po dni začátku je převzetí výhry „na pracovišti“. Null = vše ostré.
+     * 'repeatSeconds' = opakovaný sken téhož návštěvníka na stejném stanovišti v této době se jen poznamená.
+     * 'maxOfflineMinutes' = starší sken z fronty offline server odmítne.
+     */
+    public static function scan() {
+        return [
+            'liveFrom' => '2027-01-27 07:00',
+            'repeatSeconds' => 120,
+            'maxOfflineMinutes' => 240,
+            // QR návštěvníka (mobil) i QR na útržku papírového lístku = vstupenka a současně los; útržek platí jen v den veletrhu
+            'ticketTitle' => 'Vstupenka VPV 2027',
+            'ticketText' => 'Tento útržek s QR kódem je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
+            'ticketTextMobile' => 'Tento QR kód je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
+        ];
+    }
+
+    /**
      * I0 (#181): ročníky firem (verze company.version_fk). Popis: docs/vp/zadani/I0.md.
      * 'current' = aktuální ročník – nabídka pozic, výběr zastupované firmy, převzetí údajů a pozic z minulých ročníků.
      * Nový ročník začne změnou 'current' (verze musí být v tabulce company_version – migrace I0 přidala 2027);

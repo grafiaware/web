@@ -84,6 +84,7 @@ use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
 use Auth\Middleware\Login\Controler\UnconfirmedRegistrationControler;
+use Auth\Middleware\AuthMail\Controler\AuthMailControler;
 use Auth\Middleware\Login\Controler\RegistrationControler;
 use Auth\Middleware\Login\Controler\ConfirmControler;
 use Auth\Middleware\Login\Controler\PasswordControler;
@@ -453,6 +454,13 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                     )->injectContainer($c);  // inject component kontejner
                     ;
             },
+            AuthMailControler::class => function(ContainerInterface $c) {      // #201: /authmail
+                return (new AuthMailControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class))
+                    )->injectContainer($c);
+            },
             RegistrationControler::class => function(ContainerInterface $c) {
                 return (new RegistrationControler(
                         $c->get(StatusSecurityRepo::class),
@@ -495,6 +503,31 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusPresentationRepo::class),
                         $c->get(DisplayNameService::class))
                     )->injectContainer($c);  // inject component kontejner
+            },
+            // B1 (#234): obsluha veletrhu
+            \Auth\Model\Dao\Staff\StaffDao::class => function(ContainerInterface $c) {
+                return new \Auth\Model\Dao\Staff\StaffDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            \Auth\Service\Staff\StaffAccessService::class => function(ContainerInterface $c) {
+                return new \Auth\Service\Staff\StaffAccessService($c->get(\Auth\Model\Dao\Staff\StaffDao::class), $c->get(LoginTokenService::class));
+            },
+            \Auth\Middleware\Login\Controler\StaffControler::class => function(ContainerInterface $c) {
+                return (new \Auth\Middleware\Login\Controler\StaffControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Auth\Service\Staff\StaffAccessService::class),
+                        $c->get(LoginAggregateFullRepo::class))
+                    )->injectContainer($c);
+            },
+            \Auth\Middleware\Login\Controler\StaffAdminControler::class => function(ContainerInterface $c) {
+                return (new \Auth\Middleware\Login\Controler\StaffAdminControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Auth\Service\Staff\StaffAccessService::class),
+                        $c->get(QrImageGenerator::class))
+                    )->injectContainer($c);
             },
             LoginLinkControler::class => function(ContainerInterface $c) {
                 return (new LoginLinkControler(

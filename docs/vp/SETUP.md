@@ -45,6 +45,13 @@ Připojení je v `app/Site/NajdiSi/Configuration{Red,Auth,Events}.php` (vývoj: 
 Pozor: struktura DB `events` na hostingu je starší než vývojová (tabulka `login`).
 Srovnává ji migrace `events/20260104000003_alter_login_pro_synchro.sql` (oprava pro MariaDB v PR #57).
 
+## HTTP/2 (WAMP / produkce, ne Docker)
+
+Cascade posílá desítky paralelních requestů; na HTTP/1.1 končí ve frontě prohlížeče.
+Pro **WAMP/XAMPP** a **produkční Apache** zapněte HTTP/2 na SSL vhostu (`Protocols h2 …`) —
+návod, vzor vhostu a ověření (DevTools / curl): [HTTP2.md](HTTP2.md).
+Docker Desktop řeší HTTP/2 přes Caddy (`proxy`) — viz [DOCKER.md](DOCKER.md) (ne `Protocols h2` v Apache s prefork).
+
 ## Známé problémy lokálního běhu
 
 - **`PROJECT_PATH`** (`index.php`) vzniká odečtením `DOCUMENT_ROOT` od složky projektu a končí `/`.

@@ -27,6 +27,8 @@ RUN apt-get update \
         pdo_mysql \
         zip \
         opcache \
+    # Bez mod_http2: oficiální php:*-apache používá MPM prefork (mod_php).
+    # mod_http2 s preforkem HTTP/2 deaktivuje (AH10034) — h2 řeší služba `proxy` (Caddy).
     && a2enmod rewrite ssl headers \
     && rm -rf /var/lib/apt/lists/*
 

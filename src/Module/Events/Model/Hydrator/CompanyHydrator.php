@@ -25,6 +25,7 @@ class CompanyHydrator extends TypeHydratorAbstract implements HydratorInterface 
         $company
             ->setId( $this->getPhpValue ( $rowData, 'id') )   
             ->setName( $this->getPhpValue( $rowData, 'name' ) )
+            ->setPresentedName( $this->getPhpValue( $rowData, 'presented_name' ) )     // I0b (#247)
             ->setVersionFk( $this->getPhpValue( $rowData, 'version_fk' ) )
             ->setRegistrationNumber( $this->getPhpValue( $rowData, 'registration_number' ) )    // I0 (#181)
             ->setPublished( $this->getPhpValue( $rowData, 'published' ) )
@@ -41,6 +42,7 @@ class CompanyHydrator extends TypeHydratorAbstract implements HydratorInterface 
         /** @var CompanyInterface $company */
         // id je autoincrement       
         $this->setSqlValue( $rowData, 'name', $company->getName() );
+        $this->setSqlValue( $rowData, 'presented_name', $company->getPresentedName() );    // I0b (#247)
         $this->setSqlValue( $rowData, 'version_fk', $company->getVersionFk() );
         $this->setSqlValue( $rowData, 'registration_number', $company->getRegistrationNumber() );   // I0 (#181)
         $this->setSqlValue( $rowData, 'published', $company->getPublished() ?? 1 );

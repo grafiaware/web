@@ -25,7 +25,7 @@ class CompanyDao  extends DaoEditAbstract implements  DaoEditAutoincrementKeyInt
     }
 
     public function getAttributes(): array {
-        return ['id', 'name', 'registration_number', 'version_fk', 'published', 'source_company_id'];   // I0 (#181): IČ, zveřejnění, zdroj převzetí
+        return ['id', 'name', 'presented_name', 'registration_number', 'version_fk', 'published', 'source_company_id'];   // I0 (#181): IČ, zveřejnění, zdroj převzetí
     }
     
     public function getReferenceAttributes($referenceName): array {
