@@ -96,6 +96,21 @@ class ConfigurationEvents extends ConfigurationConstants {
     }
 
     /**
+     * Z1b (#249, docs/vp/zadani/Z1b.md): synchronizace účtů auth → events.
+     * 'adminRoles' = role přihlášeného uživatele, pro které middleware ValidateUser spustí úplnou synchronizaci
+     * (všechny účty a jejich role z auth do events.login), nejvýš jednou za 'intervalSeconds'.
+     * 'secret' = sdílené tajemství pro volání auth (ConfigurationRoot.local.php, sekce authSync).
+     */
+    public static function loginSync() {
+        return [
+            'adminRoles' => [\Access\Enum\RoleEnum::EVENTS_ADMINISTRATOR],
+            'intervalSeconds' => 60,
+            'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
+            'timeoutSeconds' => 10,
+        ];
+    }
+
+    /**
      * I0 (#181): ročníky firem (verze company.version_fk). Popis: docs/vp/zadani/I0.md.
      * 'current' = aktuální ročník – nabídka pozic, výběr zastupované firmy, převzetí údajů a pozic z minulých ročníků.
      * Nový ročník začne změnou 'current' (verze musí být v tabulce company_version – migrace I0 přidala 2027);

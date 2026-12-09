@@ -155,7 +155,7 @@ final class OperatorAccessTest extends TestCase {
         $this->assertSame('b', $new['buildOperator']['passwordHash']);
         $flat = RootLocalConfiguration::normalize(['enabled' => true, 'loginName' => 'global_role_grantor', 'passwordHash' => 'a']);
         $this->assertNull($flat['roleGrantor'], 'jen formát se sekcemi');
-        $this->assertSame(['roleGrantor' => null, 'buildOperator' => null], RootLocalConfiguration::normalize(null));
+        $this->assertSame(['roleGrantor' => null, 'buildOperator' => null, 'authSync' => null], RootLocalConfiguration::normalize(null));
         $this->assertNull(RootLocalConfiguration::section('/neexistuje/ConfigurationRoot.local.php', 'buildOperator'));
     }
 }

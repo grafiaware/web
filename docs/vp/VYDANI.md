@@ -74,6 +74,10 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
       `app/Site/NajdiSi/ConfigurationRoot.local.php`, sekce `buildOperator`, `'enabled' => true`, `'valid' => 'hh:mm'`
       (vzor `ConfigurationRoot.local.php.example`; soubor jen na serveru, ne do gitu). Platnost běží od nahrání souboru –
       nahrát až v den vydání, s rezervou na migrace.
+- [ ] **Sdílené tajemství `authSync`** (Z1b, #249): `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"` → hodnota do
+      `app/Site/NajdiSi/ConfigurationRoot.local.php`, sekce `authSync`, `'secret' => '…'`. Bez něj auth na produkci odmítne
+      `auth/v1/validuser` a `auth/v1/synchro` – uživatelé zůstanou přihlášení, ale účty se do events nesynchronizují
+      (upozornění na webu, chyba v logu). Stejný soubor slouží auth i events, hodnota se nikde jinde nezapisuje.
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily: subdoména posílá přes produkční SMTP na skutečné adresy – testovat jen s vlastními adresami.

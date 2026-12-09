@@ -101,7 +101,19 @@ synchronizaci pro administrátory lze vypnout prázdným seznamem `adminRoles`.
 
 ## Stav a další krok
 
-9. 12. 2026 – zadání schváleno (Petr). Další krok: implementace ve větvi `vp/z1b-zadani` (PR #250).
+9. 12. 2026 – zadání schváleno (Petr). Implementace ve větvi `vp/z1b-zadani` (PR #250):
+- migrace events `20261209000002_z1b_login_auth_role` (`login.auth_role`),
+- auth: `Auth\Service\AuthSyncService` (účty a role z `login` + `credentials`), `SynchroControler` (synchro vrací
+  `logins` {jméno: role} + kvůli souběhu dřívější `addItems`/`remItems`; validuser vrací roli a nepadá), kontrola
+  tajemství `Access\AuthSync\AuthSyncKey` (`ConfigurationAuth::auth()['authSync']`, na produkci NajdiSi povinné),
+- events: `Events\Service\LoginSync\{LoginSyncConfig, AuthSyncClient}` (`ConfigurationEvents::loginSync()`, tajemství
+  v hlavičce `X-Auth-Sync-Key`, timeout, port z adresy požadavku), `LoginService::synchronizeWithAuth()`,
+  `ValidatingService` (role přihlášeného, úplná synchronizace pro `adminRoles` nejvýš jednou za 60 s, při výpadku
+  upozornění), `SynchroControler` (tlačítko jen pro administrátora events, flash s počty),
+- `admin-representative`: select jen platné účty s `auth_role = representative`,
+- tajemství: sekce `authSync` v `ConfigurationRoot.local.php` (vzor `.example`), krok ve `VYDANI.md`,
+- testy: unit `AuthSyncKeyTest`, `LoginSyncConfigTest`, `AuthSyncClientTest`, `LoginServiceSyncTest`, `ValidatingServiceTest`.
+Další krok: ruční ověření v Dockeru (migrace, nový zástupce bez přihlášení → v selectu do minuty / po Synchro), revize PR.
 
 ## Rozhodnutí (Petr, 9. 12. 2026)
 

@@ -73,4 +73,9 @@ interface LoginInterface extends PersistableEntityInterface {
     
     
     
+
+    /** Z1b (#249): role účtu v auth (kopie při synchronizaci), null = bez role / zatím nesynchronizováno. */
+    public function getAuthRole(): ?string;
+
+    public function setAuthRole(?string $authRole): LoginInterface;
 }

@@ -56,6 +56,12 @@ class ConfigurationAuth extends ConfigurationConstants {
                 // A9 správa účtů a rolí (docs/vp/zadani/A9.md)
                 // global_role_grantor – jen z lokálního souboru na serveru (není v gitu, #92); bez souboru účet neexistuje
                 'globalRoleGrantor' => \Auth\Service\GlobalRoleGrantor::loadConfigFile(__DIR__ . '/ConfigurationRoot.local.php'),
+                // Z1b (#249): sdílené tajemství pro volání auth/v1/synchro a auth/v1/validuser z events (jen na serveru,
+                // ConfigurationRoot.local.php sekce authSync); na produkci bez něj auth volání odmítne
+                'authSync' => [
+                    'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
+                    'requiredOnProduction' => true,
+                ],
                 // zpomalené přihlašování: po N neúspěšných pokusech prodleva base × 2^(pokusy nad limit), nejvýš max
                 'loginThrottleFreeAttempts' => 5,
                 'loginThrottleBaseSeconds' => 30,
