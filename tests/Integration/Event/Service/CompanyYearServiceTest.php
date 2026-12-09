@@ -49,8 +49,8 @@ final class CompanyYearServiceTest extends AppRunner {
 
     /** Firma ročníku $version s info, kontaktem, adresou, zástupcem a jednou pozicí se štítkem. Vrací [companyId, jobId]. */
     private function seedCompany(string $version, string $jobName): array {
-        $this->dao->exec("INSERT INTO company (name, registration_number, version_fk) VALUES (:n, :r, :v)",
-            ['n' => self::NAME, 'r' => self::REG, 'v' => $version]);
+        $this->dao->exec("INSERT INTO company (name, presented_name, registration_number, version_fk) VALUES (:n, :pn, :r, :v)",
+            ['n' => self::NAME, 'pn' => self::NAME . ' – prezentace', 'r' => self::REG, 'v' => $version]);
         $id = $this->dao->lastId();
         $this->dao->exec("INSERT INTO company_contact (company_id, name, emails) VALUES (:c, 'Kontakt', 'k@example.test')", ['c' => $id]);
         $this->dao->exec("INSERT INTO company_address (company_id, name, obec) VALUES (:c, 'Adresa', 'Plzeň')", ['c' => $id]);
@@ -81,6 +81,7 @@ final class CompanyYearServiceTest extends AppRunner {
         $new = $this->service->company($newId);
         $this->assertSame('2027', $new['version_fk']);
         $this->assertSame(self::REG, $new['registration_number']);
+        $this->assertSame(self::NAME . ' – prezentace', $new['presented_name'], 'I0b: převezme i název pro prezentaci');
         $this->assertSame('0', (string) $new['published']);
         $this->assertSame($old2026, (int) $new['source_company_id']);
         foreach (['company_contact', 'company_address', 'company_info', 'representative'] as $t) {

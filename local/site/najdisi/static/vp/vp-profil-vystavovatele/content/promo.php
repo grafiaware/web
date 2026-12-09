@@ -14,7 +14,7 @@ use Events\Service\Promo\PromoLinkService;
 /** @var PromoLinkService $promoLinks */
 $promoLinks = $container->get(PromoLinkService::class);
 try {
-    $promoLink = $promoLinks->companyLink((int) $companyE->getId(), (string) $companyE->getName(),
+    $promoLink = $promoLinks->companyLink((int) $companyE->getId(), (string) $companyE->getDisplayName(),
         (string) $representativeFromStatus->getLoginLoginName());
 } catch (\Throwable $e) {
     error_log('F2 promo kit failed: ' . $e->getMessage());

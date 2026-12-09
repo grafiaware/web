@@ -160,7 +160,7 @@ class PosterDataService {
 
     /** Textové bloky firmy: název, adresa, zveřejněné sítě a web (tak, jak jsou zadané – kontrola adres je #147). */
     public function companyBlocks(int $companyId): array {
-        $company = $this->linkDao->row("SELECT c.name, a.name AS addr_name, a.lokace, a.psc, a.obec
+        $company = $this->linkDao->row("SELECT COALESCE(c.presented_name, c.name) AS name, a.name AS addr_name, a.lokace, a.psc, a.obec
                                         FROM company c LEFT JOIN company_address a ON a.company_id = c.id WHERE c.id = :id",
             ['id' => $companyId]);
         if ($company === null) {

@@ -81,7 +81,9 @@ class CompanySingleItemViewModel extends ViewModelSingleItemAbstract {
                 'actionSave' => $componentRouteSegment."/$id",
 //                'actionRemove' => $componentRouteSegment."/$id/remove",  !! příliš nebezpečná operace
                 // data
-                'fields' => ['name' => $this->company->getName(), 'version_fk'=> $this->company->getVersionFk()],
+                'fields' => ['name' => $this->company->getName(), 'version_fk'=> $this->company->getVersionFk(),
+                    'presented_name' => $this->company->getPresentedName(),     // I0b (#247)
+                    'presentedNameEditable' => \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.prezentacni-nazev')],
                 ];
         } elseif ($this->isDataEditable()) {
             $item = [
@@ -91,7 +93,8 @@ class CompanySingleItemViewModel extends ViewModelSingleItemAbstract {
                 'addHeadline' => 'Přidej firmu',                
                 // data
                 // version_fk musí být nastavena vždy (fk), hodnota je získána z query a company je hydratována v CompanySingleListViewModel->newListEntity()
-                'fields' => ['version_fk'=> $this->company->getVersionFk()],      //TODO: SV QUERY - testovací implementace
+                'fields' => ['version_fk'=> $this->company->getVersionFk(),      //TODO: SV QUERY - testovací implementace
+                    'presentedNameEditable' => \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.prezentacni-nazev')],
                 ];
         } else {
             $item = [];

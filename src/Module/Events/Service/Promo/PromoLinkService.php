@@ -266,13 +266,13 @@ class PromoLinkService {
 
     public function links(): array {
         return $this->linkDao->rows(
-            "SELECT l.*, c.name AS company_name, COALESCE(SUM(v.visits), 0) AS visits
+            "SELECT l.*, COALESCE(c.presented_name, c.name) AS company_name, COALESCE(SUM(v.visits), 0) AS visits
              FROM promo_link l LEFT JOIN company c ON c.id = l.company_id_fk LEFT JOIN promo_link_visit v ON v.link_id_fk = l.id
              GROUP BY l.id ORDER BY l.active DESC, l.name, l.code");
     }
 
     public function link(int $id): ?array {
-        return $this->linkDao->row("SELECT l.*, c.name AS company_name FROM promo_link l LEFT JOIN company c ON c.id = l.company_id_fk
+        return $this->linkDao->row("SELECT l.*, COALESCE(c.presented_name, c.name) AS company_name FROM promo_link l LEFT JOIN company c ON c.id = l.company_id_fk
                                     WHERE l.id = :id", ['id' => $id]);
     }
 

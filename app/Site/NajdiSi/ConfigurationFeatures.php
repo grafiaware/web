@@ -29,6 +29,7 @@ class ConfigurationFeatures {
             'vp.losovani' => false,             // D1, D1c – losování: zapojení s anketou, QR v profilu, skener, losování kol, papírové lístky
             'vp.profil-dokumenty' => false,     // #180 (příprava) – životopis a motivační dopis v profilu návštěvníka (jednoduchý formulář)
             'vp.firmy-rocniky' => false,        // I0 (#181) – převzetí údajů o firmě a pozic z minulých ročníků zástupcem, zveřejnění firmy
+            'vp.prezentacni-nazev' => false,    // I0b (#247) – pole „Název pro prezentaci“ ve formuláři firmy (zobrazení platí vždy)
             'vp.obsluha' => false,              // B1 (#234) – obsluha veletrhu: stanoviště, kartičky, jména a PIN, administrace
             'vp.vstupenka' => false,            // B1 (#234) – Moje vstupenka, skener stanovišť, evidence skenů, útržek jako vstupenka
             'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici

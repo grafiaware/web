@@ -69,7 +69,7 @@ class ScanControler extends LotteryControlerAbstract {
                 return null;
             }
             $company = $this->companyRepo?->get($companyId);
-            return new ScanActor($login, $role, $login, 'Stánek – ' . ($company?->getName() ?? (string) $companyId),
+            return new ScanActor($login, $role, $login, 'Stánek – ' . ($company?->getDisplayName() ?? (string) $companyId),
                 StaffStationKind::STAND, null, (int) $companyId);
         }
         $why = 'Skener je jen pro obsluhu veletrhu a zástupce vystavovatelů. Přihlaste se.';

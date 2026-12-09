@@ -187,9 +187,9 @@ class CompanyYearService {
         }
 
         return $this->dao->transaction(function () use ($source, $sourceCompanyId, $reg, $current, $loginName, $isAdmin) {
-            $this->dao->exec("INSERT INTO company (name, registration_number, version_fk, published, source_company_id)
-                    VALUES (:n, :r, :v, 0, :s)",
-                ['n' => $source['name'], 'r' => $reg, 'v' => $current, 's' => $sourceCompanyId]);
+            $this->dao->exec("INSERT INTO company (name, presented_name, registration_number, version_fk, published, source_company_id)
+                    VALUES (:n, :pn, :r, :v, 0, :s)",
+                ['n' => $source['name'], 'pn' => $source['presented_name'] ?? null, 'r' => $reg, 'v' => $current, 's' => $sourceCompanyId]);   // I0b (#247)
             $newId = $this->dao->lastId();
             foreach (self::COMPANY_TABLES as $table) {
                 $this->copyRows($table, 'company_id', $sourceCompanyId, $newId, ['id']);

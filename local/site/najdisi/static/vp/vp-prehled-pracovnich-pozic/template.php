@@ -54,7 +54,7 @@ $jobModel = $container->get( JobViewModel::class );
             }
             $allJobs[] = [
                     'block' => null,
-                    'companyName' => $company->getName(),
+                    'companyName' => $company->getDisplayName(),     // I0b (#247): název pro prezentaci, jinak jméno podle rejstříku
                     'companyJobs' => ['jobs' => $jobsArray],
                     ];        
         }

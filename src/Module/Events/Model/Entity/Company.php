@@ -17,6 +17,9 @@ class Company  extends PersistableEntityAbstract implements CompanyInterface {
    
     private $versionFk; //NOT NULL
 
+    /** I0b (#247): název pro prezentaci, když se liší od jména podle rejstříku (name), jinak null. */
+    private $presentedName;
+
     /** I0 (#181): IČ z veřejného rejstříku – určuje firmu napříč ročníky (zůstává při přejmenování). */
     private $registrationNumber;
 
@@ -78,6 +81,20 @@ class Company  extends PersistableEntityAbstract implements CompanyInterface {
     public function setVersionFk($versionFk): CompanyInterface {
         $this->versionFk = $versionFk;
         return $this;
+    }
+
+    public function getPresentedName() {
+        return $this->presentedName;
+    }
+
+    public function setPresentedName($presentedName): CompanyInterface {
+        $presentedName = $presentedName === null ? null : trim((string) $presentedName);
+        $this->presentedName = $presentedName === '' ? null : $presentedName;
+        return $this;
+    }
+
+    public function getDisplayName() {
+        return $this->presentedName ?? $this->name;
     }
 
     public function getRegistrationNumber() {
