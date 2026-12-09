@@ -156,33 +156,36 @@ class RegistrationDao extends DaoEditAbstract implements DaoEditKeyDbVerifiedInt
     }
 
     /**
-     * Insert s generování hodnoty uid.
+     * Insert s vygenerováním hodnoty uid (uid se hledá v transakci, aby se nevygenerovalo dvakrát).
+     *
+     * Transakci zahájí a potvrdí jen tehdy, když ještě žádná neběží (jinak se připojí k vnější – potvrdí ji volající).
+     * Od pes-model 8.29 DaoEditAbstract::execInsertWithKeyVerification cizí transakci nepotvrzuje; dřív ji potvrdil
+     * a tato metoda na tom stála – bez vlastního commit zůstala transakce otevřená a registrace se na konci požadavku
+     * zahodila (login zůstal, registration ne – „Odkaz není platný“).
      *
      * @param RowDataInterface $row
      * @return bool
-     * @throws Exception
+     * @throws \Throwable
      */
     public function insert(RowDataInterface $row): bool {
         $dbhTransact = $this->dbHandler;
+        $ownsTransaction = false;
         try {
-            $dbhTransact->beginTransaction();
+            if (!$dbhTransact->inTransaction()) {
+                $dbhTransact->beginTransaction();
+                $ownsTransaction = true;
+            }
             $uid = $this->getNewUidWithinTransaction($dbhTransact);
             $row['uid'] = $uid;
             $success = parent::insert($row);
-//            $stmt = $dbhTransact->prepare(
-//                        "INSERT INTO registration (login_name_fk, password_hash, email, email_time, uid )
-//                        VALUES (:login_name_fk, :password_hash, :email, :email_time, :uid  )" );
-//            $stmt->bindParam(':login_name_fk', $row['login_name_fk'] );
-//            $stmt->bindParam(':password_hash', $row['password_hash'] );
-//            $stmt->bindParam(':email', $row['email'] );
-//            $stmt->bindParam(':email_time', $row['email_time'] );
-//            $stmt->bindParam(':uid', $uid);
-//            $stmt->execute();
-//                /*** commit the transaction ***/
-//            $dbhTransact->commit();
-        } catch(Exception $e) {
-            $dbhTransact->rollBack();
-            throw new Exception($e);
+            if ($ownsTransaction) {
+                $dbhTransact->commit();
+            }
+        } catch(\Throwable $e) {
+            if ($ownsTransaction && $dbhTransact->inTransaction()) {
+                $dbhTransact->rollBack();
+            }
+            throw $e;
         }
         return $success ?? false;
     }

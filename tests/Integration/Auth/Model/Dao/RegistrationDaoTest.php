@@ -8,6 +8,7 @@ use Auth\Model\Dao\RegistrationDao;
 use Container\AuthContainerConfigurator;
 use Container\AuthDbContainerConfigurator;
 use Pes\Container\Container;
+use Pes\Database\Handler\Handler;
 use Pes\Model\RowData\RowData;
 use Pes\Model\RowData\RowDataInterface;
 use Test\AppRunner\AppRunner;
@@ -58,6 +59,8 @@ final class RegistrationDaoTest extends AppRunner
         self::$uid = $row['uid'];
 
         $this->assertNotEmpty(self::$uid);
+        // pes-model 8.29+: insert si transakci zahájí i potvrdí sám – nesmí zůstat otevřená (registrace by se zahodila)
+        $this->assertFalse(self::authContainer()->get(Handler::class)->inTransaction(), 'po insert nesmí zůstat otevřená transakce');
         $loaded = $this->dao->get(['login_name_fk' => self::$loginName]);
         $this->assertInstanceOf(RowDataInterface::class, $loaded);
         $this->assertSame(self::$uid, $loaded['uid']);
