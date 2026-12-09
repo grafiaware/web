@@ -150,8 +150,9 @@ final class ValidatingServiceTest extends TestCase
         $this->adminService($security, $flash, $loginService, null)->validateUser($this->createStub(ServerRequestInterface::class));
 
         $this->assertTrue($security->hasValidSecurityContext());
-        $this->assertCount(1, $flash->getMessages());
-        $this->assertStringContainsString('seznam účtů nemusí být aktuální', $flash->getMessages()[0]['message']);
+        $messages = $flash->getMessages();
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('seznam účtů nemusí být aktuální', $messages[0]['message']);
     }
 
     /** @param array<string, ?string>|null $logins null = výpadek auth při synchronizaci */
