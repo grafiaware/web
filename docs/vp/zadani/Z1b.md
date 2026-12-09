@@ -32,8 +32,8 @@ server events zavolá server auth (`file_get_contents`) a teprve pak stránku se
   1. **Služba:** logika Synchro z kontroléru do `Events\Service\LoginService::synchronizeWithAuth(): SyncResult`
      (přidané, označené, změněné role, chyba spojení). Tlačítko Synchro ji jen volá.
   2. **Automaticky pro administrátory:** middleware `ValidateUser` po ověření přihlášeného uživatele zavolá
-     `synchronizeWithAuth()`, když má uživatel roli ze seznamu „administrátorských“ rolí (konfigurace, výchozí
-     `events_administrator`, `supervisor`, `events_role_grantor`, `global_role_grantor`), a to nejvýš jednou za
+     `synchronizeWithAuth()`, když má uživatel roli ze seznamu „administrátorských“ rolí (konfigurace, zatím jen
+     `events_administrator` – rozhodnutí Petra 9. 12.), a to nejvýš jednou za
      `syncIntervalSeconds` (konfigurace, výchozí 60 s; čas poslední synchronizace v session – `Security::setInfo`).
      Ostatní uživatelé beze změny (jen vlastní účet, Z1).
   3. **Role v events:** `auth/v1/synchro` vrací úplný seznam `{login_name: role}` (rozdíl si spočítá events); events
@@ -103,8 +103,9 @@ synchronizaci pro administrátory lze vypnout prázdným seznamem `adminRoles`.
 
 ## Otevřené otázky
 
-1. Seznam „administrátorských“ rolí pro automatickou synchronizaci – stačí `events_administrator`, `supervisor`,
-   `events_role_grantor`, `global_role_grantor`? (`red_administrator` s daty events nepracuje.)
+1. ~~Seznam „administrátorských“ rolí~~ – **rozhodnuto (Petr 9. 12.): jen `events_administrator`.** `supervisor` je role
+   pro editaci celého stromu menu v modulu red (název historický), role `*_role_grantor` mají oprávnění jen k přidělování
+   rolí v auth. Seznam zůstává v konfiguraci pro budoucí role.
 2. Interval 60 s – vyhovuje? (Kratší = čerstvější seznam, delší = méně volání auth; Synchro tlačítko zůstává pro „hned“.)
 3. Sdílené tajemství už teď (bod 6), nebo až se Z12? Doporučuji teď: `auth/v1/synchro` dnes vydá seznam všech
    přihlašovacích jmen komukoli a po Z1b i s rolemi.
