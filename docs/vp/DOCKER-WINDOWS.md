@@ -466,7 +466,21 @@ docker compose up -d
 
 ---
 
-## 14. Kam dál
+## 14. Výkon (Docker pomalejší než WAMP)
+
+Pokud je web v Dockeru výrazně pomalejší než stejný kód ve WAMP (dlouhé TTFB, „zamrzlá“ nabídka pozic):
+
+1. **Nejdřív filesystem:** klon **uvnitř WSL2** a `docker compose` z WSL — ne bind-mount z `C:\…`
+   (NTFS → kontejner). To typicky bolí PHP (autoload, šablony) i drobnou statiku (CSS/fonty).
+2. Po `git pull` obnovte web image: `.\docker\recreate-web.ps1` (opcache v `php.ini`, HTTP/2 na HTTPS).
+3. V DevTools → Síť: u pomalých requestů sledujte **Čekání / wait (TTFB)**, ne jen celkový čas;
+   velké **Blokováno** u desítek paralelních GET je často důsledek HTTP/1.1 + pomalého TTFB (cascade).
+
+Technické shrnutí: [DOCKER.md](DOCKER.md) § Výkon na Windows.
+
+---
+
+## 15. Kam dál
 
 - Přehled služeb a variant PHP/MySQL: [DOCKER.md](DOCKER.md)
 - Dumpy, `/build`, testy: [SETUP.md](SETUP.md)

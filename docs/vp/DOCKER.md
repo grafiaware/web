@@ -159,6 +159,24 @@ Formuláře migrací používají relativní `action` a tag `<base href="…">`.
 - `ServerAlias only used in <VirtualHost>` — fatální: `ServerAlias` nesmí být v globálním conf. Oprava je v entrypointu + `IncludeOptional` ve vhostech.
 - Po pulli na Windows (druhý stroj): **ne kopírovat příkazy z chatu** (CRLF), ale `.\docker\recreate-web.ps1` z gitu — doplní certy pokud chybí, `build web`, `--force-recreate web`.
 
+## Výkon na Windows (Docker Desktop)
+
+Měření HAR (stránka + „Nabídka pracovních pozic“ / cascade): TTFB PHP v Dockeru typicky
+**~3,5×** pomalejší než WAMP na stejném PC, první HTML dokument až **~19×**; lokální CSS/fonty
+**~8–10×** pomalejší (absolutně desítky ms). Hlavní příčina je **bind-mount z NTFS** do
+kontejneru — ne Xdebug (v image není). Cascade.js pak násobí pomalý TTFB sériovými vlnami
+a frontou HTTP/1.1 (`blocked` v DevTools).
+
+**Doporučené pořadí:**
+
+1. **Repozitář uvnitř WSL2** (`git clone` ve WSL), `docker compose` z WSL — největší zisk (PHP i statika).
+2. Image má **opcache** (`docker/php/php.ini`) a na HTTPS **HTTP/2** (`Protocols h2 http/1.1`) —
+   méně fronty u desítek paralelních cascade GET. Po změně image/vhost: `docker compose up -d --build`
+   (na Windows po pullu raději `.\docker\recreate-web.ps1`).
+3. Agregace cascade API / méně vln requestů — až jako změna aplikace.
+
+Podrobnosti pro Windows: [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) (sekce Výkon).
+
 ## Soubory
 
 | Cesta | Účel |
