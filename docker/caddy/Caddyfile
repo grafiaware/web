@@ -1,0 +1,23 @@
+# Edge reverse proxy pro Docker dev stack.
+# TLS + HTTP/2 (h2) na :443; cleartext na :80 (prohlížeče h2c nepoužívají).
+# Upstream Apache+PHP zůstává na službě `web` (mod_php / MPM prefork) — bez změny aplikace.
+#
+# Certifikáty: stejné docker/certs jako dřív (generate-certs.ps1 / .sh).
+# Caddy defaultně posílá X-Forwarded-For / Proto / Host — Apache HTTP vhost z Proto
+# nastaví HTTPS=on pro PHP.
+
+{
+	auto_https off
+	admin off
+}
+
+:443 {
+	tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem
+	reverse_proxy web:80 {
+		header_up X-Forwarded-Port {http.request.local.port}
+	}
+}
+
+:80 {
+	reverse_proxy web:80
+}
