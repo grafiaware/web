@@ -1,9 +1,30 @@
 -- R1 (#48): rezervace míst na přednáškách pro školy. Zadání docs/vp/zadani/R1.md
 -- Jen přidává: sloupec event.capacity a tři nové tabulky. MySQL i MariaDB.
+--
+-- Index school_reservation_offer_email_idx: contact_email je utf8mb4 VARCHAR(200) = 800 B;
+-- složený s offer_id_fk by bez prefixu měl 804 B a na InnoDB bez large_prefix (typicky MySQL 5.6
+-- Antelope/COMPACT) padá ERROR 1071 (max 767 B). Prefix (190) drží index pod limitem a stále
+-- pokrývá lookup WHERE offer_id_fk = ? AND contact_email = ? (e-maily > 190 znaků prakticky nejsou).
+--
+-- ADD COLUMN / CREATE jsou idempotentní: runner zapisuje žurnál až po celém skriptu a DDL má
+-- implicitní commit — po pádu uprostřed (dříve 1071) zůstane capacity / nabídkové tabulky
+-- bez záznamu v schema_migrations. Opakovaný běh nesmí padnout na Duplicate column / table.
 
-ALTER TABLE event ADD COLUMN capacity INT UNSIGNED NULL DEFAULT NULL;
+SET @db := DATABASE();
+SET @capacity_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'event' AND COLUMN_NAME = 'capacity'
+);
+SET @sql := IF(
+  @capacity_exists = 0,
+  'ALTER TABLE event ADD COLUMN capacity INT UNSIGNED NULL DEFAULT NULL',
+  'SELECT 1'
+);
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
-CREATE TABLE reservation_offer (
+CREATE TABLE IF NOT EXISTS reservation_offer (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(50) CHARACTER SET ascii NOT NULL,
   name VARCHAR(200) NOT NULL,
@@ -18,7 +39,7 @@ CREATE TABLE reservation_offer (
   UNIQUE KEY reservation_offer_code_unique (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE reservation_offer_event (
+CREATE TABLE IF NOT EXISTS reservation_offer_event (
   offer_id_fk INT UNSIGNED NOT NULL,
   event_id_fk INT UNSIGNED NOT NULL,
   PRIMARY KEY (offer_id_fk, event_id_fk),
@@ -27,7 +48,7 @@ CREATE TABLE reservation_offer_event (
   CONSTRAINT reservation_offer_event_event_fk FOREIGN KEY (event_id_fk) REFERENCES event (id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE school_reservation (
+CREATE TABLE IF NOT EXISTS school_reservation (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   offer_id_fk INT UNSIGNED NOT NULL,
   event_id_fk INT UNSIGNED NOT NULL,
@@ -55,7 +76,7 @@ CREATE TABLE school_reservation (
   PRIMARY KEY (id),
   UNIQUE KEY school_reservation_token_unique (manage_token_hash),
   KEY school_reservation_event_idx (event_id_fk, status),
-  KEY school_reservation_offer_email_idx (offer_id_fk, contact_email),
+  KEY school_reservation_offer_email_idx (offer_id_fk, contact_email(190)),
   KEY school_reservation_login_idx (login_login_name_fk),
   CONSTRAINT school_reservation_offer_fk FOREIGN KEY (offer_id_fk) REFERENCES reservation_offer (id) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT school_reservation_event_fk FOREIGN KEY (event_id_fk) REFERENCES event (id) ON DELETE RESTRICT ON UPDATE CASCADE,
