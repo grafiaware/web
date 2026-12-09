@@ -28,7 +28,9 @@ $itemTitle = $statusViewModel->getPresentedMenuItem()->getTitle();
 /** @var CompanyRepoInterface $companyRepo */
 $companyRepo = $container->get(CompanyRepo::class);
 /** @var CompanyInterface[] $company */
-$company = $companyRepo->find(" name LIKE :name_like AND version_fk=:version_fk", [":name_like"=>"%$itemTitle%", "version_fk"=>$version_fk]);
+// I0b (#247): položka menu může nést název pro prezentaci (presented_name) i jméno podle rejstříku (name)
+$company = $companyRepo->find(" (name LIKE :name_like OR presented_name LIKE :presented_like) AND version_fk=:version_fk",
+        [":name_like"=>"%$itemTitle%", ":presented_like"=>"%$itemTitle%", "version_fk"=>$version_fk]);
 $cnt = count($company);
 if ($cnt==0) {
     echo "<p>Chyba: Nenalezena company podle textu položky menu '$itemTitle' s verzí '$version_fk'.</p>";
@@ -36,7 +38,7 @@ if ($cnt==0) {
     echo "<p>Chyba: Nalezeno více company podle textu položky menu '$itemTitle' s verzí '$version_fk'. Počet nalezených: $cnt.</p>";
 } else {
     $companyId = $company[0]->getId();
-    $companyName = trim($company[0]->getName());
+    $companyName = trim((string) $company[0]->getDisplayName());   // I0b: soubory prezentace podle názvu pro prezentaci
 }
 if (!isset($companyId)) {
     echo "<p>Chyba: Není company id.</p>";

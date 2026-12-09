@@ -183,12 +183,23 @@ class CompanyControler extends FrontControlerAbstract {
      * @param ServerRequestInterface $request
      * @return type
      */
+    /**
+     * I0b (#247): název pro prezentaci – jen když formulář pole posílá (přepínač vp.prezentacni-nazev); prázdné = null.
+     */
+    private function setPresentedNameFromRequest(ServerRequestInterface $request, CompanyInterface $company): void {
+        $body = $request->getParsedBody();
+        if (is_array($body) && array_key_exists('presented_name', $body)) {
+            $company->setPresentedName((string) $body['presented_name']);
+        }
+    }
+
     public function addCompany (ServerRequestInterface $request) {                 
         if ($this->hasAdminPermissions($this->getStatusLoginAggregate())) {
             /** @var CompanyInterface $company */                        
             $company = new Company();
             $company->setName( trim((new RequestParams())->getParsedBodyParam($request, 'name')));   // alespoň trim - název company se používá pro hledání souborů (smyčky pdf, obrázky stánku)
             $company->setVersionFk( (new RequestParams())->getParsedBodyParam($request, 'version_fk') );    //TODO: SV QUERY - testovací implementace                
+            $this->setPresentedNameFromRequest($request, $company);
             $this->companyRepo->add($company);
         } else {
             $this->addFlashMessage("Nemáte oprávnění.");
@@ -210,6 +221,7 @@ class CompanyControler extends FrontControlerAbstract {
             $company = $this->companyRepo->get( $idCompany );                
             // POST formularovadata
             $company->setName( (new RequestParams())->getParsedBodyParam($request, 'name') );                
+            $this->setPresentedNameFromRequest($request, $company);
         } else {
             $this->addFlashMessage("Nemáte oprávnění.");
         }            

@@ -95,7 +95,7 @@ use Auth\Model\Entity\LoginAggregateFullInterface;
         $representativeContext =  [  //representative a company
             'logNameRepresentative' =>  $representativeFromStatus->getLoginLoginName(),
             'idCompany' =>  $companyE->getId(),
-            'nameCompany' =>  $companyE->getName(),
+            'nameCompany' =>  $companyE->getDisplayName(),   // I0b (#247): název pro prezentaci (harmonogram hledá instituci podle něj)
             ];            
         $registation = $loginAggregate->getRegistration();
         $representativeContext ['regmail'] = isset($registation) ? $registation->getEmail() : "";       //BERU Z REGISTRACE doplnen mail                            
@@ -174,6 +174,7 @@ use Auth\Model\Entity\LoginAggregateFullInterface;
                 <div class="field margin">
                     <label>Společnost</label> 
                     <?= $companyE->getName(); ?>
+                    <?php if ($companyE->getPresentedName() !== null): /* I0b (#247) */ ?>(prezentuje se jako <?= htmlspecialchars((string) $companyE->getPresentedName(), ENT_QUOTES) ?>)<?php endif; ?>
                     <div class="">
                        <div class="ui styled fluid accordion">
 
