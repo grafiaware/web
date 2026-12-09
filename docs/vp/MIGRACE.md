@@ -28,6 +28,9 @@ Produkce (hosting) běží na MariaDB, vývoj na MySQL 8. Každý skript musí p
   runner je připojený k cílové DB a na hostingu se databáze jmenují jinak.
 - Nové tabulky: `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`.
 - Sloupce s přihlašovacím jménem: `VARCHAR(100)` jako `login.login_name` v DB events, stejná znaková sada jako `login`.
+- **InnoDB index ≤ 767 B** bez large_prefix (MySQL 5.6 Antelope/COMPACT i starší MariaDB): `VARCHAR(n)` v `utf8mb4`
+  počítá `4×n` bajtů. Složený index s dlouhým utf8mb4 textem zkraťte prefixem (`col(190)`) nebo `ascii`/`utf8mb3`.
+  Unit test `MigrationInnoDbIndexBudgetTest` hlídá `migrations/**/*.sql`.
 - **Změna sloupce, na který vedou cizí klíče:** nejdřív cizí klíče zrušit, pak sloupec změnit, pak klíče znovu založit.
   MariaDB změnu odmítne i při `SET FOREIGN_KEY_CHECKS = 0` (chyba 1833), MySQL 8 ji projde — proto vždy testovat i na MariaDB.
 
