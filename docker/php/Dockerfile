@@ -27,7 +27,7 @@ RUN apt-get update \
         pdo_mysql \
         zip \
         opcache \
-    && a2enmod rewrite ssl headers \
+    && a2enmod rewrite ssl headers http2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Composer (pro `docker compose exec web composer …`)
