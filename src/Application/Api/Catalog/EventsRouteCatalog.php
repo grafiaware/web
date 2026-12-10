@@ -118,6 +118,8 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/events/v1/ticket/page', LotteryVisitorControler::class, 'ticketPage', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/ticket/image', LotteryVisitorControler::class, 'ticketImage', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/ticket/sw', LotteryVisitorControler::class, 'serviceWorker', null, 'vp.vstupenka'),
+            new RouteDefinition('GET', '/events/v1/ticket/manifest', LotteryVisitorControler::class, 'ticketManifest', null, 'vp.vstupenka'),   // B1 doplněk: Přidat na plochu
+            new RouteDefinition('GET', '/events/v1/ticket/icon/:size', LotteryVisitorControler::class, 'ticketIcon', null, 'vp.vstupenka'),
             // B1 (#234): skener vstupenek na stanovištích a evidence skenů
             new RouteDefinition('GET', '/events/v1/scanner', ScanControler::class, 'scanner', null, 'vp.vstupenka'),
             new RouteDefinition('POST', '/events/v1/scan', ScanControler::class, 'scan', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),

@@ -10,6 +10,7 @@
 /** @var string $swUrl */
 /** @var string|null $ticketTitle B1: nadpis pod QR vstupenky (ConfigurationEvents::scan()) */
 /** @var string|null $ticketText */
+/** @var bool $installable B1 doplněk: nabídnout „Přidat na plochu“ (manifest vstupenky) */
 ?>
 <div class="card" style="text-align:center">
     <h1><?= !empty($ticket) ? 'Moje vstupenka' : 'Můj kód pro losování' ?></h1>
@@ -33,6 +34,14 @@
     <p>Kód se nemění. Uložte si ho předem:</p>
     <p><a class="btn" href="<?= htmlspecialchars($imageUrl ?? 'events/v1/mycode/image') ?>" download="veletrh-qr-kod.png">Uložit QR do telefonu</a></p>
     <p>nebo udělejte snímek obrazovky. Tuto stránku si přidejte do záložek – <span id="offline-state">po prvním otevření s připojením se otevře i bez internetu</span>.</p>
+    <?php if (!empty($installable)): ?>
+    <div id="install" style="display:none">
+        <p><b>Přidejte si vstupenku na plochu</b> – otevře se jedním klepnutím i bez internetu a telefon ji nesmaže.</p>
+        <p id="install-android" style="display:none"><button type="button" class="btn" id="install-btn">Přidat na plochu</button></p>
+        <p id="install-ios" style="display:none">V Safari klepněte na <b>Sdílet</b> (čtverec se šipkou) a zvolte <b>Přidat na plochu</b>.</p>
+        <p id="install-other" style="display:none">V nabídce prohlížeče zvolte <b>Přidat na plochu</b> / <b>Instalovat aplikaci</b>.</p>
+    </div>
+    <?php endif; ?>
     <p class="muted"><?= !empty($ticket) ? 'Kód je vaše vstupenka – ukažte ho obsluze u vchodu, u stánků a v poradně.' : 'U vchodu kód ukažte obsluze, na infostánku si los prodloužíte.' ?></p>
 </div>
 <script>
@@ -55,3 +64,27 @@
     }).catch(function () { s.textContent = 'stránku se nepodařilo uložit, uložte si obrázek nebo snímek obrazovky'; });
 })();
 </script>
+<?php if (!empty($installable)): ?>
+<script>
+(function () {
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) { return; }   // už otevřeno z plochy
+    var box = document.getElementById('install');
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    box.style.display = '';
+    document.getElementById(ios ? 'install-ios' : 'install-other').style.display = '';
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault(); deferred = e;
+        document.getElementById('install-other').style.display = 'none';
+        document.getElementById('install-android').style.display = '';
+    });
+    document.getElementById('install-btn').addEventListener('click', function () {
+        if (!deferred) { return; }
+        deferred.prompt();
+        deferred.userChoice.finally(function () { deferred = null; box.style.display = 'none'; });
+    });
+    window.addEventListener('appinstalled', function () { box.style.display = 'none'; });
+})();
+</script>
+<?php endif; ?>
