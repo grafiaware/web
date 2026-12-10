@@ -243,7 +243,7 @@
         },
         {
             "name": "pes/pes-application",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-application.git",
@@ -303,7 +303,7 @@
         },
         {
             "name": "pes/pes-bootstrap",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-bootstrap.git",
@@ -355,7 +355,7 @@
         },
         {
             "name": "pes/pes-core",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-core.git",
@@ -406,16 +406,16 @@
         },
         {
             "name": "pes/pes-database",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-database.git",
-                "reference": "7aa498d9029bf994757389d50bbb2a8fc5b3b3dc"
+                "reference": "e247f3b6acb3c54ee2351c0885bb0a090d90b321"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-database/zipball/7aa498d9029bf994757389d50bbb2a8fc5b3b3dc",
-                "reference": "7aa498d9029bf994757389d50bbb2a8fc5b3b3dc",
+                "url": "https://api.github.com/repos/box4pes/pes-database/zipball/e247f3b6acb3c54ee2351c0885bb0a090d90b321",
+                "reference": "e247f3b6acb3c54ee2351c0885bb0a090d90b321",
                 "shasum": ""
             },
             "require": {
@@ -457,11 +457,11 @@
                 "issues": "https://github.com/box4pes/pes-database/issues",
                 "source": "https://github.com/box4pes/pes-database"
             },
-            "time": "2026-11-03T14:02:36+00:00"
+            "time": "2026-12-08T18:52:02+00:00"
         },
         {
             "name": "pes/pes-di",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-di.git",
@@ -515,7 +515,7 @@
         },
         {
             "name": "pes/pes-http",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-http.git",
@@ -571,7 +571,7 @@
         },
         {
             "name": "pes/pes-logger",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-logger.git",
@@ -625,7 +625,7 @@
         },
         {
             "name": "pes/pes-mail",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-mail.git",
@@ -679,16 +679,16 @@
         },
         {
             "name": "pes/pes-model",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-model.git",
-                "reference": "158643fee94af28a9b136bb22cccb63a53076127"
+                "reference": "615b2390f3ac0163f9a05edad65ecb974474ef54"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-model/zipball/158643fee94af28a9b136bb22cccb63a53076127",
-                "reference": "158643fee94af28a9b136bb22cccb63a53076127",
+                "url": "https://api.github.com/repos/box4pes/pes-model/zipball/615b2390f3ac0163f9a05edad65ecb974474ef54",
+                "reference": "615b2390f3ac0163f9a05edad65ecb974474ef54",
                 "shasum": ""
             },
             "require": {
@@ -730,11 +730,11 @@
                 "issues": "https://github.com/box4pes/pes-model/issues",
                 "source": "https://github.com/box4pes/pes-model"
             },
-            "time": "2026-12-07T16:50:57+00:00"
+            "time": "2026-12-08T18:52:02+00:00"
         },
         {
             "name": "pes/pes-router",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-router.git",
@@ -792,7 +792,7 @@
         },
         {
             "name": "pes/pes-session",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-session.git",
@@ -849,7 +849,7 @@
         },
         {
             "name": "pes/pes-view",
-            "version": "v8.28.0",
+            "version": "v8.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-view.git",
@@ -2528,16 +2528,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "12.5.47",
+            "version": "12.5.48",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3"
+                "reference": "6f479ab46541b693771345c3ffeebf9292dae37a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3",
-                "reference": "d3418c200210c3c9a5e8a5b68b7e6e601d1f21d3",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/6f479ab46541b693771345c3ffeebf9292dae37a",
+                "reference": "6f479ab46541b693771345c3ffeebf9292dae37a",
                 "shasum": ""
             },
             "require": {
@@ -2606,7 +2606,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.47"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.48"
             },
             "funding": [
                 {
@@ -2614,7 +2614,7 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-04T09:21:11+00:00"
+            "time": "2026-12-08T13:04:50+00:00"
         },
         {
             "name": "psr/event-dispatcher",
