@@ -159,6 +159,8 @@ use Events\Service\Lottery\LotteryMailer;
 use Events\Service\Lottery\LotteryPaperService;
 use Events\Service\Lottery\LotteryScanService;
 use Events\Service\Scan\ScanConfig;
+use Events\Service\LoginSync\AuthSyncClient;
+use Events\Service\LoginSync\LoginSyncConfig;
 use Events\Service\Lottery\LotteryDisplayService;
 use Events\Model\Dao\Lottery\LotteryDao;
 use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
@@ -773,8 +775,10 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                 return (new SynchroControler(
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class),     
-                        $c->get(LoginRepo::class)
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(LoginService::class),
+                        $c->get(AuthSyncClient::class),
+                        $c->get(LoginSyncConfig::class)
                         )
                     )->injectContainer($c);  // inject component kontejner
             },
@@ -1128,15 +1132,22 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             },
                     
                     
+            // Z1b (#249): synchronizace účtů auth → events
+            LoginSyncConfig::class => function(ContainerInterface $c) {
+                return LoginSyncConfig::fromConfiguration();
+            },
+            AuthSyncClient::class => function(ContainerInterface $c) {
+                return new AuthSyncClient($c->get(LoginSyncConfig::class));
+            },
             ValidatingService::class => function(ContainerInterface $c) {
                 return new ValidatingService(
                     $c->get(StatusSecurityRepo::class),
                     $c->get(StatusFlashRepo::class),
                     $c->get(StatusPresentationRepo::class),
-                    //$c->get(LoginRepo::class),   
-                    $c->get(LoginService::class),                          
-                        
-                    $c->get('EventsValidateUserLogger')
+                    $c->get(LoginService::class),
+                    $c->get('EventsValidateUserLogger'),
+                    $c->get(AuthSyncClient::class),
+                    $c->get(LoginSyncConfig::class)
                 );
             },
                     

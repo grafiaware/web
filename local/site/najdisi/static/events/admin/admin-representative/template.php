@@ -82,9 +82,14 @@ if ($userRole == RoleEnum::EVENTS_ADMINISTRATOR)  {
     $selectLogins [''] =  "vyber - povinné pole" ;
     $loginEntities = $loginRepo->findAll();
         /** @var LoginInterface  $logi */ 
+    // Z1b (#249): jen platné účty s rolí zástupce v auth (role se do events.login kopíruje synchronizací – přihlášený
+    // administrátor events ji spouští automaticky nejvýš jednou za minutu, hned tlačítkem Synchro)
     foreach ( $loginEntities as $logi) {
-        $selectLogins [ $logi->getLoginName() ] =  $logi->getLoginName() ;
+        if ((string) $logi->getDeletedDueToAuth() === '0' && $logi->getAuthRole() === \Access\Enum\RoleEnum::REPRESENTATIVE) {
+            $selectLogins [ $logi->getLoginName() ] =  $logi->getLoginName() ;
+        }
     }
+    ksort($selectLogins, SORT_NATURAL | SORT_FLAG_CASE);
      
     $selecty['selectCompanies'] = $selectCompanies;
     $selecty['selectLogins']   = $selectLogins;   

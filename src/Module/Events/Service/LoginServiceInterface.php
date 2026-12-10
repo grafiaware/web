@@ -28,7 +28,14 @@ interface LoginServiceInterface {
      * @param string $loginName
      * @return void
      */
-    public function setAddUserNameToEventsLogin (string $loginName): void; 
+    public function setAddUserNameToEventsLogin (string $loginName, ?string $role = null): void;
+
+    /**
+     * Z1b (#249): úplná synchronizace events.login podle účtů z auth.
+     * @param array<string, ?string> $authLogins přihlašovací jméno => role
+     * @return array{added: int, removed: int, roleChanged: int}
+     */
+    public function synchronizeWithAuth(array $authLogins): array; 
     
     
     

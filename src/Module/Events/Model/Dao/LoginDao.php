@@ -20,6 +20,7 @@ class LoginDao extends DaoEditAbstract implements DaoEditKeyDbVerifiedInterface 
     public function getAttributes(): array {
         return ['login_name',
                 'deleted_due_to_auth',
+                'auth_role',
                 'created',
                 'updated'
             ];

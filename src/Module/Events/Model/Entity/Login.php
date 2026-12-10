@@ -30,6 +30,7 @@ class Login extends PersistableEntityAbstract implements LoginInterface {
      * @var string
      */
     private $deletedDueToAuth = '0'; //NOT NULL, výchozí 0 = platný účet (nová entita bez hydratace)
+    private $authRole;  // Z1b (#249): role účtu v auth (kopie při synchronizaci), null = bez role / zatím nesynchronizováno
 
     #[\Override]
     public function getLoginName() : string  {
@@ -51,6 +52,17 @@ class Login extends PersistableEntityAbstract implements LoginInterface {
         return $this->deletedDueToAuth;
     }
     
+    #[\Override]
+    public function getAuthRole(): ?string {
+        return $this->authRole;
+    }
+
+    #[\Override]
+    public function setAuthRole(?string $authRole): LoginInterface {
+        $this->authRole = ($authRole === null || $authRole === '') ? null : $authRole;
+        return $this;
+    }
+
     #[\Override]
     public function setLoginName( $loginName): LoginInterface {
         $this->loginName = $loginName;

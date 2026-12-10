@@ -45,6 +45,8 @@ use Auth\Service\LoginNameGenerator;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountService;
 use Auth\Service\EventsLoginWriter;
+use Auth\Service\AuthSyncService;
+use Access\AuthSync\AuthSyncKey;
 use Auth\Service\UnconfirmedRegistrationCleaner;
 use Auth\Model\Dao\LoginProfileDao;
 use Auth\Model\Dao\RegistrationSourceDao;
@@ -430,13 +432,17 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(AccessPresentation::class)
                 )->injectContainer($c);  // inject component kontejner
             },
+            // Z1b (#249): synchronizace účtů do events – data z auth DB, sdílené tajemství z konfigurace
+            AuthSyncService::class => function(ContainerInterface $c) {
+                return new AuthSyncService($c->get(LoginDao::class), $c->get(CredentialsDao::class));
+            },
             SynchroControler::class =>   function(ContainerInterface $c) {
                 return (new SynchroControler(
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class),      
-                        //$c->get(LoginAggregateFullRepo::class)      
-                        $c->get(LoginRepo::class)      
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(AuthSyncService::class),
+                        AuthSyncKey::fromConfig(ConfigurationCache::auth()['authSync'] ?? null)
                         )
                     )->injectContainer($c);  // inject component kontejner
             },        
