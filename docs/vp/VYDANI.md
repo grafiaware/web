@@ -2,7 +2,7 @@
 
 Postup prvního (a dalších) vydání změn Veletrhu práce do produkce – site NajdiSi na hostingu. Issue #168.
 Termín 1. vydání: nejdříve **4.–6. 12. 2026** (Petr, 26. 11.). Seznam připravil agent 28. 11. 2026, doplněno podle Petra
-28. 11.; body **[ověřit]** vycházejí z kódu.
+28. 11.; aktualizováno 10. 12. 2026 (migrace B1, I0, I0b, Z1b, pes-model 8.29, přepínače); body **[ověřit]** vycházejí z kódu.
 
 **1. vydání = testovací nasazení na produkčním serveru** (Petr, 28. 11.): jiná subdoména, **tři nové databáze**
 (auth, red, events) s kopií aktuálních produkčních dat. Produkční struktura odpovídá baseline 2025 a nemá žurnál
@@ -30,6 +30,8 @@ Zásady:
       → přiřazení zástupce → profil zástupce, úprava firmy a pozic → přehled zájemců (scénář P1; #177). Test P1 v Dockeru
       je odložený do přepracování komponent (Petr, 9. 12. 2026; protokol 2. průchodu `testy/protokoly/2026-12-09-P1-…`).
 - [ ] Žádná otevřená chyba s dopadem na tento proces (issues se štítkem `bug`, milník VP úpravy).
+      Stav 10. 12.: #257 (UI nálezy P1 – neblokuje, řeší se po testu na serveru); synchronizace loginu auth → events
+      (Z1b sloučen 10. 12.) a stránka Přehled všech pozic se ověří testem P1 na serveru.
 - [ ] `master-vp`: všechny PR pro vydání sloučené, CI zelené.
 
 ## 2. Rozsah – přepínače v 1. vydání (rozhodne Petr)
@@ -49,6 +51,9 @@ Kód se nasazuje celý (`master-vp`), funkce se zapínají přepínači. Rozhodn
 | `vp.rezervace` | R1 | vypnuto | texty souhlasů #140 nejdříve ~10. 12. |
 | `vp.qr-plakaty` | F3 | vypnuto | |
 | `vp.losovani` | D1, D1c | vypnuto | realistická anketa a tisk lístků začátkem ledna (#169) |
+| `vp.firmy-rocniky` | I0 | vypnuto | převzetí údajů zástupci – zapnout nejpozději začátkem ledna (I0, rozhodne Petr) |
+| `vp.prezentacni-nazev` | I0b | vypnuto | pole ve formuláři; zobrazení názvu pro prezentaci platí vždy |
+| `vp.obsluha`, `vp.vstupenka` | B1 | vypnuto | obsluha, kartičky, Moje vstupenka, skener; nasazení do 12. 1. 2027 |
 
 Bez přepínače se s vydáním změní i opravy chyb (např. #171 kdo vidí zájemce, #188 přiřazení zástupce, #190 návrat
 po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posledního vydání.
@@ -67,6 +72,9 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
 - [ ] Přes FTP musí přijít i `migrations/` a `docker/migrations/baseline/2025/*.sql` – „Baseline 2025“ před založením
       žurnálu porovná strukturu DB s těmito dumpy (`BaselineStructureGate`).
 - [ ] `vendor/` aktuální podle `composer.lock` z `master-vp` (NetBeans → Composer install, bez dev balíků).
+      Kontrola: `vendor/composer/installed.json` má `pes/pes-model` **v8.29.0** (transakce jen pro toho, kdo ji otevřel –
+      potřebuje B1 vydání kartičky; registrace od #255 funguje s 8.27 i 8.29). `master` má zatím v lock 8.27.2 –
+      po sloučení `master-vp` → `master` (krok 5) 8.29.0.
 - [ ] **Nasazovací větev:** sloučení `master` → `published_najdisi` (krok 5) zkusit lokálně a zapsat konflikty.
       Produkční hodnoty, které se nesmí přepsat (Z13 #69): `.htaccess` (`RewriteBase "/"`, Expires),
       `app/Site/active-site.php`, `mail.paramsname` (`najdisi`), base path, přístupy k DB.
@@ -118,12 +126,19 @@ Ihned po nasazení kódu:
 |---|---|---|
 | red | `20260101000013_drop_and_create_new_static`, `…14_insert_into_static_from_menu_item`, `…15_alter_menu_item_pretty_uri`, `…16_repair_menu_root_names`, `…17_drop_pomocne_tabulky` | static stránky, menu |
 | auth | `20261102000001_login_token`, `20261106000001_login_profile`, `20261106000002_registration_confirmed`, `20261110000001_role_grantors`, `20261110000002_login_profile_origin_throttle`, `20261124000001_f1_media_manager`, `20261124000002_f1_registration_source`, `20261130000001_build_operator_role` | A1, A2, A8, A9, F1, ADR 003 |
+| auth | `20261207000001_b1_staff` | B1 – obsluha (stanoviště, kartičky); funkce vypnutá |
 | events | `20260104000003_alter_login_pro_synchro` | Z4 |
 | events | `20261116000001_d1_create_lottery`, `20261116000002_d1c_lottery_paper` | nové tabulky, funkce vypnutá |
 | events | `20261117000001_g0_reset_event_data` | **nevratné: smaže stará data programu** (enroll, event, event_content z 2021–22) – rozhodl Petr 17. 11. |
 | events | `20261122000001_r1_school_reservation`, `20261124000001_f1_network_channel`, `20261124000002_f1_promo_link`, `20261125000001_f3_promo_qr_svg` | |
+| events | `20261204000001_i0_company_year` | I0 – firmy po ročnících, IČ |
+| events | `20261207000002_b1_visitor_scan`, `20261207000003_b1_visitor_scan_paper` | B1 – evidence skenů; funkce vypnutá |
+| events | `20261209000001_i0b_company_presented_name` | I0b – název pro prezentaci |
+| events | `20261209000002_z1b_login_auth_role` | Z1b – role z auth v `events.login` |
 
 - [ ] Po migracích Stav = nic nečeká; web se načte (bez chyby „Migration drift“).
+- [ ] Jednorázově IČ vystavovatelů a úprava firem (#247, SQL `2026-12-09-ic-prvni-naplneni.sql` předané Petrovi) – na nové
+      events DB po migracích (potřebuje `i0_company_year` a `i0b`); kontrolní SELECT na konci skriptu.
 - [ ] Chyba migrace: nespouštět další, zapsat hlášku; DDL dělá implicitní commit – podle `docs/vp/MIGRACE.md`
       dokončit opravou, nebo obnovit zálohu DB (krok 8).
 
@@ -134,12 +149,14 @@ S testovacími účty na skutečné adresy (produkční SMTP):
 - [ ] Registrace návštěvníka → e-mail s potvrzením přijde → potvrzení → přihlášení.
 - [ ] Zapomenuté heslo / přihlašovací odkaz (podle přepínačů) – e-mail přijde.
 - [ ] Profil návštěvníka: uložit údaje, nahrát životopis (`vp.profil-dokumenty`).
-- [ ] Events admin: přiřadit zástupce k firmě → e-mail „registrace dokončena“ přijde (#188).
+- [ ] Events admin: přiřadit zástupce k firmě → e-mail „registrace dokončena“ přijde (#188). Nově registrovaný zástupce,
+      který se ještě nepřihlásil, je v nabídce (Z1b – synchronizace při otevření administrace).
 - [ ] Zástupce: profil firmy, úprava údajů firmy a pozice, zveřejnění.
 - [ ] Návštěvník: zájem o pozici → e-mail zástupci (s přílohami) a potvrzení návštěvníkovi (`vp.zajem-email`);
       zástupce vidí zájemce, jiný zástupce ne (#171).
 - [ ] HTTPS bez varování; absolutní odkazy v e-mailech vedou na produkční adresu.
 - [ ] `Logs/Mail` bez chyb odeslání.
+- [ ] Celý proces podrobně: scénář [P1](testy/P1-test-zajem-o-pozici.md) (jen server; P1 v Dockeru odložen).
 - [ ] Testovací účty a data po ověření smazat nebo označit.
 
 ## 8. Návrat
