@@ -69,6 +69,7 @@ class ConfigurationAuth extends ConfigurationConstants {
                     'days' => 30,
                     'until' => '2027-01-28',
                     'roles' => ['visitor', 'representative'],
+                ],
                 // B1 doplněk (10. 12. 2026): stránka pro monitor s QR – auth/v1/qrimage/:qr (s vp.qr-monitor).
                 // Klíč = :qr v adrese. url: relativní k adrese webu (WEB_PUBLIC_HOST) nebo absolutní https://…;
                 // pro měření kanálu lze dát trvalý odkaz F1, např. 'events/v1/r/<kód>/qr'. refreshSeconds = obnova stránky.
