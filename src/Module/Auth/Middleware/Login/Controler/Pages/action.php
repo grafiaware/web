@@ -6,6 +6,8 @@
 /** @var string $homeUrl */
 /** @var array $passwordField prázdné = bez pole; jinak ['name', 'pattern', 'info', 'error'] (A6 nastavení hesla) */
 $passwordField = $passwordField ?? [];
+/** @var bool $rememberField A10 – zaškrtávátko „Zůstat přihlášen“ */
+$rememberField = $rememberField ?? false;
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -26,6 +28,8 @@ $passwordField = $passwordField ?? [];
             input[type=password] { width: 100%; box-sizing: border-box; padding: 12px; font-size: 18px; margin: 0 0 6px; border: 1px solid #aaa; border-radius: 4px; }
             .info { font-size: 14px; color: #555; margin: 0 0 16px; }
             .error { color: #b00020; font-weight: bold; }
+            .remember { display: flex; gap: 8px; align-items: flex-start; font-weight: normal; margin: 0 0 16px; }
+            .remember input { width: 22px; height: 22px; margin: 0; flex: none; }
         </style>
     </head>
     <body>
@@ -40,6 +44,9 @@ $passwordField = $passwordField ?? [];
                 <input type="password" id="password" name="<?= htmlspecialchars($passwordField['name']) ?>" autocomplete="new-password" required
                        pattern="<?= htmlspecialchars($passwordField['pattern']) ?>" title="<?= htmlspecialchars($passwordField['info']) ?>">
                 <p class="info"><?= htmlspecialchars($passwordField['info']) ?></p>
+                <?php endif; ?>
+                <?php if ($rememberField): ?>
+                <label class="remember"><input type="checkbox" name="remember" value="1"> Zůstat přihlášen/a na tomto zařízení (nepoužívejte na cizím počítači)</label>
                 <?php endif; ?>
                 <button type="submit" name="confirm" value="1"><?= htmlspecialchars($buttonText) ?></button>
             </form>

@@ -71,6 +71,7 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/auth/v1/staff/card/:token', StaffControler::class, 'cardPage', null, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/staff/card/:token', StaffControler::class, 'cardLogin', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('GET', '/auth/v1/admin/staff', StaffAdminControler::class, 'page', null, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/remember/revokeall', StaffAdminControler::class, 'revokeRemembered', MutationResponseMode::BROWSER_FORM, 'vp.zustat-prihlasen'),   // A10
             new RouteDefinition('POST', '/auth/v1/admin/staff/station', StaffAdminControler::class, 'createStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/rename', StaffAdminControler::class, 'renameStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/activate', StaffAdminControler::class, 'activateStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
