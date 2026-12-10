@@ -9,7 +9,7 @@ název `<kódy balíků>-test-<co se testuje>.md`.
 | [A3-A6-A8-A9-test-sprava-uctu.md](A3-A6-A8-A9-test-sprava-uctu.md) | A3, A6, A8, A9 – správa účtů a rolí | `vp.uklid-registraci`, `vp.zakladani-uctu`, `vp.osobni-jmeno`, `vp.sprava-roli` |
 | [G0-test-program.md](G0-test-program.md) | G0 – program z databáze, přihlášení na akci, administrace programu | `vp.program` |
 | [D1-D1c-test-losovani.md](D1-D1c-test-losovani.md) | D1, D1c – losování, skener, papírové lístky | `vp.losovani` |
-| [B1-test-vstupenka-obsluha.md](B1-test-vstupenka-obsluha.md) | B1 + B2 – obsluha veletrhu, Moje vstupenka, skener stanovišť, moderátor a promítání | `vp.losovani`, `vp.obsluha`, `vp.vstupenka` |
+| [B1-test-vstupenka-obsluha.md](B1-test-vstupenka-obsluha.md) | B1 + B2 – obsluha veletrhu, Moje vstupenka, skener stanovišť, moderátor a promítání – Docker (`ps.dev.local` / `vs.dev.local`, telefony s CA z mkcert), etapy B0–B4 | `vp.obsluha`, `vp.vstupenka`, `vp.losovani` |
 | [R1-test-rezervace.md](R1-test-rezervace.md) | R1 – rezervace míst na přednáškách pro školy | `vp.rezervace` |
 | [F1-F2-test-odkazy.md](F1-F2-test-odkazy.md) | F1, F2 – trvalé odkazy s měřením, zdroj registrace, promo kit | `vp.odkazy` |
 | [F3-test-qr-plakaty.md](F3-test-qr-plakaty.md) | F3 – QR z QRdirectoru, QR webu, podklad plakátu PDF, ověření QR | `vp.qr-plakaty` |

@@ -1,11 +1,15 @@
 # Test B1 + B2: obsluha veletrhu, Moje vstupenka, skener stanovišť, moderátor a promítání
 
 - **Balík:** B1 + B2 (#234) – zadání [`docs/vp/zadani/B1.md`](../zadani/B1.md), PR #235
-- **Prostředí:** Docker podle [README.md](README.md#prostředí), větev `vp/v4-qr-navstevnika` (po sloučení `master-vp`), site NajdiSi.
-  Telefony přes HTTPS (kamera) – návod v DOCKER-WINDOWS kap. 11; na testovací doméně přímo.
+- **Prostředí:** Docker podle [README.md](README.md#prostředí), větev testu z aktuálního `master-vp` (`vp/testy-b1-docker`),
+  site NajdiSi. Adresa webu = jméno vývojového stroje: **`https://ps.dev.local/`** nebo **`https://vs.dev.local/`**
+  (`WEB_PUBLIC_HOST` v `.env`, [DOCKER-WINDOWS.md](../DOCKER-WINDOWS.md) kap. 4). Telefony ve stejné Wi-Fi, s nainstalovaným
+  CA certifikátem z mkcert (`docker/certs/ca.pem`, kap. 11) a s překladem jména na LAN IP notebooku – kamera skeneru
+  a offline Moje vstupenka fungují jen přes HTTPS bez varování o certifikátu. QR kódy (vstupenka, kartičky, promítání)
+  obsahují adresu z `WEB_PUBLIC_HOST` – musí se otevřít na telefonu.
 - **Migrace (`/build`):** auth `20261207000001_b1_staff`, events `20261207000002_b1_visitor_scan`,
   events `20261207000003_b1_visitor_scan_paper`
-- **Přepínače:** `vp.losovani`, `vp.obsluha`, `vp.vstupenka` (část 10 vše vypnuté)
+- **Přepínače:** `vp.obsluha`, `vp.vstupenka`, `vp.losovani` – zapínají se postupně po etapách (tabulka níže), část 10 vše vypnuté
 - **Zařízení:** PC administrátora, PC u projektoru (nebo druhé okno), 2–3 telefony (návštěvník, obsluha, zástupce firmy)
 
 ## Záznam testu
@@ -15,6 +19,8 @@
 | Tester                            |         |
 | Datum                             |         |
 | Commit (`git log -1 --format=%h`) |         |
+| Adresa (`https://ps.dev.local/` / `https://vs.dev.local/`) | |
+| Telefony s CA z mkcert (model, systém) | |
 | Prohlížeče / telefony             |         |
 
 Výsledek u každého bodu: **OK** / **CHYBA** / **NEPROVEDENO** / **NEJASNÉ**. U chyby do poznámky napište, co se stalo,
@@ -22,20 +28,31 @@ přesné znění hlášky a případně snímek obrazovky.
 
 ## Příprava
 
-1. Lokálně (bez commitu) zapněte v `app/Site/NajdiSi/ConfigurationFeatures.php`:
+1. Přepínače v `app/Site/NajdiSi/ConfigurationFeatures.php` měňte jen lokálně (necommitovat), po změně obnovte stránku.
+   Zapínají se po etapách – přepínač zapnutý v dřívější etapě zůstává zapnutý:
 
-   ```php
-   'vp.losovani' => true,
-   'vp.obsluha' => true,
-   'vp.vstupenka' => true,
-   ```
+   | Etapa | Přepínače (kumulativně) | Části testu | Pozn. |
+   |---|---|---|---|
+   | **B0** | žádný z B1 | 10.1 předem: `auth/v1/staff`, `events/v1/scanner`, `events/v1/ticket/page` = 404 | stav před B1 |
+   | **B1** | `vp.obsluha` | 1, 2 | stanoviště, kartičky, PIN, stránka obsluhy |
+   | **B2** | + `vp.vstupenka` | 3, 4.1–4.8, 5, 7.1–7.2 | Moje vstupenka, skener, evidence, přehled |
+   | **B3** | + `vp.losovani` | 4.9–4.10, 6, 7.3, 8, 9 | sken fotoaparátem (`events/v1/scan/<kód>` patří pod `vp.losovani`), moderátor, promítání, výdej výher, papírové lístky |
+   | **B4** | vše tři vypnout | 10 | web jako před B1 |
+
+   Ostatní přepínače mohou zůstat podle předchozích testů (web funguje s libovolnou kombinací). Pro účty testovacích
+   návštěvníků je pohodlné mít zapnuté `vp.registrace-emailem` a `vp.prihlaseni-odkazem` (registrace e-mailem, e-maily
+   v smtp4dev `http://localhost:5000`).
 
 2. **Zkušební a ostré skeny** se řídí `ConfigurationEvents::scan()['liveFrom']` (27. 1. 2027 7:00). Před tím datem je každý sken
    zkušební (části 1–8). Pro část 9 („ostrý den“) ho lokálně (bez commitu) nastavte na dnešek, např. `'2026-12-10 07:00'`.
 3. Účty: administrátor eventů (`events_administrator`), 2 testovací návštěvníci `…@example.test` (jeden bez jména
-   v profilu), zástupce firmy s vybranou firmou aktuálního ročníku.
+   v profilu), zástupce firmy s vybranou firmou aktuálního ročníku. Zástupce, který v administraci zástupců chybí,
+   doplní synchronizace (Z1b) – stačí otevřít administraci jako `events_administrator`, případně tlačítko Synchro.
+4. Migrace v `/build` (hlavička) – Stav = nic nečeká.
+5. Zařízení na skenování: telefon obsluhy a telefon zástupce = dva telefony (nebo jeden s odhlášením mezi částmi);
+   vstupenky návštěvníků na dalším telefonu nebo na obrazovce PC.
 
-## 1. Administrace obsluhy (`auth/v1/admin/staff`)
+## 1. Administrace obsluhy (`auth/v1/admin/staff`) – etapa B1
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -46,7 +63,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 1.5 | „Vytisknout kartičky“ (všechna stanoviště) | Stránka s vizitkami 85×55 mm s QR a názvem stanoviště; tisk z prohlížeče na A4 | | |
 | 1.6 | Vydat novou kartičku jednomu stanovišti | Stará kartička přestane platit (bod 2.3) | | |
 
-## 2. Přihlášení obsluhy
+## 2. Přihlášení obsluhy – etapa B1
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -55,10 +72,10 @@ přesné znění hlášky a případně snímek obrazovky.
 | 2.3 | Naskenovat starou (zneplatněnou) kartičku z 1.6 | Hláška, že kartička neplatí | | |
 | 2.4 | Přihlášení bez kartičky: `auth/v1/staff` → stanoviště, jméno a PIN | Přihlášení na stanoviště se jménem | | |
 | 2.5 | Opakovaně špatný PIN (6× a víc) | Po 5 chybách se další pokusy na chvíli zablokují (30 s, s dalšími chybami déle), hláška; po uplynutí doby jde PIN znovu | | |
-| 2.6 | Kartička stanoviště Moderátor | Na stránce obsluhy tlačítko „Losování“ místo „Skener“ | | |
+| 2.6 | Kartička stanoviště Moderátor | Na stránce obsluhy tlačítko „Losování“ místo „Skener“ (stránka losování funguje až v etapě B3) | | |
 | 2.7 | Deaktivované stanoviště / osoba | Přihlásit se nejde | | |
 
-## 3. Moje vstupenka (telefon návštěvníka)
+## 3. Moje vstupenka (telefon návštěvníka) – etapa B2
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -66,7 +83,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 3.2 | Stránku otevřít, vypnout data, znovu otevřít | Stránka i QR se zobrazí offline | | |
 | 3.3 | Nepřihlášený: `events/v1/ticket/page` | Výzva k přihlášení | | |
 
-## 4. Skener na stanovišti (obsluha)
+## 4. Skener na stanovišti (obsluha) – etapa B2; 4.9–4.10 B3
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -81,7 +98,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 4.9 | Fotoaparátem telefonu (ne skenerem) naskenovat vstupenku jako obsluha | Otevře se skener a sken se zaznamená | | |
 | 4.10 | Fotoaparátem naskenovat vstupenku jako návštěvník / nepřihlášený | Návštěvník → Moje vstupenka; nepřihlášený → vysvětlení „vstupenka návštěvníka“ | | |
 
-## 5. Zástupce firmy
+## 5. Zástupce firmy – etapa B2
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -89,7 +106,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 5.2 | Naskenovat vstupenku návštěvníka | Jen „Návštěvník zaznamenán.“ – bez jména, loginu a e-mailu | | |
 | 5.3 | Zástupce bez vybrané firmy | „Nejdřív vyberte firmu, kterou zastupujete“ | | |
 
-## 6. Zkušební losování, moderátor, promítání
+## 6. Zkušební losování, moderátor, promítání – etapa B3
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -109,7 +126,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 6.14 | Výdej výher / Infostánek: odkaz „Historie vylosovaných“ | Seznam výherců se stavem převzato / nepřevzato / propadlo | | |
 | 6.15 | Obsluha Vchod 1 otevře `events/v1/lottery/moderator` | Odepřeno | | |
 
-## 7. Přehled skenů (`events/v1/admin/scans`)
+## 7. Přehled skenů (`events/v1/admin/scans`) – etapa B2; 7.3 B3
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -117,7 +134,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 7.2 | Export CSV | Soubor se otevře v Excelu / LibreOffice s českými znaky | | |
 | 7.3 | „Ostré“ | Prázdné (dokud neplatí část 9) | | |
 
-## 8. Papírový lístek – útržek jako vstupenka
+## 8. Papírový lístek – útržek jako vstupenka – etapa B3
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -126,7 +143,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 8.3 | Ručně napsat číslo lístku (např. `1`) | Stejné jako 8.2 (nebo hláška, že číslo je ve více losováních) | | |
 | 8.4 | Přehled skenů | Ve sloupci „z toho útržků“ 1 | | |
 
-## 9. Ostrý den (lokálně `liveFrom` na dnešek)
+## 9. Ostrý den (lokálně `liveFrom` na dnešek) – etapa B3
 
 | #   | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | --- | --------- | ------------------ | -------- | -------- |
@@ -135,7 +152,7 @@ přesné znění hlášky a případně snímek obrazovky.
 | 9.3 | Přehled „Ostré“ | Skeny z 9.1–9.2 | | |
 | 9.4 | Zkušební losování: „Smazat zkušební losování“, přehled „Zkušební“ → „Smazat zkušební skeny“ | Losování zmizí se vším; zkušební skeny smazané, ostré zůstanou | | |
 
-## 10. Vypnuté přepínače
+## 10. Vypnuté přepínače – etapa B4
 
 | #    | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 | ---- | --------- | ------------------ | -------- | -------- |
