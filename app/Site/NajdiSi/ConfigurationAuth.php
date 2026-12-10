@@ -69,6 +69,16 @@ class ConfigurationAuth extends ConfigurationConstants {
                     'days' => 30,
                     'until' => '2027-01-28',
                     'roles' => ['visitor', 'representative'],
+                // B1 doplněk (10. 12. 2026): stránka pro monitor s QR – auth/v1/qrimage/:qr (s vp.qr-monitor).
+                // Klíč = :qr v adrese. url: relativní k adrese webu (WEB_PUBLIC_HOST) nebo absolutní https://…;
+                // pro měření kanálu lze dát trvalý odkaz F1, např. 'events/v1/r/<kód>/qr'. refreshSeconds = obnova stránky.
+                'qrMonitor' => [
+                    'register' => [
+                        'url' => '?modal=register0AXR2026',
+                        'title' => 'Zaregistrujte se na Veletrh práce a vzdělávání 2027',
+                        'text' => 'Naskenujte QR kód fotoaparátem telefonu. Po registraci najdete v telefonu svou vstupenku – a současně los.',
+                        'refreshSeconds' => 600,
+                    ],
                 ],
                 // zpomalené přihlašování: po N neúspěšných pokusech prodleva base × 2^(pokusy nad limit), nejvýš max
                 'loginThrottleFreeAttempts' => 5,
