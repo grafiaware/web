@@ -9,6 +9,37 @@ cílovou DB určuje jen složka (`red/`, `auth/`, `events/`) a připojení z kon
 Pro NajdiSi: vývoj `najdisi`, `single_login`, `events`; hosting má jména generovaná (viz `app/Site/NajdiSi/Configuration*.php`).
 Tento soubor doplňuje pravidla pro balíky Veletrhu práce.
 
+## Hosting: jeden účet na jednu DB
+
+Na shared hostingu typicky **nelze** mít DBA účet s `CREATE DATABASE` / `CREATE USER` / právy na všechny tři DB.
+Ke každé databázi patří **jeden** MySQL/MariaDB uživatel (runtime = migrace/rebuild pro daný target).
+
+V `ConfigurationBuild` zůstanou legacy klíče `build.db.user.name` / `password` jako fallback.
+Volitelně nastavte per-target účty (stejné hodnoty jako runtime účet dané DB):
+
+```php
+// app/Site/NajdiSi/ConfigurationBuild.php — ukázka pro hosting
+'build.db.user.name' => 'XXXXXXXXXXX',           // fallback / legacy
+'build.db.user.password' => 'XXXXXXXXXXX',
+'build.db.user.red.name' => 'najdisicz002',      // = red/web runtime
+'build.db.user.red.password' => '…',
+'build.db.user.auth.name' => 'najdisicz003',     // = auth.db.account.everyone
+'build.db.user.auth.password' => '…',
+'build.db.user.events.name' => 'najdisicz004',   // = events.db.account.everyone
+'build.db.user.events.password' => '…',
+```
+
+Výběr účtu podle `MigrationTarget` je v `MigrationControler` a `MigrationConnectionFactory`
+(CLI `scripts/db-rebuild.php` stejná cesta). Chybí-li per-target klíč, použije se `build.db.user.*`
+— ostatní sites a stará konfigurace beze změny.
+
+Runtime účet events je v site `ConfigurationEvents::dbEvents()` (`events.db.account.everyone.*`),
+ne ve sdíleném kontejneru.
+
+Na hostingu (`PES_RUNNING_ON_PRODUCTION_HOST`) Build panel skryje a zakáže POST starých akcí pod
+nadpisem „Panel“ (listconfig, createdb/dropdb, createusers/dropusers, droptables, convert, make, import).
+Zůstávají jen migrace (status / migrate / baseline). DB a uživatele zakládá panel hostitele.
+
 ## Kam a jak
 
 - DB auth (`single_login`) → `migrations/auth/`, DB events → `migrations/events/`.

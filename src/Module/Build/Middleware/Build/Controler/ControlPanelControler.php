@@ -36,7 +36,9 @@ class ControlPanelControler  extends BuildControlerAbstract {
         $production = defined('PES_RUNNING_ON_PRODUCTION_HOST') && PES_RUNNING_ON_PRODUCTION_HOST;
         $html[] = "<h3>Panel</h3>";
         if ($production) {
-            $html[] = "<p>Produkční server: ničivé akce (smazání a naplnění databáze, import, převod) nejsou dostupné.</p>";
+            $html[] = "<p>Produkční server (hosting): staré akce build panelu (výpis konfigurace, "
+                . "vytvoření/smazání DB a uživatelů, smazání tabulek, převod, make, import) "
+                . "nejsou dostupné — databáze a účty zakládá hosting. Zůstávají jen migrace níže.</p>";
         }
         $policy = new OperatorAccessPolicy(OperatorArea::build());
         $html[] =  "<div>";

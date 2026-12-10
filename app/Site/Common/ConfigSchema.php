@@ -226,6 +226,8 @@ final class ConfigSchema {
                 'dbEvents.db.collation' => 'string',
                 'dbEvents.db.connection.host' => 'string',
                 'dbEvents.db.connection.name' => 'string',
+                'events.db.account.everyone.name' => 'string',
+                'events.db.account.everyone.password' => 'string',
                 'dbEvents.logs.db.directory' => 'string',
                 'dbEvents.logs.db.file' => 'string',
                 'dbEvents.logs.db.validateuser' => 'string',
