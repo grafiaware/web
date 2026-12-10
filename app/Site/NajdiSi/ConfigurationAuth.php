@@ -84,7 +84,7 @@ class ConfigurationAuth extends ConfigurationConstants {
             'auth.db.charset' => 'utf8',
             'auth.db.collation' => 'utf8_general_ci',
             'auth.db.connection.host' => PES_RUNNING_ON_PRODUCTION_HOST ? '127.0.0.1' : '127.0.0.1' ,   // 'localhost' zbytečně překládá jméno,
-            'auth.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz02' : 'single_login',  // 'revoluceorg04' : 'single_login',
+            'auth.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg' : 'single_login',  // 'revoluceorg04' : 'single_login',
             #
             ###################################
             # Konfigurace logu databáze
@@ -110,8 +110,8 @@ class ConfigurationAuth extends ConfigurationConstants {
             # - uživatelé musí mít právo select k databázi s tabulkou uživatelských oprávnění
             # MySQL 5.6: délka jména max 16 znaků
 
-            'auth.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'single_login',  // nelze použít jméno uživatele použité pro db upgrade - došlo by k duplicitě jmen v build create
-            'auth.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'single_login',
+            'auth.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'single_login',  // nelze použít jméno uživatele použité pro db upgrade - došlo by k duplicitě jmen v build create
+            'auth.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'single_login',
 
             'auth.logs.database.directory' => 'Logs/Auth',
             'auth.logs.database.file' => 'Database.log',
