@@ -26,8 +26,9 @@ Zásady:
 
 ## 1. Podmínka zahájení
 
-- [ ] V Dockeru projde proces registrace → profil návštěvníka (životopis) → zájem o pozici → přiřazení zástupce
-      → profil zástupce, úprava firmy a pozic → přehled zájemců (scénář P1; #177).
+- [ ] Na testovací subdoméně (po krocích 3–6) projde proces registrace → profil návštěvníka (životopis) → zájem o pozici
+      → přiřazení zástupce → profil zástupce, úprava firmy a pozic → přehled zájemců (scénář P1; #177). Test P1 v Dockeru
+      je odložený do přepracování komponent (Petr, 9. 12. 2026; protokol 2. průchodu `testy/protokoly/2026-12-09-P1-…`).
 - [ ] Žádná otevřená chyba s dopadem na tento proces (issues se štítkem `bug`, milník VP úpravy).
 - [ ] `master-vp`: všechny PR pro vydání sloučené, CI zelené.
 
