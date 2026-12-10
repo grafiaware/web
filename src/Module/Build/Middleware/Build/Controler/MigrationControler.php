@@ -3,6 +3,7 @@
 namespace Build\Middleware\Build\Controler;
 
 use Build\Migration\BaselineStructureGate;
+use Build\Migration\BuildDbAccountResolver;
 use Build\Migration\HandlerPdoUnwrapper;
 use Build\Migration\ManipulatorSqlExecutor;
 use Build\Migration\MigrationJournal;
@@ -174,7 +175,11 @@ class MigrationControler extends BuildControlerAbstract
 
     private function createHandler(MigrationTarget $target): Handler
     {
-        $account = $this->container->get(Account::class);
+        [$name, $password] = BuildDbAccountResolver::credentials(
+            $target,
+            ConfigurationCache::build()
+        );
+        $account = new Account($name, $password);
         $connectionInfo = $this->connectionInfoFor($target);
         $logger = FileLogger::getInstance(
             $this->container->get('build.db.logs.directory'),
