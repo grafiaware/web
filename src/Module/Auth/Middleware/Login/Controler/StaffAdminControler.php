@@ -8,6 +8,7 @@ use Auth\Service\Qr\QrImageGenerator;
 use Auth\Service\Staff\StaffAccessService;
 use Auth\Service\Staff\StaffException;
 use Psr\Http\Message\ResponseInterface;
+use Auth\Service\Remember\RememberLoginService;
 use Psr\Http\Message\ServerRequestInterface;
 use Status\Model\Enum\FlashSeverityEnum;
 use Status\Model\Repository\StatusFlashRepo;
@@ -70,7 +71,16 @@ class StaffAdminControler extends LoginControlerAbstract {
             'persons' => $this->staff->persons(),
             'kinds' => StaffStationKind::LABELS,
             'wide' => true,
+            'rememberEnabled' => \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(RememberLoginService::FEATURE),   // A10
         ]);
+    }
+
+    /** A10: zneplatní všechna trvalá přihlášení „Zůstat přihlášen“ (např. po veletrhu, ztracený telefon). */
+    public function revokeRemembered(ServerRequestInterface $request): ResponseInterface {
+        return $this->run($request, function () {
+            $count = $this->container->get(RememberLoginService::class)->revokeAll();
+            return "Zrušeno trvalých přihlášení: {$count}. Uživatelé se přihlásí znovu, až jim vyprší session.";
+        }, '#trvale');
     }
 
     ### stanoviště ###
