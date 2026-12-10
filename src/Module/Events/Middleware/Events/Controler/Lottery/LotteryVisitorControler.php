@@ -109,6 +109,13 @@ class LotteryVisitorControler extends LotteryControlerAbstract {
             'joined' => $joined,
             'swUrl' => 'events/v1/ticket/sw',
             'imageUrl' => 'events/v1/ticket/image',
+            'installable' => true,
+            'head' => '<link rel="manifest" href="events/v1/ticket/manifest" />'
+                . '<meta name="theme-color" content="#e8590c" />'
+                . '<link rel="apple-touch-icon" href="events/v1/ticket/icon/180" />'
+                . '<meta name="apple-mobile-web-app-capable" content="yes" />'
+                . '<meta name="mobile-web-app-capable" content="yes" />'
+                . '<meta name="apple-mobile-web-app-title" content="Vstupenka" />',
         ])->withHeader('Cache-Control', 'private, no-cache');
     }
 
@@ -141,15 +148,19 @@ class LotteryVisitorControler extends LotteryControlerAbstract {
      */
     public function serviceWorker(ServerRequestInterface $request): ResponseInterface {
         $js = <<<'JS'
-// D1: offline stránka „Můj kód“ (QR kód pro losování). Síť první, při výpadku uložená verze.
-const CACHE = 'vp-mycode-v1';
+// D1, B1: offline stránka „Můj kód“ / „Moje vstupenka“. Síť první, při výpadku uložená verze.
+// B1 doplněk (10. 12. 2026): vypršelé přihlášení (401/403) vrátí uloženou vstupenku místo výzvy k přihlášení.
+const CACHE = 'vp-ticket-v2';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(
+    keys.filter((k) => k.startsWith('vp-mycode-') || (k.startsWith('vp-ticket-') && k !== CACHE)).map((k) => caches.delete(k))
+)).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
     const req = e.request;
     if (req.method !== 'GET') { return; }
     e.respondWith(fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }
+        if (res.status === 401 || res.status === 403) { return caches.match(req).then((cached) => cached || res); }
         return res;
     }).catch(() => caches.match(req).then((cached) => cached || new Response(
         '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><p style="font:18px Arial;padding:16px">Stránka zatím není uložená. Otevřete ji jednou s připojením k internetu.</p>',
@@ -159,6 +170,39 @@ JS;
         return $this->createStringOKResponse($js)
             ->withHeader('Content-Type', 'application/javascript; charset=utf-8')
             ->withHeader('Cache-Control', 'no-cache');
+    }
+
+    /**
+     * B1 doplněk (10. 12. 2026): manifest „Moje vstupenka“ – „Přidat na plochu“ otevře rovnou vstupenku
+     * (web přidaný na plochu Safari nemaže po 7 dnech nepoužívání).
+     */
+    public function ticketManifest(ServerRequestInterface $request): ResponseInterface {
+        $base = $this->getBasePath($request);
+        $title = ScanConfig::fromConfiguration()->ticketTitle;
+        $json = json_encode([
+            'name' => 'Moje vstupenka – ' . $title,
+            'short_name' => 'Vstupenka',
+            'start_url' => $base . 'events/v1/ticket/page',
+            'scope' => $base . 'events/v1/ticket/',
+            'display' => 'standalone',
+            'background_color' => '#ffffff',
+            'theme_color' => '#e8590c',
+            'icons' => [
+                ['src' => $base . 'events/v1/ticket/icon/192', 'sizes' => '192x192', 'type' => 'image/png'],
+                ['src' => $base . 'events/v1/ticket/icon/512', 'sizes' => '512x512', 'type' => 'image/png'],
+            ],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return $this->createStringOKResponse((string) $json)
+            ->withHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+            ->withHeader('Cache-Control', 'public, max-age=86400');
+    }
+
+    /** Ikona vstupenky na plochu (oranžový čtverec s „VP“), velikost 180 / 192 / 512 px. */
+    public function ticketIcon(ServerRequestInterface $request, $size): ResponseInterface {
+        $size = in_array((int) $size, [180, 192, 512], true) ? (int) $size : 192;
+        return $this->createStringOKResponse(TicketIcon::png($size))
+            ->withHeader('Content-Type', 'image/png')
+            ->withHeader('Cache-Control', 'public, max-age=604800');
     }
 
     public function scanLanding(ServerRequestInterface $request, $code): ResponseInterface {

@@ -122,6 +122,17 @@ final class ScanServiceTest extends AppRunner {
         self::at('10:01');
         $this->assertTrue($scans->scan($codeA, null, $entrance)['repeated']);
 
+        // fronta skeneru pošle tentýž sken (stejný čas z telefonu) dvakrát – druhý se nezapíše
+        $dao = self::$c->get(VisitorScanDao::class);
+        $count = fn() => (int) $dao->row("SELECT COUNT(*) AS n FROM visitor_scan WHERE visitor_login = :v", ['v' => $a])['n'];
+        $sentAt = (string) ((new DateTimeImmutable('2027-01-27 10:00:30', new \DateTimeZone('Europe/Prague')))->getTimestamp() * 1000);
+        $before = $count();
+        $first = $scans->scan($codeA, $sentAt, $entrance);
+        $this->assertArrayNotHasKey('resent', $first);
+        $again = $scans->scan($codeA, $sentAt, $entrance);
+        $this->assertTrue($again['resent']);
+        $this->assertSame($before + 1, $count(), 'opakované odeslání téhož skenu nezapíše nový řádek');
+
         // nepřipojený návštěvník: záznam bez zprávy o losování; neznámý a neplatný kód
         $res = $scans->scan($s->codeFor($b), null, $entrance);
         $this->assertTrue($res['ok']);
