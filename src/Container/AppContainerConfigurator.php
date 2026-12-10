@@ -223,7 +223,8 @@ class AppContainerConfigurator extends ContainerConfiguratorAbstract {
      * - `app.session.lifetime` – životnost cookie session v sekundách (0 = do zavření prohlížeče, výchozí pes-session),
      * - `app.session.gcMaxLifetime` – po kolika sekundách nečinnosti smí PHP data session smazat (výchozí php.ini, typicky 1440),
      * - `app.session.savePath` – vlastní složka pro soubory session (relativně ke kořeni aplikace); na sdíleném hostingu
-     *   nutná, jinak data smaže úklid jiného webu s kratší dobou.
+     *   nutná, jinak data smaže úklid jiného webu s kratší dobou. Kořen aplikace je i kořen webu – do složky se zapíše
+     *   .htaccess „Require all denied“; lépe je zadat absolutní cestu mimo kořen webu.
      * Bez klíčů (ostatní sites) se nic nemění. Vrací parametry cookie pro SessionStatusHandler.
      *
      * @return array<string, mixed>
@@ -234,6 +235,11 @@ class AppContainerConfigurator extends ContainerConfiguratorAbstract {
         $savePath = $c->has('app.session.savePath') ? (string) $c->get('app.session.savePath') : '';
         if ($savePath !== '' && session_status() !== PHP_SESSION_ACTIVE) {
             if (is_dir($savePath) || @mkdir($savePath, 0770, true)) {
+                // kořen webu je kořen aplikace – soubory session nesmí jít stáhnout (Apache 2.4)
+                $deny = rtrim($savePath, '/\\') . '/.htaccess';
+                if (!is_file($deny)) {
+                    @file_put_contents($deny, "Require all denied\n");
+                }
                 ini_set('session.save_path', $savePath);
             }
         }
