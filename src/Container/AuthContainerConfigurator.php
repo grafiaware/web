@@ -41,6 +41,7 @@ use Auth\Model\Hydrator\RegistrationHydrator;
 use Auth\Model\Repository\RegistrationRepo;
 use Auth\Model\Dao\LoginTokenDao;
 use Auth\Service\LoginTokenService;
+use Auth\Service\Remember\RememberLoginService;
 use Auth\Service\LoginNameGenerator;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountService;
@@ -294,6 +295,9 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             LoginTokenService::class => function(ContainerInterface $c) {
                 return new LoginTokenService($c->get(LoginTokenDao::class));
+            },
+            RememberLoginService::class => function(ContainerInterface $c) {   // A10 Zůstat přihlášen
+                return RememberLoginService::fromConfiguration($c->get(LoginTokenService::class), $c->get(LoginTokenDao::class));
             },
             LoginProfileDao::class => function(ContainerInterface $c) {
                 return new LoginProfileDao(

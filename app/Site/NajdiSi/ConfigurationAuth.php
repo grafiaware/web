@@ -62,6 +62,14 @@ class ConfigurationAuth extends ConfigurationConstants {
                     'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
                     'requiredOnProduction' => true,
                 ],
+                // A10 „Zůstat přihlášen“ (s vp.zustat-prihlasen): token v cookie platí `days` dní, nejdéle do `until`
+                // (datum RRRR-MM-DD, konec dne; null = bez omezení). Jen pro role `roles` – správci a obsluha se přihlašují vždy.
+                'remember' => [
+                    'cookieName' => 'vp_remember',
+                    'days' => 30,
+                    'until' => '2027-01-28',
+                    'roles' => ['visitor', 'representative'],
+                ],
                 // B1 doplněk (10. 12. 2026): stránka pro monitor s QR – auth/v1/qrimage/:qr (s vp.qr-monitor).
                 // Klíč = :qr v adrese. url: relativní k adrese webu (WEB_PUBLIC_HOST) nebo absolutní https://…;
                 // pro měření kanálu lze dát trvalý odkaz F1, např. 'events/v1/r/<kód>/qr'. refreshSeconds = obnova stránky.

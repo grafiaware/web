@@ -54,7 +54,7 @@ class LoginLinkControler extends LoginControlerAbstract {
             return $this->invalidPage($request);
         }
         return $this->createActionPageResponse($request, 'Přihlášení',
-            'Přihlaste se tlačítkem. Odkaz lze použít jen jednou.', "auth/v1/loginlink/{$token}", 'Přihlásit se');
+            'Přihlaste se tlačítkem. Odkaz lze použít jen jednou.', "auth/v1/loginlink/{$token}", 'Přihlásit se', [], $this->rememberFieldEnabled());
     }
 
     public function login(ServerRequestInterface $request, $token): ResponseInterface {
@@ -69,7 +69,7 @@ class LoginLinkControler extends LoginControlerAbstract {
         $ttl = (int) (\Site\ConfigurationCache::auth()['loginLinkTtlMinutes'] ?? 30);
         $security->setInfo(self::INFO_PASSWORD_SET_UNTIL, time() + 60 * $ttl);
         $this->addFlashMessage("Jste přihlášeni. Nové heslo si můžete nastavit v nabídce účtu („Chci si změnit heslo“).", FlashSeverityEnum::SUCCESS);
-        return $this->createResponseRedirectSeeOther($request, '');
+        return $this->withRememberCookie($request, $this->createResponseRedirectSeeOther($request, ''), $loginAggregateFull);   // A10
     }
 
     private function invalidPage(ServerRequestInterface $request): ResponseInterface {
