@@ -32,6 +32,8 @@ class ConfigurationFeatures {
             'vp.prezentacni-nazev' => false,    // I0b (#247) – pole „Název pro prezentaci“ ve formuláři firmy (zobrazení platí vždy)
             'vp.obsluha' => false,              // B1 (#234) – obsluha veletrhu: stanoviště, kartičky, jména a PIN, administrace
             'vp.vstupenka' => false,            // B1 (#234) – Moje vstupenka, skener stanovišť, evidence skenů, útržek jako vstupenka
+            'vp.zustat-prihlasen' => false,     // A10 – „Zůstat přihlášen“ (trvalý token v cookie) pro návštěvníky a zástupce firem
+            'vp.qr-monitor' => false,           // B1 doplněk – auth/v1/qrimage/:qr: QR na registraci přes celou obrazovku (monitor), cíl a texty z konfigurace
             'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
         ];
     }

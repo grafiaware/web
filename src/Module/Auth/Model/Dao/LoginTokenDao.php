@@ -61,4 +61,17 @@ class LoginTokenDao extends DaoEditAbstract implements DaoEditKeyDbVerifiedInter
         $stmt->execute();
         return $stmt->rowCount() === 1;
     }
+
+    /**
+     * A10: zneplatní všechny platné tokeny daného účelu (hromadné odhlášení „Zůstat přihlášen“). Vrací počet.
+     */
+    public function revokePurpose(string $purpose, \DateTimeInterface $now): int {
+        $stmt = $this->getPreparedStatement(
+            "UPDATE login_token SET used = :now WHERE purpose = :purpose AND used IS NULL AND expires > :now2");
+        $stmt->bindValue(':now', $now->format('Y-m-d H:i:s'));
+        $stmt->bindValue(':now2', $now->format('Y-m-d H:i:s'));
+        $stmt->bindValue(':purpose', $purpose);
+        $stmt->execute();
+        return $stmt->rowCount();
+    }
 }

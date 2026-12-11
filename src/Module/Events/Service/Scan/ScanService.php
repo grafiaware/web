@@ -78,7 +78,7 @@ class ScanService {
         if ($at === null) {
             return ['ok' => false, 'result' => 'too_old', 'message' => 'Sken je příliš starý, naskenujte vstupenku znovu.', 'name' => ''];
         }
-        return $this->record($login, null, $at, $actor, $scannedText);
+        return $this->record($login, null, $at, $actor, $scannedText, self::hasClientTime($scannedAt));
     }
 
     /** Útržek papírového lístku = vstupenka návštěvníka bez telefonu (jen v den veletrhu). */
@@ -96,7 +96,7 @@ class ScanService {
                 'name' => LotteryPaperService::label((int) $ticket['number'])];
         }
         $login = $ticket['login_login_name_fk'] !== null ? (string) $ticket['login_login_name_fk'] : null;
-        return $this->record($login, $ticket, $at, $actor, $scannedText);
+        return $this->record($login, $ticket, $at, $actor, $scannedText, self::hasClientTime($scannedAt));
     }
 
     /** Ruční záznam podle loginu (vyhledání návštěvníka bez telefonu). */
@@ -111,9 +111,17 @@ class ScanService {
      * @param string|null $login návštěvník (u útržku jen pokud byl lístek přiřazen)
      * @param array|null $paper řádek lottery_paper_ticket u skenu útržku
      */
-    private function record(?string $login, ?array $paper, \DateTimeImmutable $at, ScanActor $actor, ?string $scannedText): array {
+    private function record(?string $login, ?array $paper, \DateTimeImmutable $at, ScanActor $actor, ?string $scannedText,
+            bool $clientTime = false): array {
         $test = $this->config->isTest($at);
         $paperId = $paper !== null ? (int) $paper['id'] : null;
+        if ($clientTime && $this->isResent($login, $paperId, $actor->stationLogin, $at)) {
+            // fronta skeneru odeslala tentýž sken znovu (odpověď se předtím ztratila) – nic nového nezapisovat
+            return ['ok' => true, 'result' => 'recorded', 'repeated' => true, 'resent' => true, 'test' => $test,
+                'name' => $actor->isRepresentative() ? '' : ($paper !== null ? LotteryPaperService::label((int) $paper['number'])
+                    : $this->lotteries->displayName((string) $login)),
+                'message' => $actor->isRepresentative() ? 'Návštěvník zaznamenán.' : 'Už zaznamenáno (sken odeslán znovu).'];
+        }
         $repeated = $this->isRepeated($login, $paperId, $actor->stationLogin, $at);
         $this->dao->exec("INSERT INTO visitor_scan (visitor_login, paper_ticket_id_fk, station_login, station_name, station_kind,
                 staff_person, company_id_fk, scanned, repeated, test) VALUES (:v, :pt, :sl, :sn, :sk, :p, :c, :t, :r, :x)", [
@@ -175,6 +183,18 @@ class ScanService {
     private function lotteriesFor(bool $test): array {
         return array_values(array_filter($this->lotteries->openLotteries(),
             fn($l) => (bool) ($l['test'] ?? false) === $test));
+    }
+
+    /** Čas skenu poslal telefon (fronta skeneru) – jen pak se hledá stejný sken odeslaný znovu. */
+    private static function hasClientTime(?string $scannedAt): bool {
+        return $scannedAt !== null && trim($scannedAt) !== '';
+    }
+
+    /** Stejný návštěvník / útržek, stejné stanoviště, stejná sekunda skenu = opakované odeslání téhož skenu z fronty. */
+    private function isResent(?string $login, ?int $paperId, string $stationLogin, \DateTimeImmutable $at): bool {
+        [$who, $param] = $paperId !== null ? ['paper_ticket_id_fk = :v', $paperId] : ['visitor_login = :v', (string) $login];
+        return $this->dao->row("SELECT 1 AS x FROM visitor_scan WHERE $who AND station_login = :s AND scanned = :t LIMIT 1",
+            ['v' => $param, 's' => $stationLogin, 't' => $at->format('Y-m-d H:i:s')]) !== null;
     }
 
     private function isRepeated(?string $login, ?int $paperId, string $stationLogin, \DateTimeImmutable $at): bool {

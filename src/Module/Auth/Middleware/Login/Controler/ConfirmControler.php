@@ -204,7 +204,7 @@ class ConfirmControler extends LoginControlerAbstract
         }
         return $this->createActionPageResponse($request, 'Dokončení registrace',
             "Dokončete registraci pro e-mail {$registration->getEmail()}. Po dokončení budete přihlášeni.",
-            "auth/v1/confirm/{$uid}", 'Dokončit registraci');
+            "auth/v1/confirm/{$uid}", 'Dokončit registraci', [], $this->rememberFieldEnabled());
     }
 
     /**
@@ -251,6 +251,7 @@ class ConfirmControler extends LoginControlerAbstract
         if (isset($loginAggregateFull)) {
             $this->startUserContext($loginAggregateFull, 'potvrzení registrace');
             $this->addFlashMessage("Registrace je dokončená, jste přihlášeni.", FlashSeverityEnum::SUCCESS);
+            return $this->withRememberCookie($request, $this->createResponseRedirectSeeOther($request, ''), $loginAggregateFull);   // A10
         } else {
             $this->addFlashMessage("Registrace je dokončená. Přihlaste se.");
         }

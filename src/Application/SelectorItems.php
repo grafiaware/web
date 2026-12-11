@@ -35,6 +35,7 @@ use Consent\Middleware\ConsentLogger\ConsentLogger;
 use Status\Middleware\FlashStatus;
 use Status\Middleware\PresentationStatus;
 use Status\Middleware\SecurityStatus;
+use Auth\Middleware\RememberLogin\RememberLogin;
 use Status\Middleware\UnlockStatus;
 
 use Access\Enum\RoleEnum;
@@ -87,6 +88,7 @@ class SelectorItems {
                 new ResponseTime(),
                 new MigrationDriftMiddleware(),
                 new SecurityStatus(),
+                new RememberLogin(),        // A10: obnova přihlášení „Zůstat přihlášen“ (jen s vp.zustat-prihlasen)
                 new Login(),
                 new FlashStatus(),
                 new PresentationStatus(),
@@ -133,6 +135,7 @@ class SelectorItems {
                 return [
                     new ResponseTime(),
                     new SecurityStatus(),
+                    new RememberLogin(),
                     new FlashStatus(),
                     new PresentationStatus(),
                     new UnlockStatus(),
@@ -144,6 +147,7 @@ class SelectorItems {
                 return [
                     new ResponseTime(),
                     new SecurityStatus(),
+                    new RememberLogin(),
                     new FlashStatus(),
                     new PresentationStatus(),
                     new ValidateUser(),

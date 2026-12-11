@@ -95,6 +95,7 @@ class LoginLogoutControler extends LoginControlerAbstract {
                 if (isset($loginAggregateFull) AND $this->authenticator->authenticate($loginAggregateFull, $loginHeslo)) {  // z databáze
                     $this->startUserContext($loginAggregateFull);  // session + osobní jméno (A8)
                     $this->addFlashMessage("Jste přihlášeni.", FlashSeverityEnum::SUCCESS);
+                    return $this->withRememberCookie($request, $this->redirectSeeLastGet($request), $loginAggregateFull);   // A10
                 }
                 else {
                     $this->addFlashMessage("Neplatné přihlášení!", FlashSeverityEnum::WARNING);
@@ -145,7 +146,7 @@ class LoginLogoutControler extends LoginControlerAbstract {
         if ($this->authenticator->authenticate($loginAggregateFull, $loginHeslo)) {
             $this->startUserContext($loginAggregateFull, 'heslo');   // nuluje zpomalení, zapíše log a poslední přihlášení
             $this->addFlashMessage("Jste přihlášeni.", FlashSeverityEnum::SUCCESS);
-            return $this->redirectSeeLastGet($request);
+            return $this->withRememberCookie($request, $this->redirectSeeLastGet($request), $loginAggregateFull);   // A10
         }
         $delay = $throttle->failure($loginName);
         $log->failure($loginName, $origin, 'špatné heslo');
@@ -187,6 +188,7 @@ class LoginLogoutControler extends LoginControlerAbstract {
         if ($logout) {
             $this->statusSecurityRepo->get()->removeContext();
             $this->addFlashMessage("Jste odhlášeni.");
+            return $this->withoutRememberCookie($request, $this->redirectSeeLastGet($request));   // A10
         }
         return $this->redirectSeeLastGet($request); // 303 See Other
 

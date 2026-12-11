@@ -108,18 +108,22 @@ class AppContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             SessionStatusHandler::class => function(ContainerInterface $c) {
                 ## startuje session ##
+                // A10: délka session z konfigurace site (ConfigurationWeb::app() – app.session.*); bez klíčů beze změny
+                $cookieParams = self::sessionLifetimeSetup($c);
                 if (PES_DEVELOPMENT) {
                     $logger = $c->get('sessionLogger');
                     $sessionHandler = new SessionStatusHandler(
                         $c->get(SessionServicesConfigurator::SESSION_NAME_SERVICE),
-                        new PhpLoggingSaveHandler($logger)
+                        new PhpLoggingSaveHandler($logger),
+                        true, true, false, $cookieParams
 //                            new PhpSaveHandler()
                     );
                     $sessionHandler->setLogger($logger);
                 } else {
                     $sessionHandler = new SessionStatusHandler(
                         $c->get(SessionServicesConfigurator::SESSION_NAME_SERVICE),
-                        new PhpSaveHandler()
+                        new PhpSaveHandler(),
+                        true, true, false, $cookieParams
                     );
                 }
                 return $sessionHandler;
@@ -212,5 +216,36 @@ class AppContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new RouteSegmentGenerator($c->get(ResourceRegistry::class));
             },
         ];
+    }
+
+    /**
+     * A10 (docs/vp/zadani/A10.md): dlouhá session (např. na den veletrhu) – klíče v ConfigurationWeb::app() site:
+     * - `app.session.lifetime` – životnost cookie session v sekundách (0 = do zavření prohlížeče, výchozí pes-session),
+     * - `app.session.gcMaxLifetime` – po kolika sekundách nečinnosti smí PHP data session smazat (výchozí php.ini, typicky 1440),
+     * - `app.session.savePath` – vlastní složka pro soubory session (relativně ke kořeni aplikace); na sdíleném hostingu
+     *   nutná, jinak data smaže úklid jiného webu s kratší dobou. Kořen aplikace je i kořen webu – do složky se zapíše
+     *   .htaccess „Require all denied“; lépe je zadat absolutní cestu mimo kořen webu.
+     * Bez klíčů (ostatní sites) se nic nemění. Vrací parametry cookie pro SessionStatusHandler.
+     *
+     * @return array<string, mixed>
+     */
+    public static function sessionLifetimeSetup(ContainerInterface $c): array {
+        $lifetime = $c->has('app.session.lifetime') ? (int) $c->get('app.session.lifetime') : 0;
+        $gc = $c->has('app.session.gcMaxLifetime') ? (int) $c->get('app.session.gcMaxLifetime') : 0;
+        $savePath = $c->has('app.session.savePath') ? (string) $c->get('app.session.savePath') : '';
+        if ($savePath !== '' && session_status() !== PHP_SESSION_ACTIVE) {
+            if (is_dir($savePath) || @mkdir($savePath, 0770, true)) {
+                // kořen webu je kořen aplikace – soubory session nesmí jít stáhnout (Apache 2.4)
+                $deny = rtrim($savePath, '/\\') . '/.htaccess';
+                if (!is_file($deny)) {
+                    @file_put_contents($deny, "Require all denied\n");
+                }
+                ini_set('session.save_path', $savePath);
+            }
+        }
+        if ($gc > 0 && session_status() !== PHP_SESSION_ACTIVE) {
+            ini_set('session.gc_maxlifetime', (string) $gc);
+        }
+        return $lifetime > 0 ? ['lifetime' => $lifetime] : [];
     }
 }
