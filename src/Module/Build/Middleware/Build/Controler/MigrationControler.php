@@ -177,7 +177,10 @@ class MigrationControler extends BuildControlerAbstract
     {
         [$name, $password] = BuildDbAccountResolver::credentials(
             $target,
-            ConfigurationCache::build()
+            ConfigurationCache::build(),
+            $target === MigrationTarget::Red ? ConfigurationCache::web() : [],
+            $target === MigrationTarget::Auth ? ConfigurationCache::login() : [],
+            $target === MigrationTarget::Events ? ConfigurationCache::dbEvents() : [],
         );
         $account = new Account($name, $password);
         $connectionInfo = $this->connectionInfoFor($target);
