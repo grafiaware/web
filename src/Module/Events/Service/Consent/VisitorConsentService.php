@@ -29,13 +29,15 @@ class VisitorConsentService {
     }
 
     /**
-     * Smějí firmy a poradci vidět údaje návštěvníka? Bez zrcadla (údaje z doby před C1, souhlas zatím nevyžádán) – ano,
-     * do termínu pro stávající údaje; po odvolání (poslední zrcadlo `revoked`) – ne.
+     * Smějí firmy a poradci vidět údaje návštěvníka? Jen s platným souhlasem kroku 1 s aktuální verzí (zrcadlo z auth).
+     * Bez zrcadla (souhlas nikdy neudělen – i údaje z doby před C1), po odvolání nebo u starší verze podmínek – ne.
+     * Volat jen se zapnutým `vp.souhlasy` (bez něj platí chování před C1).
      */
     public function dataVisibleToOthers(string $loginName): bool {
-        $last = $this->dao->row("SELECT action FROM visitor_consent_event WHERE login_login_name_fk = :l AND purpose = :p
+        $last = $this->dao->row("SELECT action, version FROM visitor_consent_event WHERE login_login_name_fk = :l AND purpose = :p
             AND action IN ('granted', 'revoked') ORDER BY id DESC LIMIT 1", ['l' => $loginName, 'p' => ConsentConfig::VISITOR_DATA]);
-        return $last === null || $last['action'] === 'granted';
+        return $last !== null && $last['action'] === 'granted'
+            && (string) $last['version'] === $this->config->version(ConsentConfig::VISITOR_DATA);
     }
 
     /** @return list<array<string, mixed>> */
