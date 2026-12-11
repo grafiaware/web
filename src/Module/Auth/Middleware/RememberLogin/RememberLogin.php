@@ -90,6 +90,11 @@ class RememberLogin extends AppMiddlewareAbstract implements MiddlewareInterface
             $displayName = $container->get(DisplayNameService::class)->get($loginAggregateFull->getLoginName());
         }
         $security->setInfo(SecurityInterface::INFO_DISPLAY_NAME, $displayName);
+        try {
+            \Auth\Service\Consent\ConsentSession::refresh($security, $container->get(\Auth\Service\Consent\ConsentService::class), $features);   // C1
+        } catch (\Throwable $e) {
+            // stav souhlasu se načte při příštím přihlášení
+        }
         if ($features->isEnabled(RoleGrantPolicy::FEATURE)) {
             try {
                 $container->get(LoginLog::class)->success($loginAggregateFull->getLoginName(), null, 'trvalé přihlášení');

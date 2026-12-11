@@ -10,6 +10,7 @@
 /** @var string $swUrl */
 /** @var string|null $ticketTitle B1: nadpis pod QR vstupenky (ConfigurationEvents::scan()) */
 /** @var string|null $ticketText */
+/** @var string $consentInfo C1 krok 2b – informace o předání údajů skenem na stánku */
 /** @var bool $installable B1 doplněk: nabídnout „Přidat na plochu“ (manifest vstupenky) */
 ?>
 <div class="card" style="text-align:center">
@@ -20,6 +21,7 @@
     <?php if (!empty($ticket) && !empty($ticketTitle)): ?>
         <h2><?= htmlspecialchars($ticketTitle) ?></h2>
         <p><?= htmlspecialchars((string) ($ticketText ?? '')) ?></p>
+        <?php if (!empty($consentInfo)): ?><p class="muted"><?= htmlspecialchars((string) $consentInfo) ?> <a href="auth/v1/consent">Souhlas</a></p><?php endif; ?>
     <?php endif; ?>
     <?php if (!$joined && !empty($ticket)): ?>
         <p class="muted">Ukažte kód u vchodu na veletrh, u stánků a v poradně.</p>

@@ -110,6 +110,9 @@ class LotteryVisitorControler extends LotteryControlerAbstract {
             'swUrl' => 'events/v1/ticket/sw',
             'imageUrl' => 'events/v1/ticket/image',
             'installable' => true,
+            // C1 (#263): krok 2b – informace, že sken na stánku předá údaje firmě
+            'consentInfo' => \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(\Access\Consent\ConsentConfig::FEATURE)
+                ? \Access\Consent\ConsentConfig::fromConfiguration()->text(\Access\Consent\ConsentConfig::STAND_SCAN, 'info') : '',
             'head' => '<link rel="manifest" href="events/v1/ticket/manifest" />'
                 . '<meta name="theme-color" content="#e8590c" />'
                 . '<link rel="apple-touch-icon" href="events/v1/ticket/icon/180" />'

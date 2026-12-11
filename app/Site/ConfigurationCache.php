@@ -369,6 +369,25 @@ class ConfigurationCache {
     public static function consent() {
         return self::resolve('consent');
     }
+
+    /**
+     * C1 (#263): texty souhlasů s verzí – volitelná metoda Site\{Site}\ConfigurationConsent::consentTexts();
+     * site bez ní vrací prázdné pole (souhlasy C1 nejsou).
+     */
+    public static function consentTexts(): array {
+        if (isset(self::$cache['consentTexts'])) {
+            return self::$cache['consentTexts'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationConsent';
+        $result = [];
+        if (class_exists($fqcn) && method_exists($fqcn, 'consentTexts')) {
+            $result = $fqcn::consentTexts();
+            if (!is_array($result)) {
+                throw new LogicException("$fqcn::consentTexts() must return array");
+            }
+        }
+        return self::$cache['consentTexts'] = $result;
+    }
 }
 
 ConfigurationCache::includeBootstrapFiles();

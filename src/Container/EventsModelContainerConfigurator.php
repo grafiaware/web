@@ -19,6 +19,8 @@ use Status\Model\Repository\StatusSecurityRepo;
 // D1 losování
 use Events\Model\Dao\Lottery\LotteryDao;
 use Events\Model\Dao\Scan\VisitorScanDao;
+use Events\Model\Dao\Consent\VisitorConsentEventDao;
+use Events\Service\Consent\VisitorConsentService;
 use Events\Model\Dao\Lottery\LotteryRoundDao;
 use Events\Model\Dao\Lottery\LotteryPrizeDao;
 use Events\Model\Dao\Lottery\LotteryQuestionDao;
@@ -571,6 +573,12 @@ class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new LotteryTicketDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             // B1 (#234): evidence skenů vstupenek
+            VisitorConsentEventDao::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return new VisitorConsentEventDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            VisitorConsentService::class => function(ContainerInterface $c) {
+                return new VisitorConsentService($c->get(VisitorConsentEventDao::class), \Access\Consent\ConsentConfig::fromConfiguration());
+            },
             VisitorScanDao::class => function(ContainerInterface $c) {
                 return new VisitorScanDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },

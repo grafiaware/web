@@ -26,6 +26,11 @@ use Pes\Core\Text\Html;
                                     <div class="sixteen wide column">
                                         <div class="profil hidden">
                                             <?php
+                                                // C1 (#263): krok 2a – odesláním údajů je návštěvník aktivně předává zaměstnavateli
+                                                if (!$isVisitorDataPost && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(\Access\Consent\ConsentConfig::FEATURE)) {
+                                                    echo Html::tag('p', ['class' => 'text maly'],
+                                                        htmlspecialchars(\Access\Consent\ConsentConfig::fromConfiguration()->text(\Access\Consent\ConsentConfig::SEND_TO_EMPLOYER, 'info')));
+                                                }
                                                 echo Html::tag('div', 
                                                     [
                                                         'class'=>'cascade',

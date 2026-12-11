@@ -153,6 +153,11 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
             $this->addFlashMessage("Zájem o pozici může odeslat jen přihlášený návštěvník.", FlashSeverityEnum::WARNING);
             return $this->redirectSeeLastGet($request);
         }
+        if (!\Access\Consent\ConsentState::mayUsePersonalData($this->statusSecurityRepo->get())) {   // C1
+            $this->addFlashMessage("Údaje zaměstnavateli lze odeslat až po udělení souhlasu se zpracováním osobních údajů "
+                . "(stránka „Souhlas se zpracováním osobních údajů“).", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
         /** @var JobInterface  $job */
         $job = $this->jobRepo->get($jobId);
         if (!isset($job)) {
@@ -182,6 +187,7 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         $documentMessages = $this->jobRequestDocuments->attach($jobRequest, $visitorProfile,
                 $request->getUploadedFiles() ?? [], (string) $loginAggregateCredentials->getLoginNameHash());
         $this->visitorJobRequestRepo->add($jobRequest);
+        $this->recordConsentSent($loginName, (int) $jobId, $job);   // C1 krok 2
 
         $this->addFlashMessage("Zájem o pozici {$job->getNazev()} odeslán.", FlashSeverityEnum::SUCCESS);
         foreach ($documentMessages as $message) {
@@ -332,6 +338,10 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
                 }    
             }                         
                         
+            if ($isRepresentative && !$this->visitorDataVisible((string) $visitorLoginName)) {   // C1: odvolaný souhlas – lhůta před smazáním
+                $this->addFlashMessage("Návštěvník odvolal souhlas se zpracováním údajů – údaje nelze odeslat.", FlashSeverityEnum::WARNING);
+                return $this->redirectSeeLastGet($request);
+            }
             if ($isRepresentative) {        
                 /** @var VisitorJobRequestInterface  $visitorJobRequest */
                 $visitorJobRequest = $this->visitorJobRequestRepo->get($visitorLoginName, $jobId);
@@ -358,5 +368,31 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         }        
                                         
         return $this->redirectSeeLastGet($request);
+    }
+
+    /** C1 (#263): krok 2 – zájem o pozici = aktivní odeslání údajů zaměstnavateli (záznam s cílem). */
+    private function recordConsentSent(string $loginName, int $jobId, $job): void {
+        if (!\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(\Access\Consent\ConsentConfig::FEATURE)) {
+            return;
+        }
+        try {
+            $companyId = $job->getCompanyId() !== null ? (int) $job->getCompanyId() : null;
+            $this->container->get(\Events\Service\Consent\VisitorConsentService::class)
+                ->recordSent($loginName, \Access\Consent\ConsentConfig::SEND_TO_EMPLOYER, $jobId, $companyId);
+        } catch (\Throwable $e) {
+            // evidence nesmí zabránit odeslání zájmu
+        }
+    }
+
+    /** C1 (#263): smí firma vidět / odeslat údaje návštěvníka (není odvolaný souhlas)? Vypnutý přepínač → ano. */
+    private function visitorDataVisible(string $visitorLoginName): bool {
+        if (!\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(\Access\Consent\ConsentConfig::FEATURE)) {
+            return true;
+        }
+        try {
+            return $this->container->get(\Events\Service\Consent\VisitorConsentService::class)->dataVisibleToOthers($visitorLoginName);
+        } catch (\Throwable $e) {
+            return true;
+        }
     }
 }

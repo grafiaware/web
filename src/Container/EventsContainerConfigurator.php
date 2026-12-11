@@ -87,6 +87,7 @@ use Events\Middleware\Events\Controler\ComponentEventsControler;
 use Events\Middleware\Events\Controler\LoginSyncControler;
 
 use Events\Middleware\Events\Controler\SynchroControler;
+use Events\Middleware\Events\Controler\Consent\EventsConsentControler;
 use Events\Middleware\Events\Controler\RepresentationControler;
 use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\JobControler;
@@ -783,6 +784,17 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                     )->injectContainer($c);  // inject component kontejner
             },
                     
+            EventsConsentControler::class => function(ContainerInterface $c) {   // C1 souhlasy – volání z auth
+                return (new EventsConsentControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Events\Service\Consent\VisitorConsentService::class),
+                        new \Access\AuthSync\AuthSyncKey($c->get(LoginSyncConfig::class)->secret, true)
+                        )
+                    )->injectContainer($c);
+            },
+
             RepresentationControler::class => function(ContainerInterface $c) {
                 return (new RepresentationControler(
                         $c->get(StatusSecurityRepo::class),
