@@ -33,8 +33,18 @@ class ConfigurationBuild {
             # Konfigurace připojení k databázi je v delegate kontejneru.
             # Konfigurace připojení k databázi může být v aplikačním kontejneru nebo různá v jednotlivých middleware kontejnerech.
             #
+            # Legacy DBA / výchozí účet (mimo hosting: fallback, pokud chybí per-target klíč).
+            # Na hostingu migrace legacy nepoužijí — BuildDbAccountResolver: per-target, jinak
+            # runtime účet; DBA na MariaDB často ed25519 (PHP mysqlnd neumí).
             'build.db.user.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_upgrader',
             'build.db.user.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_upgrader',
+            # Per-target účty pro migrace/rebuild (hosting = stejné jako runtime účet dané DB).
+            'build.db.user.red.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_upgrader',
+            'build.db.user.red.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_upgrader',
+            'build.db.user.auth.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'na_upgrader',
+            'build.db.user.auth.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'na_upgrader',
+            'build.db.user.events.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'na_upgrader',
+            'build.db.user.events.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'na_upgrader',
             #
             ###################################
 

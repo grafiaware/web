@@ -84,9 +84,11 @@ return [
   (`Sendmail\…\MailControler`, dřív `/sendmail/v1/…` s firewallem supervisor – **supervisor přístup ztrácí**).
   Middleware `Auth\Middleware\AuthMail\AuthMail`, katalog `AuthMailRouteCatalog` (modul auth); stack a katalog `sendmail` zrušeny.
   Stack `/authmail` musí být v `SelectorItems` **před** `/auth` (Selector vybírá první prefix, kterým cesta začíná).
-- **Ničivé akce `/build` na produkci zakázané:** `dropdb`, `droptables`, `dropusers`, `import`, `make`, `convert` vrátí
-  na produkčním serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) 403 pro všechny účty; panel tlačítka nezobrazí.
+- **Staré akce `/build` na produkci zakázané:** celý blok pod nadpisem „Panel“ až po „Migrace databází“ —
+  `listconfig`, `createdb`, `dropdb`, `createusers`, `dropusers`, `droptables`, `import`, `make`, `convert` —
+  vrátí na produkčním serveru (`PES_RUNNING_ON_PRODUCTION_HOST`) 403 pro všechny účty; panel tlačítka nezobrazí.
   Platí i pro testovací subdoménu na produkčním serveru – konstanta se řídí jménem stroje, ne doménou.
+  Migrace (`/build/migrations/*`) zůstávají povolené.
 
 ## Další možné kroky (nerozhodnuto)
 

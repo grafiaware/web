@@ -132,12 +132,13 @@ final class OperatorAccessTest extends TestCase {
 
     public function testForbiddenOnProduction(): void {
         $policy = new OperatorAccessPolicy(OperatorArea::build());
-        foreach (['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert'] as $action) {
+        // Celý blok „Panel“ (až po „Migrace databází“): listconfig, create/drop DB a users, droptables, convert, make, import
+        foreach (['listconfig', 'createdb', 'dropdb', 'createusers', 'dropusers', 'droptables',
+                'import', 'make', 'convert'] as $action) {
             $this->assertTrue($policy->isForbiddenOnProduction('/web/build/' . $action), $action);
             $this->assertTrue($policy->isForbiddenOnProduction('/build/' . $action . '/'), $action);
         }
-        foreach (['/build', '/build/listconfig', '/build/createdb', '/build/createusers',
-                '/build/migrations/status', '/build/migrations/migrate', '/build/migrations/baseline',
+        foreach (['/build', '/build/migrations/status', '/build/migrations/migrate', '/build/migrations/baseline',
                 '/build/login', '/build/makeover', '/build/import/x'] as $path) {
             $this->assertFalse($policy->isForbiddenOnProduction($path), $path);
         }
