@@ -14,31 +14,57 @@ Tento soubor doplňuje pravidla pro balíky Veletrhu práce.
 Na shared hostingu typicky **nelze** mít DBA účet s `CREATE DATABASE` / `CREATE USER` / právy na všechny tři DB.
 Ke každé databázi patří **jeden** MySQL/MariaDB uživatel (runtime = migrace/rebuild pro daný target).
 
-V `ConfigurationBuild` zůstanou legacy klíče `build.db.user.name` / `password` jako fallback.
-Volitelně nastavte per-target účty (stejné hodnoty jako runtime účet dané DB):
+### Výběr účtu pro migrace (`BuildDbAccountResolver`)
+
+Volají `MigrationControler` a `MigrationConnectionFactory` (CLI `scripts/db-rebuild.php`):
+
+| Prostředí | Pořadí |
+|-----------|--------|
+| **Hosting** (`PES_RUNNING_ON_PRODUCTION_HOST`) | 1) `build.db.user.{red\|auth\|events}.*` · 2) runtime účet dané DB (`web.db.account.everyone` / `auth.db.account.everyone` / `events.db.account.everyone`) · **nikdy** legacy `build.db.user.name/password` (DBA) |
+| **Mimo hosting** | 1) per-target `build.db.user.{target}.*` · 2) legacy `build.db.user.name/password` (typicky `na_upgrader`) |
+
+Nasazení **bez** per-target klíčů (starší `master-vp` před #267) bralo jediný `build.db.user.*`
+pro všechny targety → na hostingu často DBA s MariaDB pluginem **ed25519**, který PHP mysqlnd
+neumí (`SQLSTATE[HY000] [2054] … client_ed25519`). Po #267 / větvi s tímto resolvem stačí
+správné per-target hodnoty (nebo runtime fallback).
+
+### Co nastavit na serveru (NajdiSi)
+
+1. Nasadit kód s `BuildDbAccountResolver` (větev `vp/hosting-test` / po merge).
+2. V `ConfigurationBuild` mít per-target = stejné účty jako runtime (v repu už je):
 
 ```php
-// app/Site/NajdiSi/ConfigurationBuild.php — ukázka pro hosting
-'build.db.user.name' => 'XXXXXXXXXXX',           // fallback / legacy
+// app/Site/NajdiSi/ConfigurationBuild.php — hosting
+'build.db.user.name' => 'XXXXXXXXXXX',              // legacy DBA — migrace nepoužijí
 'build.db.user.password' => 'XXXXXXXXXXX',
-'build.db.user.red.name' => 'najdisicz002',      // = red/web runtime
-'build.db.user.red.password' => '…',
-'build.db.user.auth.name' => 'najdisicz003',     // = auth.db.account.everyone
+'build.db.user.red.name' => 'najdisicz002',         // = web.db.account.everyone
+'build.db.user.red.password' => '…',               // heslo z panelu hostitele
+'build.db.user.auth.name' => 'najdisicz003',
 'build.db.user.auth.password' => '…',
-'build.db.user.events.name' => 'najdisicz004',   // = events.db.account.everyone
+'build.db.user.events.name' => 'najdisicz004',
 'build.db.user.events.password' => '…',
 ```
 
-Výběr účtu podle `MigrationTarget` je v `MigrationControler` a `MigrationConnectionFactory`
-(CLI `scripts/db-rebuild.php` stejná cesta). Chybí-li per-target klíč, použije se `build.db.user.*`
-— ostatní sites a stará konfigurace beze změny.
+3. Runtime hesla v `ConfigurationRed::web()`, `ConfigurationAuth::login()`,
+   `ConfigurationEvents::dbEvents()` musí sedět s hostingem (fallback, pokud per-target chybí).
+4. `ConfigurationRoot.local.php` = jen `buildOperator` / `roleGrantor` / `authSync` — **ne** MySQL hesla.
+5. Hesla v gitu u NajdiSi často = jméno účtu; pokud hostitel vydal jiné, upravte na serveru
+   per-target i runtime na stejnou hodnotu.
 
-Runtime účet events je v site `ConfigurationEvents::dbEvents()` (`events.db.account.everyone.*`),
-ne ve sdíleném kontejneru.
+### ed25519 a PHP klient
 
-Na hostingu (`PES_RUNNING_ON_PRODUCTION_HOST`) Build panel skryje a zakáže POST starých akcí pod
-nadpisem „Panel“ (listconfig, createdb/dropdb, createusers/dropusers, droptables, convert, make, import).
-Zůstávají jen migrace (status / migrate / baseline). DB a uživatele zakládá panel hostitele.
+MariaDB u správcovského / DBA účtu může vyžadovat **client_ed25519**. PHP **mysqlnd** to neumí.
+Na shared hostingu obvykle nejde `ALTER USER`. Migrace proto nesmí padnout na legacy DBA —
+použijte per-target / runtime účty (hosting je zakládá s metodou kompatibilní s webovým PHP).
+
+### Build panel na hostingu
+
+Na hostingu Build panel skryje a zakáže POST starých akcí pod „Panel“ (listconfig, createdb/dropdb,
+createusers/dropusers, droptables, convert, make, import). Zůstávají migrace (status / migrate / baseline).
+DB a uživatele zakládá panel hostitele.
+
+Migrace potřebují na účtu DDL+DML na vlastní DB (CREATE/ALTER/DROP TABLE, žurnál `schema_migrations`) —
+**ne** `CREATE DATABASE` / `CREATE USER` / `GRANT`.
 
 ## Kam a jak
 
