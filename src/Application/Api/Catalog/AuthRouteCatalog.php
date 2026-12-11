@@ -10,6 +10,7 @@ use Auth\Middleware\Login\Controler\ComponentStaticControler;
 use Auth\Middleware\Login\Controler\ConfirmControler;
 use Auth\Middleware\Login\Controler\LoginLinkControler;
 use Auth\Middleware\Login\Controler\ConsentControler;
+use Auth\Middleware\Login\Controler\ConsentAdminControler;
 use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
@@ -52,6 +53,9 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/auth/v1/consent', ConsentControler::class, 'grant', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
             new RouteDefinition('GET', '/auth/v1/consent/revoke', ConsentControler::class, 'revokePage', null, 'vp.souhlasy'),
             new RouteDefinition('POST', '/auth/v1/consent/revoke', ConsentControler::class, 'revoke', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
+            new RouteDefinition('GET', '/auth/v1/admin/consents', ConsentAdminControler::class, 'page', null, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/admin/consents/newterms', ConsentAdminControler::class, 'newTerms', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/admin/consents/deletions', ConsentAdminControler::class, 'deletions', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
             new RouteDefinition('POST', '/auth/v1/loginlink', LoginLinkControler::class, 'send', MutationResponseMode::BROWSER_FORM, 'vp.prihlaseni-odkazem'),
             new RouteDefinition('GET', '/auth/v1/loginlink/:token', LoginLinkControler::class, 'page', null, 'vp.prihlaseni-odkazem'),
             new RouteDefinition('POST', '/auth/v1/loginlink/:token', LoginLinkControler::class, 'login', MutationResponseMode::BROWSER_FORM, 'vp.prihlaseni-odkazem'),

@@ -9,6 +9,8 @@ use Access\Consent\ConsentConfig;
 use Auth\Model\Dao\RegistrationDao;
 use Auth\Service\Consent\ConsentService;
 use Auth\Service\Consent\ConsentSession;
+use Auth\Service\Consent\ConsentDeletionService;
+use Auth\Service\Consent\EventsConsentClient;
 use Status\Model\Repository\StatusSecurityRepo;
 use Status\Model\Repository\StatusFlashRepo;
 use Status\Model\Repository\StatusPresentationRepo;
@@ -43,6 +45,16 @@ class ConsentControler extends LoginControlerAbstract {
         }
         $config = $this->consents->config();
         $state = $this->consents->state($login);
+        if ($state['deletionDue'] !== null && $state['deletionDue'] <= date('Y-m-d H:i:s')) {
+            try {   // lhůta uplynula – smazání při přihlášení (bez cronu Z2)
+                $this->container->get(ConsentDeletionService::class)->eraseIfDue($request, $this->authMailer(), $login);
+                $this->addFlashMessage('Lhůta uplynula – vaše údaje byly smazány. Pokud chcete web dál používat, udělte prosím souhlas.',
+                    FlashSeverityEnum::INFO);
+            } catch (\Throwable $e) {
+                // smazání se zopakuje příště / z administrace
+            }
+            $state = $this->consents->state($login);
+        }
         $this->refreshSession();
         $p = ConsentConfig::VISITOR_DATA;
         if ($state['granted'] && $state['deletionDue'] === null) {
@@ -85,6 +97,7 @@ class ConsentControler extends LoginControlerAbstract {
         }
         $cancelled = $this->consents->grant($login);
         $this->refreshSession();
+        $this->mirrorToEvents($request, $login, true);
         $this->addFlashMessage($cancelled ? 'Děkujeme, souhlas je udělen. Smazání vašich údajů je zrušeno.' : 'Děkujeme, souhlas je udělen.',
             FlashSeverityEnum::SUCCESS);
         return $this->createResponseRedirectSeeOther($request, '');
@@ -123,6 +136,7 @@ class ConsentControler extends LoginControlerAbstract {
         }
         $due = $this->consents->revoke($login);
         $this->refreshSession();
+        $this->mirrorToEvents($request, $login, false);
         $this->mailScheduled($request, $login, $due);
         $this->addFlashMessage('Souhlas je odvolán. Údaje budou smazány ' . (new \DateTimeImmutable($due))->format('j. n. Y H:i')
             . ' – do té doby můžete souhlas udělit znovu.', FlashSeverityEnum::INFO);
@@ -149,6 +163,15 @@ class ConsentControler extends LoginControlerAbstract {
         $security = $this->statusSecurityRepo->get();
         if ($security !== null) {
             ConsentSession::refresh($security, $this->consents, $this->featureFlags());
+        }
+    }
+
+    /** Zrcadlo stavu do events – firmy během lhůty údaje neuvidí. Chyba se jen přejde (stav se pošle znovu při smazání). */
+    private function mirrorToEvents(ServerRequestInterface $request, string $login, bool $granted): void {
+        try {
+            $this->container->get(EventsConsentClient::class)->state($request, $login, $granted,
+                $this->consents->config()->version(ConsentConfig::VISITOR_DATA));
+        } catch (\Throwable $e) {
         }
     }
 

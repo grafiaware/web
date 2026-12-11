@@ -44,6 +44,9 @@ use Auth\Service\LoginTokenService;
 use Auth\Service\Remember\RememberLoginService;
 use Auth\Model\Dao\Consent\ConsentDao;
 use Auth\Service\Consent\ConsentService;
+use Auth\Service\Consent\EventsConsentClient;
+use Auth\Service\Consent\ConsentDeletionService;
+use Auth\Middleware\Login\Controler\ConsentAdminControler;
 use Access\Consent\ConsentConfig;
 use Auth\Service\LoginNameGenerator;
 use Auth\Service\DisplayNameService;
@@ -547,6 +550,21 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusPresentationRepo::class),
                         $c->get(\Auth\Service\Staff\StaffAccessService::class),
                         $c->get(QrImageGenerator::class))
+                    )->injectContainer($c);
+            },
+            EventsConsentClient::class => function(ContainerInterface $c) {   // C1 – volání events
+                return EventsConsentClient::fromConfiguration();
+            },
+            ConsentDeletionService::class => function(ContainerInterface $c) {
+                return new ConsentDeletionService($c->get(ConsentService::class), $c->get(ConsentDao::class), $c->get(EventsConsentClient::class));
+            },
+            ConsentAdminControler::class => function(ContainerInterface $c) {
+                return (new ConsentAdminControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(ConsentService::class),
+                        $c->get(ConsentDeletionService::class))
                     )->injectContainer($c);
             },
             ConsentControler::class => function(ContainerInterface $c) {   // C1 souhlasy
