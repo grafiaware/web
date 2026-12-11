@@ -42,6 +42,9 @@ use Auth\Model\Repository\RegistrationRepo;
 use Auth\Model\Dao\LoginTokenDao;
 use Auth\Service\LoginTokenService;
 use Auth\Service\Remember\RememberLoginService;
+use Auth\Model\Dao\Consent\ConsentDao;
+use Auth\Service\Consent\ConsentService;
+use Access\Consent\ConsentConfig;
 use Auth\Service\LoginNameGenerator;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountService;
@@ -83,6 +86,7 @@ use Pes\Database\Handler\HandlerInterface;
 // controller
 use Auth\Middleware\Login\Controler\LoginLogoutControler;
 use Auth\Middleware\Login\Controler\LoginLinkControler;
+use Auth\Middleware\Login\Controler\ConsentControler;
 use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
@@ -295,6 +299,12 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             LoginTokenService::class => function(ContainerInterface $c) {
                 return new LoginTokenService($c->get(LoginTokenDao::class));
+            },
+            ConsentDao::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return new ConsentDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            ConsentService::class => function(ContainerInterface $c) {
+                return new ConsentService($c->get(ConsentDao::class), ConsentConfig::fromConfiguration());
             },
             RememberLoginService::class => function(ContainerInterface $c) {   // A10 Zůstat přihlášen
                 return RememberLoginService::fromConfiguration($c->get(LoginTokenService::class), $c->get(LoginTokenDao::class));
@@ -537,6 +547,14 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusPresentationRepo::class),
                         $c->get(\Auth\Service\Staff\StaffAccessService::class),
                         $c->get(QrImageGenerator::class))
+                    )->injectContainer($c);
+            },
+            ConsentControler::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return (new ConsentControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(ConsentService::class))
                     )->injectContainer($c);
             },
             LoginLinkControler::class => function(ContainerInterface $c) {

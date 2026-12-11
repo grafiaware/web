@@ -85,6 +85,23 @@ class AuthMailer {
             $this->settings->party('noreply')->addTo($oldEmail, $loginName));
     }
 
+    /**
+     * C1 (#263): e-mail souhlasů – obsah (HTML) z konfigurace souhlasů, volitelně tlačítko s odkazem.
+     *
+     * @param \Pes\Mail\Assembly\StringAttachment[] $attachments
+     */
+    public function sendConsentMail(string $email, string $subject, string $bodyHtml, string $buttonUrl = '', string $buttonText = '',
+            array $attachments = []): void {
+        $context = ['bodyHtml' => $bodyHtml, 'buttonUrl' => $buttonUrl, 'buttonText' => $buttonText,
+            'data_logo_grafia' => $this->settings->logoDataUri('grafia')];
+        $body = $this->messageFactory->create(self::MESSAGES . 'consent.php', $context);
+        $content = (new Content())->setSubject($subject)->setHtml($body);
+        if ($attachments) {
+            $content->setAttachments($attachments);
+        }
+        $this->mail->mail((new Assembly())->setContent($content)->setParty($this->settings->party('noreply')->addTo($email, $email)));
+    }
+
     private function send(string $template, string $subject, array $context, $party, bool $withLogo = true): void {
         if ($withLogo) {
             $context['data_logo_grafia'] = $this->settings->logoDataUri('grafia');

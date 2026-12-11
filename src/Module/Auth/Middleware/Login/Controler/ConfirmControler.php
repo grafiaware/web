@@ -251,7 +251,7 @@ class ConfirmControler extends LoginControlerAbstract
         if (isset($loginAggregateFull)) {
             $this->startUserContext($loginAggregateFull, 'potvrzení registrace');
             $this->addFlashMessage("Registrace je dokončená, jste přihlášeni.", FlashSeverityEnum::SUCCESS);
-            return $this->withRememberCookie($request, $this->createResponseRedirectSeeOther($request, ''), $loginAggregateFull);   // A10
+            return $this->withRememberCookie($request, $this->withConsentRedirect($request, $this->createResponseRedirectSeeOther($request, '')), $loginAggregateFull);   // A10, C1
         } else {
             $this->addFlashMessage("Registrace je dokončená. Přihlaste se.");
         }

@@ -14,6 +14,8 @@ use Application\Feature\FeatureFlags;
 use Auth\Service\AuthMailer;
 use Auth\Service\LoginTokenService;
 use Auth\Service\Remember\RememberLoginService;
+use Auth\Service\Consent\ConsentService;
+use Auth\Service\Consent\ConsentSession;
 use Pes\Http\Request\RequestParams;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountOrigin;
@@ -82,7 +84,23 @@ class LoginControlerAbstract extends FrontControlerAbstract {
             $displayName = $this->container->get(DisplayNameService::class)->get($loginAggregateFull->getLoginName());
         }
         $security->setInfo(SecurityInterface::INFO_DISPLAY_NAME, $displayName);
+        try {
+            $this->consentNeeded = ConsentSession::refresh($security, $this->container->get(ConsentService::class), $this->featureFlags());   // C1
+        } catch (\Throwable $e) {
+            $this->consentNeeded = false;   // chyba souhlasů nesmí zabránit přihlášení
+        }
         return $security;
+    }
+
+    /** C1: po startUserContext – má návštěvník vidět stránku souhlasu? */
+    private bool $consentNeeded = false;
+
+    /**
+     * C1 (#263): po přihlášení návštěvníka bez platného souhlasu (nebo s běžící lhůtou před smazáním) přesměruje
+     * na stránku souhlasu místo výchozí odpovědi. Volat s odpovědí přihlášení (před withRememberCookie).
+     */
+    protected function withConsentRedirect(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+        return $this->consentNeeded ? $this->createResponseRedirectSeeOther($request, 'auth/v1/consent') : $response;
     }
 
     /**
