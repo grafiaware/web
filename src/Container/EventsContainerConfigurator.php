@@ -707,9 +707,10 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             // B1 (#234): skener vstupenek
             ScanService::class => function(ContainerInterface $c) {
-                return new ScanService($c->get(VisitorScanDao::class), ScanConfig::fromConfiguration(), $c->get(LotteryService::class),
+                return (new ScanService($c->get(VisitorScanDao::class), ScanConfig::fromConfiguration(), $c->get(LotteryService::class),
                         $c->get(LotteryScanService::class), $c->get(LotteryDrawService::class), $c->get(AuthLookup::class),
-                        $c->get(LotteryPaperService::class));
+                        $c->get(LotteryPaperService::class)))
+                    ->setStands($c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Consent\VisitorConsentService::class));   // B3
             },
             ScanControler::class => function(ContainerInterface $c) {
                 return (new ScanControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),

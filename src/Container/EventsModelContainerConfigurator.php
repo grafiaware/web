@@ -573,6 +573,13 @@ class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new LotteryTicketDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             // B1 (#234): evidence skenů vstupenek
+            \Events\Model\Dao\Stand\StandContactDao::class => function(ContainerInterface $c) {   // B3 stánek
+                return new \Events\Model\Dao\Stand\StandContactDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            \Events\Service\Stand\StandContactService::class => function(ContainerInterface $c) {
+                return new \Events\Service\Stand\StandContactService($c->get(\Events\Model\Dao\Stand\StandContactDao::class),
+                    $c->get(\Events\Service\Lottery\LotteryService::class));
+            },
             VisitorConsentEventDao::class => function(ContainerInterface $c) {   // C1 souhlasy
                 return new VisitorConsentEventDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },

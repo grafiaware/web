@@ -117,7 +117,10 @@ class ScanService {
         $paperId = $paper !== null ? (int) $paper['id'] : null;
         if ($clientTime && $this->isResent($login, $paperId, $actor->stationLogin, $at)) {
             // fronta skeneru odeslala tentýž sken znovu (odpověď se předtím ztratila) – nic nového nezapisovat
+            $contactId = ($actor->isRepresentative() && $actor->companyId !== null && $this->standsEnabled())
+                ? $this->stands->findId($actor->companyId, $login, $paperId) : null;
             return ['ok' => true, 'result' => 'recorded', 'repeated' => true, 'resent' => true, 'test' => $test,
+                'contactId' => $contactId,
                 'name' => $actor->isRepresentative() ? '' : ($paper !== null ? LotteryPaperService::label((int) $paper['number'])
                     : $this->lotteries->displayName((string) $login)),
                 'message' => $actor->isRepresentative() ? 'Návštěvník zaznamenán.' : 'Už zaznamenáno (sken odeslán znovu).'];
@@ -132,7 +135,11 @@ class ScanService {
         ]);
 
         if ($actor->isRepresentative()) {
-            return ['ok' => true, 'result' => 'recorded', 'message' => 'Návštěvník zaznamenán.', 'name' => ''];
+            $out = ['ok' => true, 'result' => 'recorded', 'message' => 'Návštěvník zaznamenán.', 'name' => ''];
+            if ($actor->companyId !== null && $this->standsEnabled()) {
+                $out += $this->standScan($actor, $login, $paperId, $test);
+            }
+            return $out;
         }
         $label = $paper !== null ? LotteryPaperService::label((int) $paper['number']) : null;
         $out = [
@@ -177,6 +184,44 @@ class ScanService {
         }
         $out['message'] = implode(' ', $messages);
         return $out;
+    }
+
+    /** B3 (#259): karty kontaktů na stánku – služba nastavená a přepínač vp.stanek. */
+    public function setStands(\Events\Service\Stand\StandContactService $stands, ?\Events\Service\Consent\VisitorConsentService $consents = null): static {
+        $this->stands = $stands;
+        $this->consents = $consents;
+        return $this;
+    }
+
+    private ?\Events\Service\Stand\StandContactService $stands = null;
+    private ?\Events\Service\Consent\VisitorConsentService $consents = null;
+
+    private function standsEnabled(): bool {
+        return $this->stands !== null && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.stanek');
+    }
+
+    /**
+     * B3: sken zástupcem – karta kontaktu, krok 2 souhlasu (C1: sken = odeslání údajů firmě, jen s platným souhlasem),
+     * losy za stánky (D2). Chyba karty nesmí shodit evidenci skenu.
+     *
+     * @return array{contactId?: int, contactNumber?: int, standTickets?: int}
+     */
+    private function standScan(ScanActor $actor, ?string $login, ?int $paperId, bool $test): array {
+        try {
+            $contact = $this->stands->onScan((int) $actor->companyId, $login, $paperId, $actor->login, $test);
+            $out = ['contactId' => $contact['id'], 'contactNumber' => $contact['number']];
+            if ($login !== null && $contact['new']) {
+                $features = \Application\Feature\FeatureFlags::fromConfiguration();
+                if ($this->consents !== null && $features->isEnabled(\Access\Consent\ConsentConfig::FEATURE)
+                        && $this->consents->dataVisibleToOthers($login)) {
+                    $this->consents->recordSent($login, \Access\Consent\ConsentConfig::STAND_SCAN, null, (int) $actor->companyId);
+                }
+                $out['standTickets'] = $this->stands->grantStandTickets($login, $test);
+            }
+            return $out;
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     /** Otevřená losování na místě; zkušební sken jen zkušební losování, ostrý jen ostrá. */
