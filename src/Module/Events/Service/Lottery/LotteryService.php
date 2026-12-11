@@ -350,6 +350,28 @@ class LotteryService {
         return [];
     }
 
+    /** B3/D2: důvod losu za stánky – stanek-1, stanek-2, … (unikátní klíč lottery, login, reason). */
+    public const REASON_STAND_PREFIX = 'stanek-';
+
+    /**
+     * B3/D2: zajistí $count losů za stánky v losování (jen přidává; odebrané obsluhou se neobnovují). Vrací počet nově přidaných.
+     */
+    public function grantStandTickets(int $lotteryId, string $loginName, int $count): int {
+        $added = 0;
+        for ($i = 1; $i <= $count; $i++) {
+            $added += $this->ticketDao->exec("INSERT IGNORE INTO lottery_ticket (lottery_id_fk, login_login_name_fk, reason)
+                VALUES (:l, :n, :r)", ['l' => $lotteryId, 'n' => $loginName, 'r' => self::REASON_STAND_PREFIX . $i]);
+        }
+        return $added;
+    }
+
+    /** B3/D2: počet losů za stánky (neodebraných) v losování. */
+    public function standTicketCount(int $lotteryId, string $loginName): int {
+        return (int) ($this->ticketDao->row("SELECT COUNT(*) AS c FROM lottery_ticket WHERE lottery_id_fk = :l
+            AND login_login_name_fk = :n AND removed IS NULL AND reason LIKE :r", ['l' => $lotteryId, 'n' => $loginName,
+            'r' => self::REASON_STAND_PREFIX . '%'])['c'] ?? 0);
+    }
+
     /** Počet platných (neodebraných) losů účastníka. */
     public function ticketCount(int $lotteryId, string $loginName): int {
         return (int) ($this->ticketDao->row("SELECT COUNT(*) AS c FROM lottery_ticket WHERE lottery_id_fk = :l

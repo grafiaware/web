@@ -97,6 +97,13 @@ $kindParam = $kinds ? $actor->stationKind : '';
         if (res.name) { resultEl.appendChild(line(res.name, '26px', true)); }
         if (res.login || res.email) { resultEl.appendChild(line([res.login, res.email].filter(Boolean).join(' · '), '16px', false)); }
         resultEl.appendChild(line(res.message || '', '18px', false));
+        if (res.contactId) {   // B3: karta kontaktu na stánku
+            var a = document.createElement('a');
+            a.href = 'events/v1/stand/contact/' + res.contactId; a.className = 'btn';
+            a.textContent = 'Karta kontaktu' + (res.contactNumber ? ' č. ' + res.contactNumber : '');
+            a.style.display = 'inline-block'; a.style.marginTop = '8px';
+            resultEl.appendChild(a);
+        }
         showPrizes(res.prizes || null);
         var tr = document.createElement('tr'), t = new Date();
         [t.toLocaleTimeString('cs-CZ', {hour: '2-digit', minute: '2-digit'}), res.name || '', res.message || ''].forEach(function (v) {
@@ -140,7 +147,9 @@ $kindParam = $kinds ? $actor->stationKind : '';
             .then(function (res) {
                 saveQueue(loadQueue().slice(1));
                 if (res.result === 'denied') { show(res); sending = false; showQueue(); return; }
-                show(res); sending = false; flush();
+                show(res); sending = false;
+                if (res.contactId && !loadQueue().length) { window.location.href = 'events/v1/stand/contact/' + res.contactId; return; }   // B3
+                flush();
             })
             .catch(function (e) {
                 sending = false;

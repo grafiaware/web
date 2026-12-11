@@ -111,6 +111,8 @@ class VisitorConsentService {
                 'zájmy o pozici' => $this->dao->exec("DELETE FROM visitor_job_request WHERE login_login_name = :l", ['l' => $loginName]),
                 'profil' => $this->dao->exec("DELETE FROM visitor_profile WHERE login_login_name = :l", ['l' => $loginName]),
                 'odpovědi ankety' => $this->dao->exec("DELETE FROM lottery_answer WHERE login_login_name_fk = :l", ['l' => $loginName]),
+                // B3: kontakt na stánku zůstane anonymně (číslo, hodnocení, pozice), poznámka zástupce se smaže
+                'kontakty na stánku' => $this->dao->exec("UPDATE stand_contact SET visitor_login = NULL, note = NULL WHERE visitor_login = :l", ['l' => $loginName]),
                 'dokumenty' => 0,
             ];
             foreach (array_keys($docIds) as $id) {

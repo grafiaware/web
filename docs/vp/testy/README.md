@@ -10,6 +10,7 @@ název `<kódy balíků>-test-<co se testuje>.md`.
 | [G0-test-program.md](G0-test-program.md) | G0 – program z databáze, přihlášení na akci, administrace programu | `vp.program` |
 | [D1-D1c-test-losovani.md](D1-D1c-test-losovani.md) | D1, D1c – losování, skener, papírové lístky | `vp.losovani` |
 | [B1-test-vstupenka-obsluha.md](B1-test-vstupenka-obsluha.md) | B1 + B2 – obsluha veletrhu, Moje vstupenka, skener stanovišť, moderátor a promítání | `vp.losovani`, `vp.obsluha`, `vp.vstupenka` |
+| [B3-test-stanek.md](B3-test-stanek.md) | B3 – karta kontaktu po skenu zástupcem, kontakty ze stánku, navštívené stánky, losy za stánky | `vp.stanek` (+ vstupenka, losování, souhlasy) |
 | [C1-test-souhlasy.md](C1-test-souhlasy.md) | C1 – souhlas návštěvníka (krok 1 a 2), odvolání s lhůtou a odpočtem, e-mail s údaji a smazání, nové podmínky, administrace | `vp.souhlasy` (+ A1, A2, profil-dokumenty, zajem-email) |
 | [R1-test-rezervace.md](R1-test-rezervace.md) | R1 – rezervace míst na přednáškách pro školy | `vp.rezervace` |
 | [F1-F2-test-odkazy.md](F1-F2-test-odkazy.md) | F1, F2 – trvalé odkazy s měřením, zdroj registrace, promo kit | `vp.odkazy` |
