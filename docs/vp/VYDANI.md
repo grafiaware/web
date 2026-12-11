@@ -2,7 +2,7 @@
 
 Postup prvního (a dalších) vydání změn Veletrhu práce do produkce – site NajdiSi na hostingu. Issue #168.
 Termín 1. vydání: nejdříve **4.–6. 12. 2026** (Petr, 26. 11.). Seznam připravil agent 28. 11. 2026, doplněno podle Petra
-28. 11.; aktualizováno 10. 12. 2026 (migrace B1, I0, I0b, Z1b, pes-model 8.29, přepínače); body **[ověřit]** vycházejí z kódu.
+28. 11.; aktualizováno 10. a 11. 12. 2026 (migrace B1, I0, I0b, Z1b, pes-model 8.29, přepínače); body **[ověřit]** vycházejí z kódu.
 
 **1. vydání = testovací nasazení na produkčním serveru** (Petr, 28. 11.): jiná subdoména, **tři nové databáze**
 (auth, red, events) s kopií aktuálních produkčních dat. Produkční struktura odpovídá baseline 2025 a nemá žurnál
@@ -54,6 +54,9 @@ Kód se nasazuje celý (`master-vp`), funkce se zapínají přepínači. Rozhodn
 | `vp.firmy-rocniky` | I0 | vypnuto | převzetí údajů zástupci – zapnout nejpozději začátkem ledna (I0, rozhodne Petr) |
 | `vp.prezentacni-nazev` | I0b | vypnuto | pole ve formuláři; zobrazení názvu pro prezentaci platí vždy |
 | `vp.obsluha`, `vp.vstupenka` | B1 | vypnuto | obsluha, kartičky, Moje vstupenka, skener; nasazení do 12. 1. 2027 |
+| `vp.qr-monitor` | B1 doplněk | vypnuto | QR na registraci pro monitor (`auth/v1/qrimage/register`); vypnuto = stránka 2026 |
+| `vp.zustat-prihlasen` | A10 | vypnuto | Zůstat přihlášen (návštěvníci, zástupci); platnost nejdéle do 28. 1. 2027 |
+| `vp.souhlasy` | C1 | vypnuto | souhlas návštěvníka, odvolání a smazání; publikování 1. verze cca 10. 1. 2027 (texty provizorní) |
 
 Bez přepínače se s vydáním změní i opravy chyb (např. #171 kdo vidí zájemce, #188 přiřazení zástupce, #190 návrat
 po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posledního vydání.
@@ -87,6 +90,10 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
       `app/Site/NajdiSi/ConfigurationRoot.local.php`, sekce `authSync`, `'secret' => '…'`. Bez něj auth na produkci odmítne
       `auth/v1/validuser` a `auth/v1/synchro` – uživatelé zůstanou přihlášení, ale účty se do events nesynchronizují
       (upozornění na webu, chyba v logu). Stejný soubor slouží auth i events, hodnota se nikde jinde nezapisuje.
+      Totéž tajemství používá C1 pro volání auth → events (`events/v1/consent/sync` – zrcadlo souhlasu, e-mail s údaji,
+      smazání); bez něj events na produkci volání odmítne a odvolání / smazání údajů v events neproběhne.
+- [ ] **Dlouhá session na den veletrhu** (A10, volitelně): `app.session.lifetime`, `gcMaxLifetime` (návrh 43200) a
+      `savePath` v `ConfigurationWeb.php` – jen na dobu veletrhu; po veletrhu vrátit 0. Složka session nesmí jít stáhnout (#271, Z16 #220).
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily: subdoména posílá přes produkční SMTP na skutečné adresy – testovat jen s vlastními adresami.
@@ -127,6 +134,7 @@ Ihned po nasazení kódu:
 | red | `20260101000013_drop_and_create_new_static`, `…14_insert_into_static_from_menu_item`, `…15_alter_menu_item_pretty_uri`, `…16_repair_menu_root_names`, `…17_drop_pomocne_tabulky` | static stránky, menu |
 | auth | `20261102000001_login_token`, `20261106000001_login_profile`, `20261106000002_registration_confirmed`, `20261110000001_role_grantors`, `20261110000002_login_profile_origin_throttle`, `20261124000001_f1_media_manager`, `20261124000002_f1_registration_source`, `20261130000001_build_operator_role` | A1, A2, A8, A9, F1, ADR 003 |
 | auth | `20261207000001_b1_staff` | B1 – obsluha (stanoviště, kartičky); funkce vypnutá |
+| auth | `20261211000001_c1_consent` | C1 – evidence souhlasů, naplánované smazání; funkce vypnutá |
 | events | `20260104000003_alter_login_pro_synchro` | Z4 |
 | events | `20261116000001_d1_create_lottery`, `20261116000002_d1c_lottery_paper` | nové tabulky, funkce vypnutá |
 | events | `20261117000001_g0_reset_event_data` | **nevratné: smaže stará data programu** (enroll, event, event_content z 2021–22) – rozhodl Petr 17. 11. |
@@ -135,6 +143,7 @@ Ihned po nasazení kódu:
 | events | `20261207000002_b1_visitor_scan`, `20261207000003_b1_visitor_scan_paper` | B1 – evidence skenů; funkce vypnutá |
 | events | `20261209000001_i0b_company_presented_name` | I0b – název pro prezentaci |
 | events | `20261209000002_z1b_login_auth_role` | Z1b – role z auth v `events.login` |
+| events | `20261211000001_c1_visitor_consent_event` | C1 – odeslání údajů firmě, zrcadlo souhlasu; funkce vypnutá |
 
 - [ ] Po migracích Stav = nic nečeká; web se načte (bez chyby „Migration drift“).
 - [ ] Jednorázově IČ vystavovatelů a úprava firem (#247, SQL `2026-12-09-ic-prvni-naplneni.sql` předané Petrovi) – na nové
