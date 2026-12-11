@@ -712,6 +712,15 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(LotteryPaperService::class)))
                     ->setStands($c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Consent\VisitorConsentService::class));   // B3
             },
+            \Events\Service\Stand\StandMailer::class => function(ContainerInterface $c) {   // B3 stánek
+                return new \Events\Service\Stand\StandMailer($c->get(MailInterface::class), $c->get(HtmlMessage::class), MailSettings::fromConfiguration());
+            },
+            \Events\Middleware\Events\Controler\Stand\StandControler::class => function(ContainerInterface $c) {
+                return (new \Events\Middleware\Events\Controler\Stand\StandControler($c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class), $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class),
+                        $c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Stand\StandMailer::class),
+                        $c->get(AuthLookup::class), $c->get(\Events\Service\Consent\VisitorConsentService::class)))->injectContainer($c);
+            },
             ScanControler::class => function(ContainerInterface $c) {
                 return (new ScanControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class), $c->get(ScanService::class),

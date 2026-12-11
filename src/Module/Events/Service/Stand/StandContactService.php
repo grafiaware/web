@@ -192,6 +192,13 @@ class StandContactService {
         return ['profile' => $profile, 'documents' => $documents];
     }
 
+    /** Sloupce profilu návštěvníka (předvyplnění zájmu o pozici z navštívených stánků). @return array<string, string> */
+    public function visitorProfileRaw(string $visitorLogin): array {
+        $p = $this->dao->row("SELECT prefix, name, surname, postfix, phone, cv_education_text, cv_skills_text
+            FROM visitor_profile WHERE login_login_name = :l", ['l' => $visitorLogin]);
+        return $p === null ? [] : array_map(fn($v) => (string) $v, $p);
+    }
+
     /** Obsah dokumentu profilu (příloha e-mailu zástupci). @return array{name: string, mime: string, content: string}|null */
     public function document(int $id): ?array {
         $d = $this->dao->row("SELECT content, document_filename, document_mimetype FROM document WHERE id = :id", ['id' => $id]);

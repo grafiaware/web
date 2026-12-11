@@ -24,6 +24,13 @@ $companyParameterRepo = $container->get(CompanyParameterRepo::class);
 $repreActions = $statusViewModel->getRepresentativeActions();
 $representative = isset($repreActions) ? $repreActions->getRepresentative(): null;
 
+// B3 (#259): stánek – skener a kontakty ze stánku
+if (isset($representative) && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.stanek')) {
+    echo Html::tag('div', ['class' => 'ui segment'],
+        Html::tag('a', ['class' => 'ui primary button', 'href' => 'events/v1/scanner'], 'Skener vstupenek na stánku')
+        . Html::tag('a', ['class' => 'ui button', 'href' => 'events/v1/stand/contacts'], 'Kontakty ze stánku'));
+}
+
 // I0 (#181, #182): převzetí údajů o firmě a pozic z minulých ročníků, zveřejnění firmy
 if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.firmy-rocniky')) {
     $companyId = isset($representative) ? $representative->getCompanyId() : null;
