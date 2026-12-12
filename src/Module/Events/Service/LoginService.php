@@ -38,22 +38,65 @@ class LoginService implements LoginServiceInterface {
     }
         
     
+    /**
+     * Přidá přihlašovací jméno do events.login (když tam není); Z1b: $role = role z auth – uloží / aktualizuje auth_role
+     * (null = role neznámá, ponechá uloženou).
+     */
     #[\Override]
-    public function setAddUserNameToEventsLogin(string $loginName): void {      
+    public function setAddUserNameToEventsLogin(string $loginName, ?string $role = null): void {
         $login = $this->loginRepo->get($loginName);
-        if ($login) {     //je v tabulce events.login                       
-                    //   $this->fileLogger?->notice("Přihlašený " .$loginName . " je validní uživatel(v single_login)." .  " a je v tabulce events.login." );                                                                 
+        if ($login) {     //je v tabulce events.login
+            if ($role !== null && $login->getAuthRole() !== $role) {
+                $login->setAuthRole($role);
+            }
         }
-        else {    //neni v tabulce events.login                                                
+        else {    //neni v tabulce events.login
             /**  @var LoginInterface $login */
             $login =  new Login();
             $login->setDeletedDueToAuth(0);
-            $login->setLoginName($loginName); 
-            $this->loginRepo->add($login);                 
-                    //    $this->fileLogger?->notice("Přihlašený " .$loginName . " je validní uživatel(v single_login)," . ' nebyl v tabulce events.login. -> a byl tam přidán.' );                             
-        }           
-//        $this->fileLogger?->notice("* " .$loginName . " je validní uživatel( je v single_login)," .
-//                                       ' pokud nebyl v tabulce events.login. -> tak tam byl přidán.' );        
-    }        
-    
+            $login->setLoginName($loginName);
+            $login->setAuthRole($role);
+            $this->loginRepo->add($login);
+        }
+    }
+
+    /**
+     * Z1b (#249): úplná synchronizace events.login podle seznamu účtů z auth (AuthSyncClient::logins()).
+     * Chybějící přidá (s rolí), změněnou roli aktualizuje, přebývající platné označí deleted_due_to_auth (a přejmenuje
+     * jako dosud). Účty už označené jako smazané nechá.
+     *
+     * @param array<string, ?string> $authLogins přihlašovací jméno => role
+     * @return array{added: int, removed: int, roleChanged: int}
+     */
+    #[\Override]
+    public function synchronizeWithAuth(array $authLogins): array {
+        $result = ['added' => 0, 'removed' => 0, 'roleChanged' => 0];
+        $present = [];
+        foreach ($this->loginRepo->findAll() as $login) {
+            /** @var LoginInterface $login */
+            if ((string) $login->getDeletedDueToAuth() !== '0') {
+                continue;
+            }
+            $name = $login->getLoginName();
+            if (!array_key_exists($name, $authLogins)) {
+                $this->setDeleteUserNameFromEventsLogin($name);
+                $result['removed']++;
+                continue;
+            }
+            $present[$name] = true;
+            if ($login->getAuthRole() !== $authLogins[$name]) {
+                $login->setAuthRole($authLogins[$name]);
+                $result['roleChanged']++;
+            }
+        }
+        $this->loginRepo->flush();     // přejmenované (smazané) a změněné role před přidáním nových – jako dosud Synchro
+        foreach ($authLogins as $name => $role) {
+            if (!isset($present[$name])) {
+                $this->setAddUserNameToEventsLogin((string) $name, $role);
+                $result['added']++;
+            }
+        }
+        return $result;
+    }
+
 }

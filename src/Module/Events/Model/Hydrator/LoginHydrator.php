@@ -32,6 +32,7 @@ class LoginHydrator  extends TypeHydratorAbstract implements HydratorInterface {
         $login->setLoginName( $this->getPhpValue( $rowData, 'login_name'))     
        
                     ->setDeletedDueToAuth( $this->getPhpValue( $rowData, 'deleted_due_to_auth'))
+                    ->setAuthRole( $this->getPhpValue( $rowData, 'auth_role'))     // Z1b (#249)
 
                     ->setCreated($this->getPhpDatetime( $rowData, 'created') )
                     ->setUpdated($this->getPhpDatetime( $rowData, 'updated') );    
@@ -51,6 +52,7 @@ class LoginHydrator  extends TypeHydratorAbstract implements HydratorInterface {
         /** @var LoginInterface $login */
          $this->setSqlValue( $rowData, 'login_name', $login->getLoginName());
          $this->setSqlValue( $rowData, 'deleted_due_to_auth', $login->getDeletedDueToAuth());
+         $this->setSqlValue( $rowData, 'auth_role', $login->getAuthRole());     // Z1b (#249)
          // created a updated jsou timestamp - readonly                
     }
 

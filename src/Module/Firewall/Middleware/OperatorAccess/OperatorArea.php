@@ -27,10 +27,23 @@ final class OperatorArea {
     ) {
     }
 
-    /** Build panel /build – na produkci jen migrace a nedestruktivní akce. */
+    /**
+     * Build panel /build – na produkci (hostingu) jen migrace.
+     * Zakázané = všechna tlačítka pod nadpisem „Panel“ až po „Migrace databází“
+     * (listconfig, createdb/dropdb, createusers/dropusers, droptables, convert, make, import).
+     */
     public static function build(): self {
-        return new self('build', 'Build panel', RoleEnum::BUILD_OPERATOR,
-            ['dropdb', 'droptables', 'dropusers', 'import', 'make', 'convert']);
+        return new self('build', 'Build panel', RoleEnum::BUILD_OPERATOR, [
+            'listconfig',
+            'createdb',
+            'dropdb',
+            'createusers',
+            'dropusers',
+            'droptables',
+            'convert',
+            'make',
+            'import',
+        ]);
     }
 
     /** #201: e-maily /authmail – testovací e-mail šablon auth, kampaně (dřív /sendmail). */

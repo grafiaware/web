@@ -9,6 +9,8 @@ use Auth\Middleware\Login\Controler\ComponentAuthControler;
 use Auth\Middleware\Login\Controler\ComponentStaticControler;
 use Auth\Middleware\Login\Controler\ConfirmControler;
 use Auth\Middleware\Login\Controler\LoginLinkControler;
+use Auth\Middleware\Login\Controler\ConsentControler;
+use Auth\Middleware\Login\Controler\ConsentAdminControler;
 use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
@@ -46,6 +48,14 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/auth/v1/registerapplication/:loginname', RegistrationControler::class, 'registerapplication', null),
             new RouteDefinition('GET', '/auth/v1/confirm/:uid', ConfirmControler::class, 'confirm', null),
             new RouteDefinition('POST', '/auth/v1/confirm/:uid', ConfirmControler::class, 'confirmAndLogin', MutationResponseMode::BROWSER_FORM, 'vp.registrace-emailem'),
+            // C1 souhlasy (#263)
+            new RouteDefinition('GET', '/auth/v1/consent', ConsentControler::class, 'page', null, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/consent', ConsentControler::class, 'grant', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
+            new RouteDefinition('GET', '/auth/v1/consent/revoke', ConsentControler::class, 'revokePage', null, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/consent/revoke', ConsentControler::class, 'revoke', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
+            new RouteDefinition('GET', '/auth/v1/admin/consents', ConsentAdminControler::class, 'page', null, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/admin/consents/newterms', ConsentAdminControler::class, 'newTerms', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
+            new RouteDefinition('POST', '/auth/v1/admin/consents/deletions', ConsentAdminControler::class, 'deletions', MutationResponseMode::BROWSER_FORM, 'vp.souhlasy'),
             new RouteDefinition('POST', '/auth/v1/loginlink', LoginLinkControler::class, 'send', MutationResponseMode::BROWSER_FORM, 'vp.prihlaseni-odkazem'),
             new RouteDefinition('GET', '/auth/v1/loginlink/:token', LoginLinkControler::class, 'page', null, 'vp.prihlaseni-odkazem'),
             new RouteDefinition('POST', '/auth/v1/loginlink/:token', LoginLinkControler::class, 'login', MutationResponseMode::BROWSER_FORM, 'vp.prihlaseni-odkazem'),
@@ -71,6 +81,7 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/auth/v1/staff/card/:token', StaffControler::class, 'cardPage', null, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/staff/card/:token', StaffControler::class, 'cardLogin', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('GET', '/auth/v1/admin/staff', StaffAdminControler::class, 'page', null, 'vp.obsluha'),
+            new RouteDefinition('POST', '/auth/v1/admin/remember/revokeall', StaffAdminControler::class, 'revokeRemembered', MutationResponseMode::BROWSER_FORM, 'vp.zustat-prihlasen'),   // A10
             new RouteDefinition('POST', '/auth/v1/admin/staff/station', StaffAdminControler::class, 'createStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/rename', StaffAdminControler::class, 'renameStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),
             new RouteDefinition('POST', '/auth/v1/admin/staff/station/:login/activate', StaffAdminControler::class, 'activateStation', MutationResponseMode::BROWSER_FORM, 'vp.obsluha'),

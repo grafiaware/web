@@ -13,6 +13,10 @@ use FrontControler\FrontControlerAbstract;
 use Application\Feature\FeatureFlags;
 use Auth\Service\AuthMailer;
 use Auth\Service\LoginTokenService;
+use Auth\Service\Remember\RememberLoginService;
+use Auth\Service\Consent\ConsentService;
+use Auth\Service\Consent\ConsentSession;
+use Pes\Http\Request\RequestParams;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountOrigin;
 use Auth\Service\LoginLog;
@@ -80,7 +84,72 @@ class LoginControlerAbstract extends FrontControlerAbstract {
             $displayName = $this->container->get(DisplayNameService::class)->get($loginAggregateFull->getLoginName());
         }
         $security->setInfo(SecurityInterface::INFO_DISPLAY_NAME, $displayName);
+        try {
+            $this->consentNeeded = ConsentSession::refresh($security, $this->container->get(ConsentService::class), $this->featureFlags());   // C1
+        } catch (\Throwable $e) {
+            $this->consentNeeded = false;   // chyba souhlasů nesmí zabránit přihlášení
+        }
         return $security;
+    }
+
+    /** C1: po startUserContext – má návštěvník vidět stránku souhlasu? */
+    private bool $consentNeeded = false;
+
+    /**
+     * C1 (#263): po přihlášení návštěvníka bez platného souhlasu (nebo s běžící lhůtou před smazáním) přesměruje
+     * na stránku souhlasu místo výchozí odpovědi. Volat s odpovědí přihlášení (před withRememberCookie).
+     */
+    protected function withConsentRedirect(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+        return $this->consentNeeded ? $this->createResponseRedirectSeeOther($request, 'auth/v1/consent') : $response;
+    }
+
+    /**
+     * A10: zaškrtnuté „Zůstat přihlášen“ (pole `remember`) a povolená role → trvalý token v cookie.
+     * Volat po úspěšném přihlášení s odpovědí, kterou kontrolér vrací.
+     */
+    protected function withRememberCookie(ServerRequestInterface $request, ResponseInterface $response,
+            ?LoginAggregateFullInterface $loginAggregateFull): ResponseInterface {
+        if ($loginAggregateFull === null || !$this->featureFlags()->isEnabled(RememberLoginService::FEATURE)
+                || !(new RequestParams())->getParsedBodyParam($request, RememberLoginService::FIELD, false)) {
+            return $response;
+        }
+        try {
+            /** @var RememberLoginService $remember */
+            $remember = $this->container->get(RememberLoginService::class);
+            $issued = $remember->issue($loginAggregateFull->getLoginName(), $loginAggregateFull->getCredentials()?->getRoleFk());
+            if ($issued === null) {
+                return $response;
+            }
+            return $response->withAddedHeader('Set-Cookie', $remember->setCookieHeader($issued[0], $issued[1],
+                    $this->getBasePath($request), RememberLoginService::isHttps($request)));
+        } catch (\Throwable $e) {
+            return $response;   // trvalé přihlášení nesmí zabránit přihlášení
+        }
+    }
+
+    /** A10: nabídnout zaškrtávátko „Zůstat přihlášen“? */
+    protected function rememberFieldEnabled(): bool {
+        return $this->featureFlags()->isEnabled(RememberLoginService::FEATURE);
+    }
+
+    /** A10: odhlášení – zneplatní token z cookie a cookie smaže. */
+    protected function withoutRememberCookie(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+        if (!$this->featureFlags()->isEnabled(RememberLoginService::FEATURE)) {
+            return $response;
+        }
+        /** @var RememberLoginService $remember */
+        $remember = $this->container->get(RememberLoginService::class);
+        $token = (string) ($request->getCookieParams()[$remember->cookieName()] ?? '');
+        if ($token === '') {
+            return $response;
+        }
+        try {
+            $remember->revoke($token);
+        } catch (\Throwable $e) {
+            // cookie se smaže i při chybě DB
+        }
+        return $response->withAddedHeader('Set-Cookie', $remember->setCookieHeader(null, null,
+                $this->getBasePath($request), RememberLoginService::isHttps($request)));
     }
 
     /**
@@ -104,7 +173,7 @@ class LoginControlerAbstract extends FrontControlerAbstract {
      * Akce se provádí až POSTem – GET odkaz z e-mailu může otevřít i bezpečnostní skener pošty.
      */
     protected function createActionPageResponse(ServerRequestInterface $request, string $title, string $text,
-            string $formRestUri = '', string $buttonText = '', array $passwordField = []): ResponseInterface {
+            string $formRestUri = '', string $buttonText = '', array $passwordField = [], bool $rememberField = false): ResponseInterface {
         $html = (string) (new ViewFactory())->phpTemplateView(__DIR__ . '/Pages/action.php', [
                 'title' => $title,
                 'text' => $text,
@@ -113,6 +182,7 @@ class LoginControlerAbstract extends FrontControlerAbstract {
                 'homeUrl' => $this->getBasePath($request),
                 // A6: volitelné pole pro nové heslo ['name', 'pattern', 'info', 'error']
                 'passwordField' => $passwordField,
+                'rememberField' => $rememberField,   // A10 Zůstat přihlášen
             ])->setRenderer(new PhpTemplateRenderer());
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }

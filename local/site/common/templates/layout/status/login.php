@@ -5,6 +5,7 @@ use Application\Feature\FeatureFlags;
 $features = FeatureFlags::fromConfiguration();
 $loginByEmail = $features->isEnabled('vp.registrace-emailem');   // A1
 $loginLink = $features->isEnabled('vp.prihlaseni-odkazem');      // A2
+$remember = $features->isEnabled('vp.zustat-prihlasen');         // A10
 ?>
 
     <!--prihlaseni je modalni okno, jde zavrit pouze pri stisku buttonu 'zavrit'-->
@@ -36,6 +37,14 @@ $loginLink = $features->isEnabled('vp.prihlaseni-odkazem');      // A2
                 <div class="field">
                     <label>Heslo</label>
                     <input type="password" name="<?=ConfigurationCache::auth()['fieldNameHeslo']?>" placeholder="Heslo" required>
+                </div>
+                <?php endif; ?>
+                <?php if ($remember): ?>
+                <div class="field">
+                    <div class="ui checkbox">
+                        <input type="checkbox" name="remember" value="1" id="login-remember">
+                        <label for="login-remember">Zůstat přihlášen/a na tomto zařízení</label>
+                    </div>
                 </div>
                 <?php endif; ?>
                 <div class="ui fluid large buttons">

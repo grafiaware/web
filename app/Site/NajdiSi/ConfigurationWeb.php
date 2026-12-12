@@ -47,6 +47,11 @@ class ConfigurationWeb extends ConfigurationConstants {
             # Konfigurace session loggeru
             #
             SessionServicesConfigurator::SESSION_NAME_SERVICE => 'www_na_session',
+            // A10: délka session – 0 / null = beze změny (cookie do zavření prohlížeče, úklid podle php.ini).
+            // Den veletrhu (návrh): lifetime 43200 (12 h), gcMaxLifetime 43200, savePath 'Sessions' (složka mimo public, zapisovatelná).
+            'app.session.lifetime' => 0,
+            'app.session.gcMaxLifetime' => 0,
+            'app.session.savePath' => '',
             'app.logs.session.file' => 'Session.log',
             'app.logs.session.type' => FileLogger::REWRITE_LOG,
             #

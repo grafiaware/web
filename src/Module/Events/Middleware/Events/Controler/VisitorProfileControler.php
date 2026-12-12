@@ -138,6 +138,9 @@ class VisitorProfileControler extends FrontControlerAbstract {
      * @return type
      */
     public function addVisitorProfile(ServerRequestInterface $request) {
+        if (($denied = $this->consentDenied($request)) !== null) {   // C1: bez souhlasu nic do profilu
+            return $denied;
+        }
         $loginAggregateCredentials = $this->statusSecurityRepo->get()->getLoginAggregate();
         if (!isset($loginAggregateCredentials)) {
             $response = (new ResponseFactory())->createResponse()->withStatus(401);  // Unathorized
@@ -159,6 +162,9 @@ class VisitorProfileControler extends FrontControlerAbstract {
     }
     
     public function updateVisitorProfile(ServerRequestInterface $request, $loginName) {
+        if (($denied = $this->consentDenied($request)) !== null) {   // C1: bez souhlasu nic do profilu
+            return $denied;
+        }
         $loginAggregateCredentials = $this->statusSecurityRepo->get()->getLoginAggregate();
         if (!isset($loginAggregateCredentials)) {
             $response = (new ResponseFactory())->createResponse()->withStatus(401);  // Unathorized
@@ -388,6 +394,9 @@ class VisitorProfileControler extends FrontControlerAbstract {
      * @return type
      */
     public function addupdateDocument (ServerRequestInterface $request, $parentId, $type ) {
+        if (($denied = $this->consentDenied($request)) !== null) {   // C1: bez souhlasu nic do profilu
+            return $denied;
+        }
         $loginAggregateCredentials = $this->statusSecurityRepo->get()->getLoginAggregate();
         if (!isset($loginAggregateCredentials)) {
             return (new ResponseFactory())->createResponse()->withStatus(401);  // Unauthorized
@@ -516,6 +525,9 @@ class VisitorProfileControler extends FrontControlerAbstract {
      * @param ServerRequestInterface $request
      */
     public function uploadVisitorFile(ServerRequestInterface $request) {
+        if (($denied = $this->consentDenied($request)) !== null) {   // C1: bez souhlasu nic do profilu
+            return $denied;
+        }
 
         //TODO: self::UPLOADED_KEY -rozlišit uploady z jednotlivých metod
 
@@ -734,5 +746,17 @@ class VisitorProfileControler extends FrontControlerAbstract {
 //        return $response ?? null;
 
     }
-}
 
+    /**
+     * C1 (#263): návštěvník bez platného souhlasu (vp.souhlasy) nesmí ukládat osobní, pracovní údaje ani dokumenty.
+     * Vrací odpověď s výzvou, nebo null (smí).
+     */
+    private function consentDenied(ServerRequestInterface $request): ?\Psr\Http\Message\ResponseInterface {
+        if (\Access\Consent\ConsentState::mayUsePersonalData($this->statusSecurityRepo->get())) {
+            return null;
+        }
+        $this->addFlashMessage('Údaje do profilu lze ukládat až po udělení souhlasu se zpracováním osobních údajů – '
+            . 'stránka „Souhlas se zpracováním osobních údajů“ (auth/v1/consent). Nic nebylo uloženo.', FlashSeverityEnum::WARNING);
+        return $this->redirectSeeLastGet($request);
+    }
+}

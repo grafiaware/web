@@ -28,6 +28,8 @@ final class LotteryConfig {
         public readonly string $joinedMailSender = 'info',
         public readonly string $timezone = 'Europe/Prague',
         public readonly int $paperPerPage = 4,   // D1c: lístků na stránku A4 při tisku (4 nebo 2)
+        public readonly int $standsPerTicket = 0,    // B3/D2: za každých N různých stánků 1 los navíc (0 = vypnuto)
+        public readonly int $maxStandTickets = 0,    // B3/D2: nejvýše M losů za stánky
     ) {
     }
 
@@ -44,11 +46,21 @@ final class LotteryConfig {
             (string) ($c['mail']['sender'] ?? $d->joinedMailSender),
             (string) ($c['timezone'] ?? $d->timezone),
             in_array($perPage, [2, 4], true) ? $perPage : $d->paperPerPage,
+            max(0, (int) ($c['standTickets']['standsPerTicket'] ?? 0)),
+            max(0, (int) ($c['standTickets']['maxTickets'] ?? 0)),
         );
     }
 
     public static function fromConfiguration(): self {
         return self::fromArray(ConfigurationCache::lottery());
+    }
+
+    /** B3/D2: počet losů za $stands různých navštívených stánků. */
+    public function standTickets(int $stands): int {
+        if ($this->standsPerTicket <= 0 || $this->maxStandTickets <= 0) {
+            return 0;
+        }
+        return min(intdiv(max(0, $stands), $this->standsPerTicket), $this->maxStandTickets);
     }
 
     /** Minuty prodloužení pro akci, nebo null (akce platnost neprodlužuje). */

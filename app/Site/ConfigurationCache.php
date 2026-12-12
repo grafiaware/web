@@ -198,6 +198,22 @@ class ConfigurationCache {
     }
 
     /**
+     * Z1b (#249): synchronizace účtů auth → events – volitelná metoda Site\{Site}\ConfigurationEvents::loginSync();
+     * jinak prázdné pole (bez automatické synchronizace, bez tajemství).
+     */
+    public static function loginSync(): array {
+        if (isset(self::$cache['loginSync'])) {
+            return self::$cache['loginSync'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationEvents';
+        $result = (class_exists($fqcn) && method_exists($fqcn, 'loginSync')) ? $fqcn::loginSync() : [];
+        if (!is_array($result)) {
+            throw new LogicException("$fqcn::loginSync() must return array");
+        }
+        return self::$cache['loginSync'] = $result;
+    }
+
+    /**
      * I0 (#181): ročníky firem – volitelná metoda Site\{Site}\ConfigurationEvents::companyYear().
      * Site bez ní vrací prázdné pole (aktuální ročník = nejvyšší nearchivní ročník v company_version).
      */
@@ -352,6 +368,25 @@ class ConfigurationCache {
 
     public static function consent() {
         return self::resolve('consent');
+    }
+
+    /**
+     * C1 (#263): texty souhlasů s verzí – volitelná metoda Site\{Site}\ConfigurationConsent::consentTexts();
+     * site bez ní vrací prázdné pole (souhlasy C1 nejsou).
+     */
+    public static function consentTexts(): array {
+        if (isset(self::$cache['consentTexts'])) {
+            return self::$cache['consentTexts'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationConsent';
+        $result = [];
+        if (class_exists($fqcn) && method_exists($fqcn, 'consentTexts')) {
+            $result = $fqcn::consentTexts();
+            if (!is_array($result)) {
+                throw new LogicException("$fqcn::consentTexts() must return array");
+            }
+        }
+        return self::$cache['consentTexts'] = $result;
     }
 }
 

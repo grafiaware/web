@@ -104,3 +104,11 @@ zneplatnění; nová kartička stanoviště starou zruší. Jméno obsluhy je ne
     <input type="tel" id="person-pin" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="off">
     <button type="submit" class="full">Přidat jméno</button>
 </form>
+
+<?php if (!empty($rememberEnabled)): ?>
+<h2 id="trvale">Zůstat přihlášen</h2>
+<p>Zruší všechna trvalá přihlášení návštěvníků a zástupců firem (po veletrhu, při ztrátě telefonu). Přihlášení, která právě běží, skončí s vypršením session.</p>
+<form method="POST" action="auth/v1/admin/remember/revokeall" onsubmit="return confirm('Zrušit všechna trvalá přihlášení?');">
+    <button type="submit" class="secondary">Zrušit všechna trvalá přihlášení</button>
+</form>
+<?php endif; ?>

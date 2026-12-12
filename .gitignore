@@ -21,3 +21,6 @@ app/Site/*/ConfigurationRoot.local.php
 
 # záložní log pes-logger (#240)
 /panic.log
+
+# A10 – vlastní složka session (app.session.savePath)
+/Sessions/

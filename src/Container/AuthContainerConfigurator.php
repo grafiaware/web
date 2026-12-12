@@ -41,10 +41,19 @@ use Auth\Model\Hydrator\RegistrationHydrator;
 use Auth\Model\Repository\RegistrationRepo;
 use Auth\Model\Dao\LoginTokenDao;
 use Auth\Service\LoginTokenService;
+use Auth\Service\Remember\RememberLoginService;
+use Auth\Model\Dao\Consent\ConsentDao;
+use Auth\Service\Consent\ConsentService;
+use Auth\Service\Consent\EventsConsentClient;
+use Auth\Service\Consent\ConsentDeletionService;
+use Auth\Middleware\Login\Controler\ConsentAdminControler;
+use Access\Consent\ConsentConfig;
 use Auth\Service\LoginNameGenerator;
 use Auth\Service\DisplayNameService;
 use Auth\Service\AccountService;
 use Auth\Service\EventsLoginWriter;
+use Auth\Service\AuthSyncService;
+use Access\AuthSync\AuthSyncKey;
 use Auth\Service\UnconfirmedRegistrationCleaner;
 use Auth\Model\Dao\LoginProfileDao;
 use Auth\Model\Dao\RegistrationSourceDao;
@@ -80,6 +89,7 @@ use Pes\Database\Handler\HandlerInterface;
 // controller
 use Auth\Middleware\Login\Controler\LoginLogoutControler;
 use Auth\Middleware\Login\Controler\LoginLinkControler;
+use Auth\Middleware\Login\Controler\ConsentControler;
 use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
@@ -293,6 +303,15 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
             LoginTokenService::class => function(ContainerInterface $c) {
                 return new LoginTokenService($c->get(LoginTokenDao::class));
             },
+            ConsentDao::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return new ConsentDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            ConsentService::class => function(ContainerInterface $c) {
+                return new ConsentService($c->get(ConsentDao::class), ConsentConfig::fromConfiguration());
+            },
+            RememberLoginService::class => function(ContainerInterface $c) {   // A10 Zůstat přihlášen
+                return RememberLoginService::fromConfiguration($c->get(LoginTokenService::class), $c->get(LoginTokenDao::class));
+            },
             LoginProfileDao::class => function(ContainerInterface $c) {
                 return new LoginProfileDao(
                         $c->get(Handler::class),
@@ -430,13 +449,17 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(AccessPresentation::class)
                 )->injectContainer($c);  // inject component kontejner
             },
+            // Z1b (#249): synchronizace účtů do events – data z auth DB, sdílené tajemství z konfigurace
+            AuthSyncService::class => function(ContainerInterface $c) {
+                return new AuthSyncService($c->get(LoginDao::class), $c->get(CredentialsDao::class));
+            },
             SynchroControler::class =>   function(ContainerInterface $c) {
                 return (new SynchroControler(
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class),      
-                        //$c->get(LoginAggregateFullRepo::class)      
-                        $c->get(LoginRepo::class)      
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(AuthSyncService::class),
+                        AuthSyncKey::fromConfig(ConfigurationCache::auth()['authSync'] ?? null)
                         )
                     )->injectContainer($c);  // inject component kontejner
             },        
@@ -527,6 +550,29 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusPresentationRepo::class),
                         $c->get(\Auth\Service\Staff\StaffAccessService::class),
                         $c->get(QrImageGenerator::class))
+                    )->injectContainer($c);
+            },
+            EventsConsentClient::class => function(ContainerInterface $c) {   // C1 – volání events
+                return EventsConsentClient::fromConfiguration();
+            },
+            ConsentDeletionService::class => function(ContainerInterface $c) {
+                return new ConsentDeletionService($c->get(ConsentService::class), $c->get(ConsentDao::class), $c->get(EventsConsentClient::class));
+            },
+            ConsentAdminControler::class => function(ContainerInterface $c) {
+                return (new ConsentAdminControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(ConsentService::class),
+                        $c->get(ConsentDeletionService::class))
+                    )->injectContainer($c);
+            },
+            ConsentControler::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return (new ConsentControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(ConsentService::class))
                     )->injectContainer($c);
             },
             LoginLinkControler::class => function(ContainerInterface $c) {

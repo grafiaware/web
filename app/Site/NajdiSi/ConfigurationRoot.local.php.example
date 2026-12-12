@@ -4,6 +4,10 @@
  * - roleGrantor   – global_role_grantor, A9 (docs/vp/zadani/A9.md): přidělování rolí a správa účtů,
  * - buildOperator – global_build_operator, ADR 003 (docs/architektura/003-pristup-build.md): Build panel /build
  *                   (migrace i tehdy, když web nefunguje).
+ * - authSync      – Z1b (docs/vp/zadani/Z1b.md): sdílené tajemství, kterým se events prokazuje při volání auth
+ *                   (auth/v1/synchro, auth/v1/validuser). Vytvoření: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+ *                   Na produkci povinné – bez něj auth volání odmítne (uživatelé zůstanou přihlášení, synchronizace účtů
+ *                   do events neproběhne). Ve vývoji / Dockeru lze vynechat.
  *
  * Zkopírujte jako ConfigurationRoot.local.php (stejná složka) JEN na serveru – soubor je v .gitignore a nesmí do gitu.
  * Hash hesla vytvořte (pro každý účet zvlášť):  php scripts/global-account-hash.php
@@ -25,5 +29,8 @@ return [
         'loginName' => 'global_build_operator',
         'passwordHash' => '',
         'valid' => '02:00',     // hh:mm – platnost od poslední změny tohoto souboru
+    ],
+    'authSync' => [
+        'secret' => '',         // 64 znaků hex; stejná hodnota pro auth i events (jeden soubor na serveru)
     ],
 ];

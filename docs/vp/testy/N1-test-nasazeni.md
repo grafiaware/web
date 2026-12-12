@@ -140,6 +140,7 @@ funkce se pak zapínají přepínači.
 | events | `20261207000002_b1_visitor_scan` | B1 evidence skenů vstupenek, zkušební losování |
 | events | `20261207000003_b1_visitor_scan_paper` | B1 útržek papírového lístku jako vstupenka |
 | events | `20261209000001_i0b_company_presented_name` | I0b název firmy pro prezentaci (`company.presented_name`) |
+| events | `20261209000002_z1b_login_auth_role` | Z1b role účtu z auth v `events.login` (`auth_role`) |
 | auth | `20261207000001_b1_staff` | B1 obsluha veletrhu (role `staff`, stanoviště, osoby s PINem) |
 
 ## 5. Supervisor bez přístupu k Build panelu

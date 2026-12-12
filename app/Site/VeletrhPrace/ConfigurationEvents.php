@@ -40,6 +40,12 @@ class ConfigurationEvents extends ConfigurationConstants {
             'dbEvents.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'events',
             #
             ###################################
+            # Runtime účet DB events (site konfigurace; dříve sdílený kontejner s hodnotami NajdiSi)
+            #
+            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'events_everyone',
+            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'events_everyone',
+            #
+            ###################################
             # Konfigurace logu databáze
             #
             'dbEvents.logs.db.directory' => 'Logs/Events',

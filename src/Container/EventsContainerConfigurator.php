@@ -87,6 +87,7 @@ use Events\Middleware\Events\Controler\ComponentEventsControler;
 use Events\Middleware\Events\Controler\LoginSyncControler;
 
 use Events\Middleware\Events\Controler\SynchroControler;
+use Events\Middleware\Events\Controler\Consent\EventsConsentControler;
 use Events\Middleware\Events\Controler\RepresentationControler;
 use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\JobControler;
@@ -159,6 +160,8 @@ use Events\Service\Lottery\LotteryMailer;
 use Events\Service\Lottery\LotteryPaperService;
 use Events\Service\Lottery\LotteryScanService;
 use Events\Service\Scan\ScanConfig;
+use Events\Service\LoginSync\AuthSyncClient;
+use Events\Service\LoginSync\LoginSyncConfig;
 use Events\Service\Lottery\LotteryDisplayService;
 use Events\Model\Dao\Lottery\LotteryDao;
 use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
@@ -704,9 +707,19 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             },
             // B1 (#234): skener vstupenek
             ScanService::class => function(ContainerInterface $c) {
-                return new ScanService($c->get(VisitorScanDao::class), ScanConfig::fromConfiguration(), $c->get(LotteryService::class),
+                return (new ScanService($c->get(VisitorScanDao::class), ScanConfig::fromConfiguration(), $c->get(LotteryService::class),
                         $c->get(LotteryScanService::class), $c->get(LotteryDrawService::class), $c->get(AuthLookup::class),
-                        $c->get(LotteryPaperService::class));
+                        $c->get(LotteryPaperService::class)))
+                    ->setStands($c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Consent\VisitorConsentService::class));   // B3
+            },
+            \Events\Service\Stand\StandMailer::class => function(ContainerInterface $c) {   // B3 stánek
+                return new \Events\Service\Stand\StandMailer($c->get(MailInterface::class), $c->get(HtmlMessage::class), MailSettings::fromConfiguration());
+            },
+            \Events\Middleware\Events\Controler\Stand\StandControler::class => function(ContainerInterface $c) {
+                return (new \Events\Middleware\Events\Controler\Stand\StandControler($c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class), $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class),
+                        $c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Stand\StandMailer::class),
+                        $c->get(AuthLookup::class), $c->get(\Events\Service\Consent\VisitorConsentService::class)))->injectContainer($c);
             },
             ScanControler::class => function(ContainerInterface $c) {
                 return (new ScanControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
@@ -773,12 +786,25 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                 return (new SynchroControler(
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class),     
-                        $c->get(LoginRepo::class)
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(LoginService::class),
+                        $c->get(AuthSyncClient::class),
+                        $c->get(LoginSyncConfig::class)
                         )
                     )->injectContainer($c);  // inject component kontejner
             },
                     
+            EventsConsentControler::class => function(ContainerInterface $c) {   // C1 souhlasy – volání z auth
+                return (new EventsConsentControler(
+                        $c->get(StatusSecurityRepo::class),
+                        $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class),
+                        $c->get(\Events\Service\Consent\VisitorConsentService::class),
+                        new \Access\AuthSync\AuthSyncKey($c->get(LoginSyncConfig::class)->secret, true)
+                        )
+                    )->injectContainer($c);
+            },
+
             RepresentationControler::class => function(ContainerInterface $c) {
                 return (new RepresentationControler(
                         $c->get(StatusSecurityRepo::class),
@@ -1128,15 +1154,22 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             },
                     
                     
+            // Z1b (#249): synchronizace účtů auth → events
+            LoginSyncConfig::class => function(ContainerInterface $c) {
+                return LoginSyncConfig::fromConfiguration();
+            },
+            AuthSyncClient::class => function(ContainerInterface $c) {
+                return new AuthSyncClient($c->get(LoginSyncConfig::class));
+            },
             ValidatingService::class => function(ContainerInterface $c) {
                 return new ValidatingService(
                     $c->get(StatusSecurityRepo::class),
                     $c->get(StatusFlashRepo::class),
                     $c->get(StatusPresentationRepo::class),
-                    //$c->get(LoginRepo::class),   
-                    $c->get(LoginService::class),                          
-                        
-                    $c->get('EventsValidateUserLogger')
+                    $c->get(LoginService::class),
+                    $c->get('EventsValidateUserLogger'),
+                    $c->get(AuthSyncClient::class),
+                    $c->get(LoginSyncConfig::class)
                 );
             },
                     

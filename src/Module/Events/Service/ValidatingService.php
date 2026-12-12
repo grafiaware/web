@@ -24,6 +24,8 @@ use LogicException;
 
 
 use Status\Model\Enum\FlashSeverityEnum;
+use Events\Service\LoginSync\AuthSyncClient;
+use Events\Service\LoginSync\LoginSyncConfig;
 
 
 /**
@@ -38,6 +40,8 @@ class ValidatingService implements ValidatingServiceInterface {
     //private $loginRepo;
     private $loginService;    
     private $fileLogger;
+    private AuthSyncClient $authClient;
+    private LoginSyncConfig $syncConfig;
    
      
     public function __construct(
@@ -46,8 +50,12 @@ class ValidatingService implements ValidatingServiceInterface {
             StatusPresentationRepo $statusPresentationRepo,               
             LoginServiceInterface $loginService,
             
-            ?FileLogger $fileLogger = null
+            ?FileLogger $fileLogger = null,
+            ?AuthSyncClient $authClient = null,     // Z1b (#249)
+            ?LoginSyncConfig $syncConfig = null
             ) {        
+        $this->syncConfig = $syncConfig ?? new LoginSyncConfig();
+        $this->authClient = $authClient ?? new AuthSyncClient($this->syncConfig);
             
         $this->statusSecurityRepo = $statusSecurityRepo;
         $this->statusFlashRepo = $statusFlashRepo;
@@ -72,15 +80,16 @@ class ValidatingService implements ValidatingServiceInterface {
                 //$validatedUserName="Xxx";
                 try {
                     //validovat                    
-                    $this->validateUserByAuthServer($request, $validatedUserName);
-                    // řádek events.login podle uživatele v session (oprávnění už drží session)
-                    $this->loginService->setAddUserNameToEventsLogin($validatedUserName);
+                    $role = $this->validateUserByAuthServer($request, $validatedUserName);
+                    // řádek events.login podle uživatele v session (oprávnění už drží session); Z1b: s rolí z auth
+                    $this->loginService->setAddUserNameToEventsLogin($validatedUserName, $role);
 //                    $this->fileLogger?->notice("* " . $validatedUserName . " je validní uživatel( je v single_login)," .
 //                                       ' pokud nebyl v tabulce events.login. -> tak tam byl přidán.' ); 
                     // pokus o HTTP synchronizaci v této session už proběhl
                     if (!$security->isUserNameVerifiedWithinSession($validatedUserName)) {
                         $security->addUserNameVerifiedWithinSession($validatedUserName);
                     }                    
+                    $this->synchronizeForAdministrator($request, $security, $role);
                 }
                 catch (ValidatingException $e) {
                     // auth účet výslovně nezná — session končí, events.login se označí
@@ -115,44 +124,43 @@ class ValidatingService implements ValidatingServiceInterface {
     /**
      * Viditelnost protected kvůli testu reakce na výjimku bez skutečného HTTP.
      */
-    protected function validateUserByAuthServer( ServerRequestInterface $request, string $validatedUserName ):void {                               
-
-        $scheme = $request->getUri()->getScheme();
-        $host = $request->getUri()->getHost();
-        $ruri = $this->getUriInfo($request)->getRestUri();
-        $rap =$this->getUriInfo($request)->getRootAbsolutePath();
-        $sp = $this->getUriInfo($request)->getSubdomainPath();        
-        $url = "$scheme://$host$sp"."auth/v1/validuser";
-        // options pro stream_context_create() vždy definuj s položkou http
-        // url adresu pro file_get_contents(url, ..) definuj: https://....
-        // use key 'http' even if you send the request to https://...
-        $json = json_encode([$validatedUserName]);
-        $options = [
-            'http' => [
-                'header' => "Content-type: application/json",
-                //'header' => "Cookie: XDEBUG_SESSION=netbeans-xdebug\r\n",
-                'method' => 'POST' ,
-                'content' => $json,
-            ],
-        ];        
-        //--------------      
-        $context = stream_context_create($options);
-        $result = file_get_contents($url, false, $context);   //posle  na url, vysledek z auth ...content pak priradi do result      
-        //--------------        
-        //** zkouska    $result=false;
-        if ($result!==false) {
-            $resultData = json_decode($result, true);            
-            if ($resultData ['validFromAuth'] == 'invalidUser')  {
-                throw new ValidatingException("validateUserByAuthServer: Uživatel není validní.");              
-            }        
-        } else {                                                      
-            throw new ConnectionException("validateUserByAuthServer: Spojeni se nezdařilo. Nelze validovat(ověřit) uživatele.");            
-        }                               
+    protected function validateUserByAuthServer( ServerRequestInterface $request, string $validatedUserName ): ?string {
+        $res = $this->authClient->validUser($request, $validatedUserName);     // ConnectionException při výpadku / odmítnutí
+        if (!$res['valid']) {
+            throw new ValidatingException("validateUserByAuthServer: Uživatel není validní.");
+        }
+        return $res['role'];
     }
-    
-            
-    
-    
+
+    /**
+     * Z1b (#249): přihlášený administrátor events (role z ConfigurationEvents::loginSync()['adminRoles']) spustí úplnou
+     * synchronizaci účtů auth → events.login, nejvýš jednou za intervalSeconds (čas poslední v session). Výpadek auth
+     * = upozornění, stránka se sestaví s dosavadními daty; další pokus až po intervalu.
+     */
+    private function synchronizeForAdministrator(ServerRequestInterface $request, SecurityInterface $security, ?string $role): void {
+        if (!$this->syncConfig->isAdminRole($role)) {
+            return;
+        }
+        $now = time();
+        $last = $security->getInfo(LoginSyncConfig::INFO_LAST_SYNC);
+        if (!$this->syncConfig->isDue(is_int($last) ? $last : null, $now)) {
+            return;
+        }
+        $security->setInfo(LoginSyncConfig::INFO_LAST_SYNC, $now);
+        try {
+            $res = $this->loginService->synchronizeWithAuth($this->synchronizationLogins($request));
+            $this->fileLogger?->info("Synchronizace účtů auth → events: přidáno {$res['added']}, označeno {$res['removed']}, role změněna {$res['roleChanged']}.");
+        } catch (ConnectionException $e) {
+            $this->fileLogger?->error($e->getMessage());
+            $this->reportFailedHttpSync('Spojení s auth serverem se nezdařilo – seznam účtů nemusí být aktuální (synchronizace proběhne znovu za chvíli, nebo použijte Synchro).');
+        }
+    }
+
+    /** Účty z auth; viditelnost protected kvůli testům bez skutečného HTTP. */
+    protected function synchronizationLogins(ServerRequestInterface $request): array {
+        return $this->authClient->logins($request);
+    }
+
      /**
      * Pomocná metoda - získá base path z objektu UriInfo, který byl vložen do requestu jako atribut s jménem AppFactory::URI_INFO_ATTRIBUTE_NAME v AppFactory.
      *
@@ -170,15 +178,12 @@ class ValidatingService implements ValidatingServiceInterface {
      * Výpadek HTTP synchronizace. Zpráva se hned uloží do flash, protože cascade
      * požadavek session zavře dřív, než FlashStatus stihne storeMessages().
      */
-    private function reportFailedHttpSync(): void {
+    private function reportFailedHttpSync(string $message = 'Spojení s auth serverem se nezdařilo, účet se nepodařilo synchronizovat. Přihlášení zůstává.'): void {
         $flash = $this->statusFlashRepo->get();
         if ($flash === null) {
             return;
         }
-        $flash->setMessage(
-            'Spojení s auth serverem se nezdařilo, účet se nepodařilo synchronizovat. Přihlášení zůstává.',
-            FlashSeverityEnum::WARNING
-        );
+        $flash->setMessage($message, FlashSeverityEnum::WARNING);
         $flash->storeMessages();
     }
     

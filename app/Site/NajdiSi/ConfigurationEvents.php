@@ -47,6 +47,9 @@ class ConfigurationEvents extends ConfigurationConstants {
             'scan' => ['maxOfflineMinutes' => 240],   // starší sken z fronty offline server odmítne
             'mail' => ['sender' => 'info'],           // odesílatel e-mailu po zapojení (MailSettings::party)
             'paper' => ['perPage' => 4],              // D1c: papírových lístků na stránku A4 při tisku (4 nebo 2)
+            // B3/D2 (#259): losy za navštívené stánky (s vp.stanek) – za každých N různých stánků 1 los navíc, nejvýše M;
+            // v každém losování, do kterého je návštěvník zapojený. 0 = vypnuto. Počet rozhodne Petr (návrh 3 / 3).
+            'standTickets' => ['standsPerTicket' => 3, 'maxTickets' => 3],
         ];
     }
 
@@ -92,6 +95,21 @@ class ConfigurationEvents extends ConfigurationConstants {
             'ticketTitle' => 'Vstupenka VPV 2027',
             'ticketText' => 'Tento útržek s QR kódem je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
             'ticketTextMobile' => 'Tento QR kód je vaší osobní vstupenkou a současně losem, který ukážete, pokud budete vylosován/a.',
+        ];
+    }
+
+    /**
+     * Z1b (#249, docs/vp/zadani/Z1b.md): synchronizace účtů auth → events.
+     * 'adminRoles' = role přihlášeného uživatele, pro které middleware ValidateUser spustí úplnou synchronizaci
+     * (všechny účty a jejich role z auth do events.login), nejvýš jednou za 'intervalSeconds'.
+     * 'secret' = sdílené tajemství pro volání auth (ConfigurationRoot.local.php, sekce authSync).
+     */
+    public static function loginSync() {
+        return [
+            'adminRoles' => [\Access\Enum\RoleEnum::EVENTS_ADMINISTRATOR],
+            'intervalSeconds' => 60,
+            'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
+            'timeoutSeconds' => 10,
         ];
     }
 
@@ -158,6 +176,12 @@ class ConfigurationEvents extends ConfigurationConstants {
             'dbEvents.db.collation' => 'utf8_general_ci',
             'dbEvents.db.connection.host' => PES_RUNNING_ON_PRODUCTION_HOST ? '127.0.0.1' : '127.0.0.1',            
             'dbEvents.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg02' : 'events',
+            #
+            ###################################
+            # Runtime účet DB events (dříve natvrdo v EventsModelContainerConfigurator)
+            #
+            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
+            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
             #
             ###################################
             # Konfigurace logu databáze

@@ -24,7 +24,7 @@ use Endroid\QrCode\Writer\Result\ResultInterface;
 final class QrImageGenerator
 {
     
-    public function generate(string $url, $labelText = ''): ResultInterface {
+    public function generate(string $url, $labelText = '', int $size = 300): ResultInterface {
 //        $result = Builder::create()
 //            ->writer(new PngWriter())
 //            ->data($url)
@@ -39,7 +39,7 @@ final class QrImageGenerator
             data: $url,
             encoding: new Encoding('UTF-8'),
             errorCorrectionLevel: ErrorCorrectionLevel::High,
-            size: 300,
+            size: $size,
             margin: 10,
             roundBlockSizeMode: RoundBlockSizeMode::Margin,
 //            logoPath: __DIR__.'/assets/bender.png',

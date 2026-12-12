@@ -19,6 +19,8 @@ use Status\Model\Repository\StatusSecurityRepo;
 // D1 losování
 use Events\Model\Dao\Lottery\LotteryDao;
 use Events\Model\Dao\Scan\VisitorScanDao;
+use Events\Model\Dao\Consent\VisitorConsentEventDao;
+use Events\Service\Consent\VisitorConsentService;
 use Events\Model\Dao\Lottery\LotteryRoundDao;
 use Events\Model\Dao\Lottery\LotteryPrizeDao;
 use Events\Model\Dao\Lottery\LotteryQuestionDao;
@@ -174,20 +176,9 @@ use Pes\Database\Handler\Handler;
 class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
 
     public function getParams(): iterable {
-        return [
-            #################################
-            # Sekce konfigurace uživatele databáze
-            #
-            # - konfigurováni dva uživatelé - jeden pro vývoj a druhý pro běh na produkčním stroji
-            # - uživatelé musí mít právo select k databázi s tabulkou uživatelských oprávnění
-            # MySQL 5.6: délka jména max 16 znaků
-
-            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',  // nelze použít jméno uživatele použité pro db upgrade - došlo by k duplicitě jmen v build create
-            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
-
-            #
-            ###################################
-        ];
+        // Účet events je ve site ConfigurationEvents::dbEvents() → EventsDbContainerConfigurator
+        // (ConfigurationCache::dbEvents). Integrační testy: TestDbEventsContainerConfigurator.
+        return [];
     }
 
     public function getFactoriesDefinitions(): iterable {
@@ -571,6 +562,19 @@ class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new LotteryTicketDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             // B1 (#234): evidence skenů vstupenek
+            \Events\Model\Dao\Stand\StandContactDao::class => function(ContainerInterface $c) {   // B3 stánek
+                return new \Events\Model\Dao\Stand\StandContactDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            \Events\Service\Stand\StandContactService::class => function(ContainerInterface $c) {
+                return new \Events\Service\Stand\StandContactService($c->get(\Events\Model\Dao\Stand\StandContactDao::class),
+                    $c->get(\Events\Service\Lottery\LotteryService::class));
+            },
+            VisitorConsentEventDao::class => function(ContainerInterface $c) {   // C1 souhlasy
+                return new VisitorConsentEventDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            VisitorConsentService::class => function(ContainerInterface $c) {
+                return new VisitorConsentService($c->get(VisitorConsentEventDao::class), \Access\Consent\ConsentConfig::fromConfiguration());
+            },
             VisitorScanDao::class => function(ContainerInterface $c) {
                 return new VisitorScanDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },

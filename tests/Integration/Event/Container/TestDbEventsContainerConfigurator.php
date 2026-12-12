@@ -47,6 +47,12 @@ class TestDbEventsContainerConfigurator extends ContainerConfiguratorAbstract {
             'dbEvents.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'xxxxxxxxxxx' : 'events',
             #
             ###################################
+            # Runtime účet (stejné klíče jako ConfigurationEvents::dbEvents)
+            #
+            'events.db.account.everyone.name' => 'events_everyone',
+            'events.db.account.everyone.password' => 'events_everyone',
+            #
+            ###################################
             # Konfigurace logu databáze
             #
             'dbEvents.logs.db.directory' => 'Logs/Events',

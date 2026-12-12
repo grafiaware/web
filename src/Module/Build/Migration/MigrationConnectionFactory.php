@@ -24,19 +24,22 @@ final class MigrationConnectionFactory
     ) {
     }
 
-    public function createBuildAccount(): Account
+    public function createBuildAccount(MigrationTarget $target): Account
     {
-        $build = ConfigurationCache::build();
-
-        return new Account(
-            (string) $this->cfg('build.db.user.name', $build),
-            (string) $this->cfg('build.db.user.password', $build)
+        [$name, $password] = BuildDbAccountResolver::credentials(
+            $target,
+            ConfigurationCache::build(),
+            $target === MigrationTarget::Red ? ConfigurationCache::web() : [],
+            $target === MigrationTarget::Auth ? ConfigurationCache::login() : [],
+            $target === MigrationTarget::Events ? ConfigurationCache::dbEvents() : [],
         );
+
+        return new Account($name, $password);
     }
 
     public function createHandler(MigrationTarget $target): Handler
     {
-        $account = $this->createBuildAccount();
+        $account = $this->createBuildAccount($target);
         $connectionInfo = $this->connectionInfoFor($target);
         $logger = $this->logger();
 

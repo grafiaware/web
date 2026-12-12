@@ -56,6 +56,31 @@ class ConfigurationAuth extends ConfigurationConstants {
                 // A9 správa účtů a rolí (docs/vp/zadani/A9.md)
                 // global_role_grantor – jen z lokálního souboru na serveru (není v gitu, #92); bez souboru účet neexistuje
                 'globalRoleGrantor' => \Auth\Service\GlobalRoleGrantor::loadConfigFile(__DIR__ . '/ConfigurationRoot.local.php'),
+                // Z1b (#249): sdílené tajemství pro volání auth/v1/synchro a auth/v1/validuser z events (jen na serveru,
+                // ConfigurationRoot.local.php sekce authSync); na produkci bez něj auth volání odmítne
+                'authSync' => [
+                    'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
+                    'requiredOnProduction' => true,
+                ],
+                // A10 „Zůstat přihlášen“ (s vp.zustat-prihlasen): token v cookie platí `days` dní, nejdéle do `until`
+                // (datum RRRR-MM-DD, konec dne; null = bez omezení). Jen pro role `roles` – správci a obsluha se přihlašují vždy.
+                'remember' => [
+                    'cookieName' => 'vp_remember',
+                    'days' => 30,
+                    'until' => '2027-01-28',
+                    'roles' => ['visitor', 'representative'],
+                ],
+                // B1 doplněk (10. 12. 2026): stránka pro monitor s QR – auth/v1/qrimage/:qr (s vp.qr-monitor).
+                // Klíč = :qr v adrese. url: relativní k adrese webu (WEB_PUBLIC_HOST) nebo absolutní https://…;
+                // pro měření kanálu lze dát trvalý odkaz F1, např. 'events/v1/r/<kód>/qr'. refreshSeconds = obnova stránky.
+                'qrMonitor' => [
+                    'register' => [
+                        'url' => '?modal=register0AXR2026',
+                        'title' => 'Zaregistrujte se na Veletrh práce a vzdělávání 2027',
+                        'text' => 'Naskenujte QR kód fotoaparátem telefonu. Po registraci najdete v telefonu svou vstupenku – a současně los.',
+                        'refreshSeconds' => 600,
+                    ],
+                ],
                 // zpomalené přihlašování: po N neúspěšných pokusech prodleva base × 2^(pokusy nad limit), nejvýš max
                 'loginThrottleFreeAttempts' => 5,
                 'loginThrottleBaseSeconds' => 30,

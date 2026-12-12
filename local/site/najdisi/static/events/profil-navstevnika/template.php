@@ -24,6 +24,15 @@ $isVisitor = (isset($role) AND $role==RoleEnum::VISITOR);
 
 
 if ($isVisitor) {
+    // B3 (#259): navštívené stánky a pozice firem
+    if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.stanek')) {
+        echo Html::tag('div', ['class' => 'ui segment'],
+            Html::tag('a', ['class' => 'ui button', 'href' => 'events/v1/visitor/stands'], 'Navštívené stánky a jejich pozice'));
+    }
+    // C1 (#263): souhlas se zpracováním údajů – stav, udělení, odvolání
+    if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.souhlasy')) {
+        include __DIR__ . '/content/souhlas.php';
+    }
     // D1 (#46): blok Losování (zapojení s anketou, QR kód, stav losu) – stejný jako ve vp/vp-profil-navstevnika
     if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.losovani')) {
         include __DIR__ . '/../../vp/vp-profil-navstevnika/content/losovani.php';
