@@ -180,8 +180,8 @@ class ConfigurationEvents extends ConfigurationConstants {
             ###################################
             # Runtime účet DB events (dříve natvrdo v EventsModelContainerConfigurator)
             #
-            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
-            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
+            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'events_everyone',
+            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'events_everyone',
             #
             ###################################
             # Konfigurace logu databáze
