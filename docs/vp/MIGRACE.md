@@ -118,6 +118,7 @@ U views se porovnává jen sémantika SELECT — vše před klíčovým slovem `
 `DEFINER`, `SQL SECURITY`) se ignoruje. Fingerprint dál sjednocuje backticks, whitespace/case mimo
 řetězce, 3dílné identifikátory, kvalifikaci jména aktuální DB a redundantní závorky kolem výrazů
 (MySQL často `(count(x) - 1)` / `on((a = b))`, MariaDB bez nich; live bere `information_schema.VIEWS.VIEW_DEFINITION`).
+Z mysqldump bere parser **poslední** definici view (ne stub `SELECT 1 AS …` uvnitř versioned komentářů).
 Triggery / procedury / funkce / events gate neporovnává (v baseline dumpách VP se nepoužívají;
 runner je stejně neumí kvůli `DELIMITER`).
 
