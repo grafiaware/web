@@ -24,6 +24,9 @@ final class BaselineDumpStructureParser
     public static function parse(string $sql): SchemaStructure
     {
         $sql = BaselineDumpSanitizer::sanitize($sql);
+        // mysqldump obaluje VIEW do versioned komentářů; bez unwrapu skončí tělo na star-slash
+        // a stub SELECT 1 by mohl zůstat jediným čistým match — viz extractViews().
+        $sql = self::unwrapMysqlVersionedComments($sql);
         $tables = [];
         $views = [];
 
@@ -35,6 +38,36 @@ final class BaselineDumpStructureParser
             $tables[$name] = self::parseTable($name, $extracted['body'], $extracted['suffix']);
         }
 
+        $views = self::extractViews($sql);
+
+        ksort($tables);
+        ksort($views);
+
+        return new SchemaStructure($tables, $views);
+    }
+
+    /**
+     * Obsah MySQL/MariaDB versioned komentářů (tvar slash-star-bang NNNNN … star-slash)
+     * vytáhne ven (pro strukturální parse). Import dál používá surový dump + sanitizer.
+     */
+    private static function unwrapMysqlVersionedComments(string $sql): string
+    {
+        return preg_replace_callback(
+            '#/\*!(?:M!)?\d+\s*((?:[^*]|\*(?!/))*?)\*/#s',
+            static fn (array $m): string => ' ' . $m[1] . ' ',
+            $sql
+        ) ?? $sql;
+    }
+
+    /**
+     * Fingerprinty views; při více definicích stejného jména (mysqldump stub SELECT 1
+     * a pak finální VIEW) vyhraje poslední.
+     *
+     * @return array<string, string>
+     */
+    private static function extractViews(string $sql): array
+    {
+        $views = [];
         // VIEW může mít před sebou ALGORITHM / DEFINER / SQL SECURITY v libovolném pořadí;
         // fingerprint bere až od VIEW (viz SchemaStructureNormalizer::viewDefinition).
         if (preg_match_all(
@@ -42,19 +75,20 @@ final class BaselineDumpStructureParser
             $sql,
             $viewMatches,
             PREG_SET_ORDER
-        )) {
-            foreach ($viewMatches as $vm) {
-                $vname = SchemaStructureNormalizer::ident($vm[1]);
-                $views[$vname] = SchemaStructureNormalizer::viewDefinition(
-                    'VIEW `' . $vname . '` AS ' . trim($vm[2])
-                );
-            }
+        ) < 1) {
+            return $views;
+        }
+        foreach ($viewMatches as $vm) {
+            $vname = SchemaStructureNormalizer::ident($vm[1]);
+            $body = trim($vm[2]);
+            // obrana, kdyby zůstal uzavírací star-slash z versioned commentu
+            $body = preg_replace('#\*/\s*$#', '', $body) ?? $body;
+            $views[$vname] = SchemaStructureNormalizer::viewDefinition(
+                'VIEW `' . $vname . '` AS ' . $body
+            );
         }
 
-        ksort($tables);
-        ksort($views);
-
-        return new SchemaStructure($tables, $views);
+        return $views;
     }
 
     /**
