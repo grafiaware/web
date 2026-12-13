@@ -250,8 +250,12 @@ final class LiveSchemaStructureReader
         $views = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $name = SchemaStructureNormalizer::ident((string) $row['name']);
-            $body = preg_replace('/\s+/', ' ', trim((string) $row['definition'])) ?? '';
-            $views[$name] = strtolower($body);
+            // VIEW_DEFINITION = SELECT; na MariaDB často s kvalifikací aktuálního schématu.
+            // Stejný normalizer jako u dumpu — DEFINER/ALGORITHM se do fingerprintu nedostanou.
+            $views[$name] = SchemaStructureNormalizer::viewDefinition(
+                (string) $row['definition'],
+                $database
+            );
         }
 
         return $views;

@@ -170,4 +170,56 @@ final class SchemaStructureNormalizer
             . '|u=' . self::fkAction($onUpdate)
             . '|d=' . self::fkAction($onDelete);
     }
+
+    /**
+     * Fingerprint těla view pro porovnání baseline dump vs live DB.
+     *
+     * Bere vstup jako celý {@code CREATE … VIEW … AS …} (SHOW CREATE VIEW / dump)
+     * nebo jen SELECT ({@code information_schema.VIEWS.VIEW_DEFINITION}).
+     * Ignoruje vše před klíčovým slovem VIEW (CREATE, OR REPLACE, ALGORITHM,
+     * DEFINER, SQL SECURITY) i jméno view a AS — porovnává sémantiku SELECT.
+     *
+     * Dále sjednocuje: case, whitespace, backticks, 3dílné identifikátory
+     * ({@code db.table.col} → {@code table.col}) a kvalifikaci aktuálního schématu
+     * ({@code revoluceorg01.hierarchy} → {@code hierarchy}), pokud je {@code $schemaName} zadáno.
+     */
+    public static function viewDefinition(string $definition, ?string $schemaName = null): string
+    {
+        $d = trim($definition);
+        $d = rtrim($d, "; \t\n\r");
+
+        // Odřízni CREATE / ALGORITHM / DEFINER / SQL SECURITY — ber od VIEW name AS …
+        if (preg_match(
+            '/\bVIEW\b\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:`[^`]+`|[a-zA-Z0-9_]+)\s+AS\s+/i',
+            $d,
+            $m,
+            PREG_OFFSET_CAPTURE
+        ) === 1) {
+            $d = trim(substr($d, $m[0][1] + strlen($m[0][0])));
+        }
+
+        $d = strtolower($d);
+        $d = preg_replace('/\s+/', ' ', $d) ?? $d;
+        $d = str_replace('`', '', $d);
+
+        // schema.alias.column / schema.table.column → alias.column / table.column
+        $d = preg_replace('/\b([a-z0-9_]+)\.([a-z0-9_]+)\.([a-z0-9_]+)\b/', '$2.$3', $d) ?? $d;
+
+        if ($schemaName !== null && $schemaName !== '') {
+            $db = self::ident($schemaName);
+            if ($db !== '') {
+                $quoted = preg_quote($db, '/');
+                $d = preg_replace('/\b' . $quoted . '\./', '', $d) ?? $d;
+            }
+        }
+
+        // mysqldump často on((expr)), information_schema někdy on(expr)
+        $prev = null;
+        while ($prev !== $d) {
+            $prev = $d;
+            $d = str_replace(['((', '))'], ['(', ')'], $d);
+        }
+
+        return trim($d);
+    }
 }

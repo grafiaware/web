@@ -109,6 +109,17 @@ Produkce (hosting) běží na MariaDB, vývoj na MySQL 8. Každý skript musí p
    (nejdřív přidávat, až později odebírat).
 4. Při vydání: zálohovat DB → `/build` na produkci → spustit migrace → zapnout přepínač.
 
+## Baseline structure gate
+
+Před prvním zápisem do `schema_migrations` (virgin DB) `BaselineStructureGate` porovná live strukturu
+s baseline dumpem 2025: tabulky (sloupce, indexy, FK, engine/charset) a **views**.
+
+U views se porovnává jen sémantika SELECT — vše před klíčovým slovem `VIEW` (`CREATE`, `ALGORITHM`,
+`DEFINER`, `SQL SECURITY`) se ignoruje. Fingerprint dál sjednocuje backticks, whitespace/case,
+3dílné identifikátory a kvalifikaci jména aktuální DB (hosting má jiná jména schémat než dump).
+Triggery / procedury / funkce / events gate neporovnává (v baseline dumpách VP se nepoužívají;
+runner je stejně neumí kvůli `DELIMITER`).
+
 ## Dumpy a import
 
 - Dumpy ve stavu **baseline** (31. 10. 2026, po migracích lokálně v Dockeru) má Petr ve složce `Veletrh prace\sql\dumps baseline\`
@@ -117,6 +128,8 @@ Produkce (hosting) běží na MariaDB, vývoj na MySQL 8. Každý skript musí p
 - Dumpy nemají `SET NAMES`; tabulky mají znakovou sadu definovanou správně. Klient MariaDB má výchozí `latin1`,
   takže import padá na „Data too long“ (čeština). Řešení: importovat s `--default-character-set=utf8mb4`,
   nebo na začátek dumpu přidat `SET NAMES utf8mb4;`. Klient MySQL 8 má výchozí `utf8mb4`, proto tam import projde.
+  Baseline dumpy mají u views záměrně bez `DEFINER` (`SQL SECURITY INVOKER`) kvůli importu — gate to
+  při porovnání s live DB (kde DEFINER zůstat může) nehlásí jako rozdíl.
 
 ## Stav žurnálů v dumpech baseline (31. 10. 2026)
 
