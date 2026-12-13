@@ -111,4 +111,107 @@ final class SchemaStructureNormalizerTest extends TestCase
         $this->assertSame($fromDump, $fromShow);
         $this->assertSame($fromDump, $fromIs);
     }
+
+    /**
+     * Hosting po #278: fulltree — MySQL obalí (count(x) - 1), MariaDB ne;
+     * hierarchy_view — on((a = b)) vs on(a = b). Gate čte VIEW_DEFINITION (ne SHOW CREATE).
+     */
+    public function testViewDefinitionFulltreeMysqlDumpMatchesMariadbLive(): void
+    {
+        $mysqlDump = 'CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `fulltree` AS '
+            . 'select `node`.`uid` AS `uidqq`,(count(`parent`.`uid`) - 1) AS `depth`,'
+            . '`node`.`left_node` AS `left_node`,`node`.`right_node` AS `right_node`,'
+            . '`node`.`parent_uid` AS `parent_uid` from (`hierarchy` `node` join `hierarchy` `parent` '
+            . 'on((`node`.`left_node` between `parent`.`left_node` and `parent`.`right_node`))) '
+            . 'group by `node`.`uid`';
+
+        // SHOW CREATE VIEW na hostingu (MariaDB) — formální rozdíly závorek / case
+        $mariaShow = 'CREATE ALGORITHM=UNDEFINED DEFINER=`revoluceorg001`@`%` SQL SECURITY INVOKER '
+            . 'VIEW `fulltree` AS select `node`.`uid` AS `uidqq`, COUNT(`parent`.`uid`) - 1 AS `depth`,'
+            . '`node`.`left_node` AS `left_node`,`node`.`right_node` AS `right_node`,'
+            . '`node`.`parent_uid` AS `parent_uid` FROM (`hierarchy` `node` JOIN `hierarchy` `parent` '
+            . 'ON (`node`.`left_node` BETWEEN `parent`.`left_node` AND `parent`.`right_node`)) '
+            . 'GROUP BY `node`.`uid`';
+
+        // information_schema.VIEWS.VIEW_DEFINITION (to gate skutečně čte)
+        $mariaIs = 'select `revoluceorg01`.`node`.`uid` AS `uidqq`,'
+            . 'count(`revoluceorg01`.`parent`.`uid`) - 1 AS `depth`,'
+            . '`revoluceorg01`.`node`.`left_node` AS `left_node`,'
+            . '`revoluceorg01`.`node`.`right_node` AS `right_node`,'
+            . '`revoluceorg01`.`node`.`parent_uid` AS `parent_uid` '
+            . 'from (`revoluceorg01`.`hierarchy` `node` join `revoluceorg01`.`hierarchy` `parent` '
+            . 'on(`revoluceorg01`.`node`.`left_node` between `revoluceorg01`.`parent`.`left_node` '
+            . 'and `revoluceorg01`.`parent`.`right_node`)) group by `revoluceorg01`.`node`.`uid`';
+
+        $fromDump = SchemaStructureNormalizer::viewDefinition($mysqlDump);
+        $fromShow = SchemaStructureNormalizer::viewDefinition($mariaShow);
+        $fromIs = SchemaStructureNormalizer::viewDefinition($mariaIs, 'revoluceorg01');
+
+        $this->assertSame($fromDump, $fromShow, 'dump vs SHOW CREATE VIEW');
+        $this->assertSame($fromDump, $fromIs, 'dump vs VIEW_DEFINITION + schema');
+        $this->assertStringNotContainsString('(count(', $fromDump);
+    }
+
+    public function testViewDefinitionHierarchyViewMysqlDumpMatchesMariadbLive(): void
+    {
+        $mysqlDump = 'CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `hierarchy_view` AS '
+            . 'select `hierarchy`.`uid` AS `uid`,`hierarchy`.`left_node` AS `left_node`,'
+            . '`hierarchy`.`right_node` AS `right_node`,`hierarchy`.`parent_uid` AS `parent_uid`,'
+            . '`menu_item`.`lang_code_fk` AS `lang_code`,`menu_item`.`uid_fk` AS `uid_fk`,'
+            . '`menu_item`.`id` AS `id`,`menu_item`.`api_module_fk` AS `api_module_fk`,'
+            . '`menu_item`.`api_generator_fk` AS `api_generator_fk`,`menu_item`.`list` AS `list`,'
+            . '`menu_item`.`order` AS `order`,`menu_item`.`title` AS `title`,'
+            . '`menu_item`.`active` AS `active`,`menu_item`.`auto_generated` AS `auto_generated` '
+            . 'from (`hierarchy` left join `menu_item` on((`hierarchy`.`uid` = `menu_item`.`uid_fk`)))';
+
+        $mariaIs = 'select `hierarchy`.`uid` AS `uid`,`hierarchy`.`left_node` AS `left_node`,'
+            . '`hierarchy`.`right_node` AS `right_node`,`hierarchy`.`parent_uid` AS `parent_uid`,'
+            . '`menu_item`.`lang_code_fk` AS `lang_code`,`menu_item`.`uid_fk` AS `uid_fk`,'
+            . '`menu_item`.`id` AS `id`,`menu_item`.`api_module_fk` AS `api_module_fk`,'
+            . '`menu_item`.`api_generator_fk` AS `api_generator_fk`,`menu_item`.`list` AS `list`,'
+            . '`menu_item`.`order` AS `order`,`menu_item`.`title` AS `title`,'
+            . '`menu_item`.`active` AS `active`,`menu_item`.`auto_generated` AS `auto_generated` '
+            . 'from (`hierarchy` left join `menu_item` on(`hierarchy`.`uid` = `menu_item`.`uid_fk`))';
+
+        $this->assertSame(
+            SchemaStructureNormalizer::viewDefinition($mysqlDump),
+            SchemaStructureNormalizer::viewDefinition($mariaIs)
+        );
+    }
+
+    public function testViewDefinitionReportsSemanticDifferences(): void
+    {
+        $base = 'select `node`.`uid` AS `uidqq`,(count(`parent`.`uid`) - 1) AS `depth` '
+            . 'from (`hierarchy` `node` join `hierarchy` `parent` '
+            . 'on((`node`.`left_node` between `parent`.`left_node` and `parent`.`right_node`))) '
+            . 'group by `node`.`uid`';
+
+        $changedNumber = 'select `node`.`uid` AS `uidqq`,(count(`parent`.`uid`) - 2) AS `depth` '
+            . 'from (`hierarchy` `node` join `hierarchy` `parent` '
+            . 'on((`node`.`left_node` between `parent`.`left_node` and `parent`.`right_node`))) '
+            . 'group by `node`.`uid`';
+
+        $changedColumn = 'select `node`.`parent_uid` AS `uidqq`,(count(`parent`.`uid`) - 1) AS `depth` '
+            . 'from (`hierarchy` `node` join `hierarchy` `parent` '
+            . 'on((`node`.`left_node` between `parent`.`left_node` and `parent`.`right_node`))) '
+            . 'group by `node`.`uid`';
+
+        $changedJoin = 'select `node`.`uid` AS `uidqq`,(count(`parent`.`uid`) - 1) AS `depth` '
+            . 'from (`hierarchy` `node` left join `hierarchy` `parent` '
+            . 'on((`node`.`left_node` between `parent`.`left_node` and `parent`.`right_node`))) '
+            . 'group by `node`.`uid`';
+
+        $a = SchemaStructureNormalizer::viewDefinition($base);
+        $this->assertNotSame($a, SchemaStructureNormalizer::viewDefinition($changedNumber));
+        $this->assertNotSame($a, SchemaStructureNormalizer::viewDefinition($changedColumn));
+        $this->assertNotSame($a, SchemaStructureNormalizer::viewDefinition($changedJoin));
+    }
+
+    public function testViewDefinitionKeepsRequiredParensForAssociativity(): void
+    {
+        $a = SchemaStructureNormalizer::viewDefinition('select a - (b - c) as x from t');
+        $b = SchemaStructureNormalizer::viewDefinition('select (a - b) - c as x from t');
+        $this->assertNotSame($a, $b);
+        $this->assertStringContainsString('a - (b - c)', $a);
+    }
 }

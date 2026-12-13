@@ -179,9 +179,11 @@ final class SchemaStructureNormalizer
      * Ignoruje vše před klíčovým slovem VIEW (CREATE, OR REPLACE, ALGORITHM,
      * DEFINER, SQL SECURITY) i jméno view a AS — porovnává sémantiku SELECT.
      *
-     * Dále sjednocuje: case, whitespace, backticks, 3dílné identifikátory
-     * ({@code db.table.col} → {@code table.col}) a kvalifikaci aktuálního schématu
-     * ({@code revoluceorg01.hierarchy} → {@code hierarchy}), pokud je {@code $schemaName} zadáno.
+     * Sjednocuje formální odchylky MySQL ↔ MariaDB: whitespace, case mimo řetězce,
+     * backticks, 3dílné identifikátory, kvalifikaci aktuálního schématu a redundantní
+     * závorky kolem výrazů (např. {@code (count(x) - 1)} vs {@code count(x) - 1},
+     * {@code on((a = b))} vs {@code on(a = b)}). Závorky volání funkcí a subdotazy
+     * {@code (select …)} zůstávají.
      */
     public static function viewDefinition(string $definition, ?string $schemaName = null): string
     {
@@ -198,7 +200,7 @@ final class SchemaStructureNormalizer
             $d = trim(substr($d, $m[0][1] + strlen($m[0][0])));
         }
 
-        $d = strtolower($d);
+        $d = self::lowercaseOutsideStrings($d);
         $d = preg_replace('/\s+/', ' ', $d) ?? $d;
         $d = str_replace('`', '', $d);
 
@@ -213,13 +215,418 @@ final class SchemaStructureNormalizer
             }
         }
 
-        // mysqldump často on((expr)), information_schema někdy on(expr)
-        $prev = null;
-        while ($prev !== $d) {
-            $prev = $d;
-            $d = str_replace(['((', '))'], ['(', ')'], $d);
-        }
+        $d = self::stripRedundantGroupingParens($d);
+        // Po odstranění závorek sjednoť mezery (on(x)→on x, ,(x)→,x vs , x)
+        $d = preg_replace('/\s*,\s*/', ',', $d) ?? $d;
+        $d = preg_replace('/\s+/', ' ', $d) ?? $d;
 
         return trim($d);
+    }
+
+    /**
+     * Lowercase mimo simple/double quoted literály (identifikátory a keywords ano —
+     * MySQL/MariaDB je u běžných collations case-insensitive; COUNT vs count).
+     */
+    private static function lowercaseOutsideStrings(string $sql): string
+    {
+        $out = '';
+        $len = strlen($sql);
+        $quote = null;
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== null) {
+                $out .= $ch;
+                if ($ch === '\\' && $i + 1 < $len) {
+                    $out .= $sql[++$i];
+                    continue;
+                }
+                if ($ch === $quote) {
+                    // SQL '' escape uvnitř řetězce
+                    if (($quote === "'" || $quote === '"') && $i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $out .= $sql[++$i];
+                        continue;
+                    }
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $out .= $ch;
+                continue;
+            }
+            // backticks: obsah identifikátoru lowercase (později se backticks odříznou)
+            if ($ch === '`') {
+                $out .= '`';
+                $i++;
+                while ($i < $len && $sql[$i] !== '`') {
+                    $out .= strtolower($sql[$i]);
+                    $i++;
+                }
+                if ($i < $len) {
+                    $out .= '`';
+                }
+                continue;
+            }
+            $out .= strtolower($ch);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Odstraní seskupovací závorky, které nemění precedenci operátorů.
+     * Závorky volání funkce (identifikátor těsně před '(') a subdotazy '(select …)' nechá.
+     */
+    private static function stripRedundantGroupingParens(string $sql): string
+    {
+        $guard = 0;
+        while ($guard++ < 64) {
+            $pairs = self::findGroupingParenPairs($sql);
+            $removed = false;
+            // Od zadu, ať indexy sedí; po jedné změně restart
+            for ($p = count($pairs) - 1; $p >= 0; $p--) {
+                [$open, $close] = $pairs[$p];
+                if (self::isRedundantGroupingPair($sql, $open, $close)) {
+                    $sql = self::removeParenPairKeepingTokens($sql, $open, $close);
+                    $removed = true;
+                    break;
+                }
+            }
+            if (!$removed) {
+                break;
+            }
+        }
+
+        return $sql;
+    }
+
+    /**
+     * @return list<array{0: int, 1: int}> páry [openIndex, closeIndex] jen u seskupovacích '('
+     */
+    private static function findGroupingParenPairs(string $sql): array
+    {
+        $pairs = [];
+        $stack = [];
+        $len = strlen($sql);
+        $quote = null;
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $sql[$i];
+            if ($quote !== null) {
+                if ($ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if (($quote === "'" || $quote === '"') && $i + 1 < $len && $sql[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                continue;
+            }
+            if ($ch === '`') {
+                $i++;
+                while ($i < $len && $sql[$i] !== '`') {
+                    $i++;
+                }
+                continue;
+            }
+            if ($ch === '(') {
+                $stack[] = $i;
+                continue;
+            }
+            if ($ch === ')' && $stack !== []) {
+                $open = array_pop($stack);
+                if (!self::isFunctionCallParen($sql, $open)) {
+                    $pairs[] = [$open, $i];
+                }
+            }
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * Odstraní jednu dvojici závorek; pokud by se slepily dva identifikátory
+     * ({@code on(}{@code node} → {@code onnode}), vloží mezeru.
+     */
+    private static function removeParenPairKeepingTokens(string $sql, int $open, int $close): string
+    {
+        $before = substr($sql, 0, $open);
+        $inner = substr($sql, $open + 1, $close - $open - 1);
+        $after = substr($sql, $close + 1);
+
+        if ($before !== '' && $inner !== '') {
+            $leftCh = $before[strlen($before) - 1];
+            $rightTrim = ltrim($inner);
+            $rightCh = $rightTrim !== '' ? $rightTrim[0] : '';
+            if ($rightCh !== '' && self::isWordChar($leftCh) && self::isWordChar($rightCh)) {
+                $before .= ' ';
+            }
+        }
+        $innerForJoin = rtrim($inner);
+        if ($innerForJoin !== '' && $after !== '') {
+            $leftCh = $innerForJoin[strlen($innerForJoin) - 1];
+            $rightTrim = ltrim($after);
+            $rightCh = $rightTrim !== '' ? $rightTrim[0] : '';
+            if ($rightCh !== '' && self::isWordChar($leftCh) && self::isWordChar($rightCh)) {
+                $after = ' ' . $rightTrim;
+            }
+        }
+
+        return $before . $inner . $after;
+    }
+
+    private static function isWordChar(string $ch): bool
+    {
+        return (bool) preg_match('/[a-z0-9_]/i', $ch);
+    }
+
+    private static function isFunctionCallParen(string $sql, int $openPos): bool
+    {
+        $j = $openPos - 1;
+        while ($j >= 0 && ctype_space($sql[$j])) {
+            $j--;
+        }
+        if ($j < 0) {
+            return false;
+        }
+        // identifikátor/keyword těsně před '(' → volání funkce (count, ifnull, …)
+        if (!preg_match('/[a-z0-9_]$/', $sql[$j])) {
+            return false;
+        }
+        $end = $j;
+        while ($j >= 0 && preg_match('/[a-z0-9_]/', $sql[$j])) {
+            $j--;
+        }
+        $token = substr($sql, $j + 1, $end - $j);
+        // Klauzule ON/WHERE/… mají volitelné závorky — nejsou volání funkce
+        static $notFunction = [
+            'on' => true,
+            'where' => true,
+            'having' => true,
+            'when' => true,
+            'set' => true,
+            'values' => true,
+            'from' => true,
+            'join' => true,
+            'and' => true,
+            'or' => true,
+            'as' => true,
+            'select' => true,
+            'by' => true,
+            'in' => true, // "IN (" je seznam, ne funkce — závorky nutí; necháme přes precedenci
+        ];
+
+        return !isset($notFunction[$token]);
+    }
+
+    private static function isRedundantGroupingPair(string $sql, int $open, int $close): bool
+    {
+        $inner = substr($sql, $open + 1, $close - $open - 1);
+        $trimmed = trim($inner);
+        if ($trimmed === '') {
+            return false;
+        }
+        // Subdotaz musí zůstat v závorkách
+        if (preg_match('/^select\b/', $trimmed) === 1) {
+            return false;
+        }
+
+        $innerPrec = self::topLevelOperatorPrecedence($trimmed);
+        $leftPrec = self::neighborOperatorPrecedence($sql, $open, true);
+        $rightPrec = self::neighborOperatorPrecedence($sql, $close, false);
+
+        // Striktní > kvůli asociativitě: a-(b-c) nesmí přijít o závorky (8 ≯ 8).
+        return $innerPrec > $leftPrec && $innerPrec > $rightPrec;
+    }
+
+    /**
+     * Precedence nejslabšího operátoru na hloubce 0; atom / jen funkční volání → vysoká.
+     */
+    private static function topLevelOperatorPrecedence(string $expr): int
+    {
+        $expr = trim($expr);
+        $len = strlen($expr);
+        $depth = 0;
+        $quote = null;
+        $minPrec = 100;
+        $foundOp = false;
+
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $expr[$i];
+            if ($quote !== null) {
+                if ($ch === '\\' && $i + 1 < $len) {
+                    $i++;
+                    continue;
+                }
+                if ($ch === $quote) {
+                    if (($quote === "'" || $quote === '"') && $i + 1 < $len && $expr[$i + 1] === $quote) {
+                        $i++;
+                        continue;
+                    }
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                continue;
+            }
+            if ($ch === ')') {
+                $depth = max(0, $depth - 1);
+                continue;
+            }
+            if ($depth !== 0) {
+                continue;
+            }
+
+            // Víceznakové / slovní operátory (substr — \G+offset v PHP není spolehlivé)
+            $rest = substr($expr, $i);
+            if (preg_match(
+                '/^(?:<=>|<>|!=|<=|>=|<<|>>|\bor\b|\bxor\b|\band\b|\bnot\b|\bbetween\b|\blike\b|\bin\b|\bis\b|\bdiv\b|\bmod\b|\brlike\b|\bregexp\b|[+\-*\/%=&|<>^])/i',
+                $rest,
+                $m
+            ) === 1) {
+                $op = strtolower($m[0]);
+                // Unární +/- / NOT na začátku nebo po operátoru — přeskoč jako unární
+                if (($op === '+' || $op === '-' || $op === 'not') && self::isUnaryContext($expr, $i)) {
+                    $i += strlen($m[0]) - 1;
+                    continue;
+                }
+                $prec = self::operatorPrecedence($op);
+                if ($prec < $minPrec) {
+                    $minPrec = $prec;
+                }
+                $foundOp = true;
+                $i += strlen($m[0]) - 1;
+            }
+        }
+
+        return $foundOp ? $minPrec : 100;
+    }
+
+    private static function isUnaryContext(string $expr, int $opPos): bool
+    {
+        $j = $opPos - 1;
+        while ($j >= 0 && ctype_space($expr[$j])) {
+            $j--;
+        }
+        if ($j < 0) {
+            return true;
+        }
+        $prev = $expr[$j];
+        return $prev === '(' || $prev === ',' || $prev === '=' || $prev === '<' || $prev === '>'
+            || $prev === '+' || $prev === '-' || $prev === '*' || $prev === '/' || $prev === '%'
+            || $prev === '&' || $prev === '|' || $prev === '^' || $prev === '!';
+    }
+
+    private static function operatorPrecedence(string $op): int
+    {
+        return match ($op) {
+            'or', 'xor' => 1,
+            'and' => 2,
+            'not' => 3,
+            '=', '<=>', '<>', '!=', '<', '>', '<=', '>=',
+            'between', 'like', 'in', 'is', 'rlike', 'regexp' => 4,
+            '|' => 5,
+            '&' => 6,
+            '<<', '>>' => 7,
+            '+', '-' => 8,
+            '*', '/', '%', 'div', 'mod' => 9,
+            '^' => 10,
+            default => 4,
+        };
+    }
+
+    /**
+     * Precedence operátoru těsně vlevo od pozice (lookingLeft=true: před open)
+     * nebo vpravo (za close). Žádný operátor / oddělovač klauzule → 0.
+     */
+    private static function neighborOperatorPrecedence(string $sql, int $pos, bool $lookingLeft): int
+    {
+        $len = strlen($sql);
+        if ($lookingLeft) {
+            $j = $pos - 1;
+            while ($j >= 0 && ctype_space($sql[$j])) {
+                $j--;
+            }
+            if ($j < 0) {
+                return 0;
+            }
+            // Oddělovače select-listu / klauzulí
+            if (in_array($sql[$j], [',', '(', ')'], true)) {
+                return 0;
+            }
+            // Slovní token vlevo
+            if (preg_match('/[a-z0-9_]$/', $sql[$j])) {
+                $end = $j;
+                while ($j >= 0 && preg_match('/[a-z0-9_]/', $sql[$j])) {
+                    $j--;
+                }
+                $token = substr($sql, $j + 1, $end - $j);
+                return self::clauseOrOperatorPrecedence($token);
+            }
+            // Symbolický operátor (ber nejdelší shodu končící na $j)
+            $slice = substr($sql, max(0, $j - 2), $j - max(0, $j - 2) + 1);
+            foreach (['<=>', '<>', '!=', '<=', '>=', '<<', '>>'] as $multi) {
+                if (str_ends_with($slice, $multi)) {
+                    return self::operatorPrecedence($multi);
+                }
+            }
+            return self::operatorPrecedence($sql[$j]);
+        }
+
+        $j = $pos + 1;
+        while ($j < $len && ctype_space($sql[$j])) {
+            $j++;
+        }
+        if ($j >= $len) {
+            return 0;
+        }
+        if (in_array($sql[$j], [',', '(', ')'], true)) {
+            return 0;
+        }
+        $rest = substr($sql, $j);
+        if (preg_match('/^([a-z0-9_]+)/', $rest, $m) === 1) {
+            return self::clauseOrOperatorPrecedence($m[1]);
+        }
+        if (preg_match('/^(<=>|<>|!=|<=|>=|<<|>>|[+\-*\/%=&|<>^])/', $rest, $m) === 1) {
+            return self::operatorPrecedence($m[1]);
+        }
+
+        return 0;
+    }
+
+    /** Klauzule SELECT/AS/FROM/… mají vazební sílu 0 (neoperátor). */
+    private static function clauseOrOperatorPrecedence(string $token): int
+    {
+        static $clauses = [
+            'select' => true, 'from' => true, 'where' => true, 'group' => true, 'order' => true,
+            'having' => true, 'limit' => true, 'offset' => true, 'union' => true, 'as' => true,
+            'join' => true, 'inner' => true, 'left' => true, 'right' => true, 'outer' => true,
+            'cross' => true, 'on' => true, 'using' => true, 'by' => true, 'asc' => true,
+            'desc' => true, 'distinct' => true, 'all' => true, 'case' => true, 'when' => true,
+            'then' => true, 'else' => true, 'end' => true,
+        ];
+        if (isset($clauses[$token])) {
+            return 0;
+        }
+        if (in_array($token, ['or', 'xor', 'and', 'not', 'between', 'like', 'in', 'is', 'div', 'mod', 'rlike', 'regexp'], true)) {
+            return self::operatorPrecedence($token);
+        }
+
+        // Identifikátor (alias tabulky, název sloupce, …) — neoperátor
+        return 0;
     }
 }
