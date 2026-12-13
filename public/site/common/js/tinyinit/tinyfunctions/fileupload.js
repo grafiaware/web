@@ -151,8 +151,9 @@ export const redImageUploadHandler = (blobInfo, progress) => new Promise((resolv
             console.error('fileuplad: failed upload - status: ' + xhr.status + ', message: ' + xhr.statusText + ' Filename: ' + filename);
             return;
         }
+        let json;
         try {
-            const json = JSON.parse(xhr.responseText);
+            json = JSON.parse(xhr.responseText);
         } catch (e) {
             reject('Image upload failed due to invalid returned JSON. Filename: ' + filename);
             return console.error('imageUploadHandler: ' + e);

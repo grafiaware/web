@@ -35,16 +35,19 @@ final class BaselineDumpStructureParser
             $tables[$name] = self::parseTable($name, $extracted['body'], $extracted['suffix']);
         }
 
+        // VIEW může mít před sebou ALGORITHM / DEFINER / SQL SECURITY v libovolném pořadí;
+        // fingerprint bere až od VIEW (viz SchemaStructureNormalizer::viewDefinition).
         if (preg_match_all(
-            '/CREATE\s+(?:OR\s+REPLACE\s+)?(?:ALGORITHM=\w+\s+)?(?:SQL\s+SECURITY\s+\w+\s+)?VIEW\s+`?([a-zA-Z0-9_]+)`?\s+AS\s+(.*?);/is',
+            '/\bVIEW\s+`?([a-zA-Z0-9_]+)`?\s+AS\s+(.*?);/is',
             $sql,
             $viewMatches,
             PREG_SET_ORDER
         )) {
             foreach ($viewMatches as $vm) {
                 $vname = SchemaStructureNormalizer::ident($vm[1]);
-                $body = preg_replace('/\s+/', ' ', trim($vm[2])) ?? trim($vm[2]);
-                $views[$vname] = strtolower($body);
+                $views[$vname] = SchemaStructureNormalizer::viewDefinition(
+                    'VIEW `' . $vname . '` AS ' . trim($vm[2])
+                );
             }
         }
 

@@ -217,6 +217,40 @@ SQL;
         $this->assertTrue($structure->hasTable('login'));
     }
 
+    public function testViewComparerIgnoresDefinerButReportsBodyDiff(): void
+    {
+        $dumpSql = <<<'SQL'
+CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `fulltree` AS
+select `node`.`uid` AS `uidqq` from (`hierarchy` `node`);
+SQL;
+        $expected = BaselineDumpStructureParser::parse($dumpSql);
+
+        $sameLive = new SchemaStructure(
+            [],
+            [
+                'fulltree' => SchemaStructureNormalizer::viewDefinition(
+                    'CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER '
+                    . 'VIEW `fulltree` AS select `node`.`uid` AS `uidqq` from (`hierarchy` `node`)',
+                    'revoluceorg01'
+                ),
+            ]
+        );
+        $this->assertTrue(SchemaStructureComparer::compare($expected, $sameLive)->isEmpty());
+
+        $differentLive = new SchemaStructure(
+            [],
+            [
+                'fulltree' => SchemaStructureNormalizer::viewDefinition(
+                    'select `node`.`uid` AS `uidqq`, 1 AS `x` from (`hierarchy` `node`)',
+                    'revoluceorg01'
+                ),
+            ]
+        );
+        $diff = SchemaStructureComparer::compare($expected, $differentLive);
+        $this->assertFalse($diff->isEmpty());
+        $this->assertStringContainsString('view `fulltree`: definice se liší', implode("\n", $diff->lines()));
+    }
+
     /** Baseline dumpy nejsou v gitu (data) – v CI a v čistém klonu chybí, test se přeskočí. */
     private function baselineOrSkip(MigrationTarget $target): string
     {

@@ -24,3 +24,4 @@ app/Site/*/ConfigurationRoot.local.php
 
 # A10 – vlastní složka session (app.session.savePath)
 /Sessions/
+/_www_oa_logs/Logs/
