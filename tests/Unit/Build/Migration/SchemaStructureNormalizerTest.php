@@ -39,4 +39,76 @@ final class SchemaStructureNormalizerTest extends TestCase
         $this->assertSame('abc', SchemaStructureNormalizer::defaultValue("'ABC'", true));
         $this->assertSame('current_timestamp()', SchemaStructureNormalizer::defaultValue('CURRENT_TIMESTAMP', true));
     }
+
+    public function testViewDefinitionIgnoresDefinerAlgorithmAndSqlSecurity(): void
+    {
+        $select = 'select `node`.`uid` AS `uidqq` from (`hierarchy` `node`)';
+        $withMeta = 'CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` '
+            . 'SQL SECURITY DEFINER VIEW `fulltree` AS ' . $select;
+        $withoutMeta = 'CREATE VIEW `fulltree` AS ' . $select;
+        $invoker = 'CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `fulltree` AS ' . $select;
+
+        $a = SchemaStructureNormalizer::viewDefinition($withMeta);
+        $b = SchemaStructureNormalizer::viewDefinition($withoutMeta);
+        $c = SchemaStructureNormalizer::viewDefinition($invoker);
+        $d = SchemaStructureNormalizer::viewDefinition($select);
+
+        $this->assertSame($a, $b);
+        $this->assertSame($a, $c);
+        $this->assertSame($a, $d);
+        $this->assertStringNotContainsString('definer', $a);
+        $this->assertStringNotContainsString('algorithm', $a);
+        $this->assertStringNotContainsString('security', $a);
+        $this->assertStringNotContainsString('create', $a);
+        $this->assertStringNotContainsString('view', $a);
+    }
+
+    public function testViewDefinitionStripsHostingSchemaQualification(): void
+    {
+        $dumpBody = 'select `node`.`uid` AS `uidqq` from (`hierarchy` `node` '
+            . 'join `hierarchy` `parent` on((`node`.`left_node` between `parent`.`left_node` '
+            . 'and `parent`.`right_node`))) group by `node`.`uid`';
+        $liveMaria = 'select `revoluceorg01`.`node`.`uid` AS `uidqq` from '
+            . '(`revoluceorg01`.`hierarchy` `node` join `revoluceorg01`.`hierarchy` `parent` '
+            . 'on((`revoluceorg01`.`node`.`left_node` between `revoluceorg01`.`parent`.`left_node` '
+            . 'and `revoluceorg01`.`parent`.`right_node`))) group by `revoluceorg01`.`node`.`uid`';
+
+        $expected = SchemaStructureNormalizer::viewDefinition($dumpBody);
+        $actual = SchemaStructureNormalizer::viewDefinition($liveMaria, 'revoluceorg01');
+        $this->assertSame($expected, $actual);
+    }
+
+    public function testViewDefinitionDifferentSelectBodiesDiffer(): void
+    {
+        $a = SchemaStructureNormalizer::viewDefinition(
+            'CREATE VIEW `v` AS select `uid` from `hierarchy`'
+        );
+        $b = SchemaStructureNormalizer::viewDefinition(
+            'CREATE VIEW `v` AS select `uid`, `parent_uid` from `hierarchy`'
+        );
+        $this->assertNotSame($a, $b);
+    }
+
+    public function testViewDefinitionMysqlVersusMariadbCreateFormatsMatch(): void
+    {
+        // MySQL-style dump (po sanitizeru: bez DEFINER, INVOKER)
+        $mysqlDump = 'CREATE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `hierarchy_view` AS '
+            . 'select `hierarchy`.`uid` AS `uid`,`menu_item`.`title` AS `title` '
+            . 'from (`hierarchy` left join `menu_item` on((`hierarchy`.`uid` = `menu_item`.`uid_fk`)))';
+        // MariaDB SHOW CREATE VIEW (DEFINER + SQL SECURITY DEFINER)
+        $mariaShow = 'CREATE ALGORITHM=UNDEFINED DEFINER=`najdisicz004`@`%` SQL SECURITY DEFINER '
+            . 'VIEW `hierarchy_view` AS select `hierarchy`.`uid` AS `uid`,`menu_item`.`title` AS `title` '
+            . 'from (`hierarchy` left join `menu_item` on((`hierarchy`.`uid` = `menu_item`.`uid_fk`)))';
+        // information_schema.VIEW_DEFINITION (jen SELECT, často s DB jménem)
+        $mariaIs = 'select `hostdb`.`hierarchy`.`uid` AS `uid`,`hostdb`.`menu_item`.`title` AS `title` '
+            . 'from (`hostdb`.`hierarchy` left join `hostdb`.`menu_item` '
+            . 'on((`hostdb`.`hierarchy`.`uid` = `hostdb`.`menu_item`.`uid_fk`)))';
+
+        $fromDump = SchemaStructureNormalizer::viewDefinition($mysqlDump);
+        $fromShow = SchemaStructureNormalizer::viewDefinition($mariaShow);
+        $fromIs = SchemaStructureNormalizer::viewDefinition($mariaIs, 'hostdb');
+
+        $this->assertSame($fromDump, $fromShow);
+        $this->assertSame($fromDump, $fromIs);
+    }
 }
