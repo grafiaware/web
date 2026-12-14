@@ -27,5 +27,21 @@ final class LoginSyncConfigTest extends TestCase {
         $this->assertNull($c->secret);
         $this->assertSame(60, $c->intervalSeconds);
         $this->assertSame(10, $c->timeoutSeconds);
+        $this->assertSame(0, $c->validateIntervalSeconds, 'site bez konfigurace ověřuje jako dřív – každý požadavek');
+        $this->assertTrue($c->isValidationDue(999, 1000));
+        $this->assertNull($c->authBaseUrl);
+        $this->assertNull($c->authHost);
+    }
+
+    public function testValidationIntervalAndAuthAddress(): void {
+        $c = LoginSyncConfig::fromArray(['validateIntervalSeconds' => 60, 'timeoutSeconds' => 3,
+            'authBaseUrl' => 'http://127.0.0.1', 'authHost' => ' revoluce.org ']);
+        $this->assertTrue($c->isValidationDue(null, 1000), 'v session ještě neověřeno');
+        $this->assertFalse($c->isValidationDue(950, 1000));
+        $this->assertTrue($c->isValidationDue(940, 1000));
+        $this->assertSame(3, $c->timeoutSeconds);
+        $this->assertSame('http://127.0.0.1/', $c->authBaseUrl);
+        $this->assertSame('revoluce.org', $c->authHost);
+        $this->assertNull(LoginSyncConfig::fromArray(['authBaseUrl' => '  '])->authBaseUrl);
     }
 }
