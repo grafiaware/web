@@ -174,30 +174,25 @@ final class SchemaStructureNormalizer
     /**
      * Fingerprint těla view pro porovnání baseline dump vs live DB.
      *
-     * Bere vstup jako celý {@code CREATE … VIEW … AS …} (SHOW CREATE VIEW / dump)
+     * Bere vstup jako celý CREATE/SHOW CREATE VIEW (i se schématem {@code db.view})
      * nebo jen SELECT ({@code information_schema.VIEWS.VIEW_DEFINITION}).
-     * Ignoruje vše před klíčovým slovem VIEW (CREATE, OR REPLACE, ALGORITHM,
-     * DEFINER, SQL SECURITY) i jméno view a AS — porovnává sémantiku SELECT.
+     * Fingerprint začíná u hlavního {@code SELECT} (odřízne CREATE/ALGORITHM/DEFINER/
+     * SQL SECURITY/VIEW [schema.]name AS).
      *
      * Sjednocuje formální odchylky MySQL ↔ MariaDB: whitespace, case mimo řetězce,
      * backticks, 3dílné identifikátory, kvalifikaci aktuálního schématu a redundantní
-     * závorky kolem výrazů (např. {@code (count(x) - 1)} vs {@code count(x) - 1},
-     * {@code on((a = b))} vs {@code on(a = b)}). Závorky volání funkcí a subdotazy
-     * {@code (select …)} zůstávají.
+     * závorky kolem výrazů. Závorky volání funkcí a subdotazy zůstávají.
      */
     public static function viewDefinition(string $definition, ?string $schemaName = null): string
     {
         $d = trim($definition);
         $d = rtrim($d, "; \t\n\r");
 
-        // Odřízni CREATE / ALGORITHM / DEFINER / SQL SECURITY — ber od VIEW name AS …
-        if (preg_match(
-            '/\bVIEW\b\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:`[^`]+`|[a-zA-Z0-9_]+)\s+AS\s+/i',
-            $d,
-            $m,
-            PREG_OFFSET_CAPTURE
-        ) === 1) {
-            $d = trim(substr($d, $m[0][1] + strlen($m[0][0])));
+        // Odřízni prefix až k hlavnímu SELECT (funguje i pro VIEW `db`.`name` AS SELECT …)
+        if (preg_match('/\bas\s+(select\b.*)$/is', $d, $m) === 1) {
+            $d = $m[1];
+        } elseif (preg_match('/\b(select\b.*)$/is', $d, $m) === 1) {
+            $d = $m[1];
         }
 
         $d = self::lowercaseOutsideStrings($d);

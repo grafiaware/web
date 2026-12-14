@@ -272,8 +272,21 @@ SQL;
             . 'group by `revoluceorg02`.`company`.`name` '
             . 'order by `revoluceorg02`.`company`.`name`';
 
+        $hostingShowCreate = 'CREATE ALGORITHM = UNDEFINED DEFINER = `revoluceorg001`@`%` '
+            . 'SQL SECURITY INVOKER VIEW `revoluceorg02`.`pocet_pozic` AS '
+            . 'SELECT `revoluceorg02`.`company`.`name` AS `name`, '
+            . 'COUNT(`revoluceorg02`.`company`.`name`) AS `pocet_pozic` '
+            . 'FROM (`revoluceorg02`.`company` JOIN `revoluceorg02`.`job` '
+            . 'ON (`revoluceorg02`.`company`.`id` = `revoluceorg02`.`job`.`company_id`)) '
+            . 'WHERE `revoluceorg02`.`company`.`version_fk` = \'2026\' '
+            . 'AND `revoluceorg02`.`job`.`published` = 1 '
+            . 'GROUP BY `revoluceorg02`.`company`.`name` '
+            . 'ORDER BY `revoluceorg02`.`company`.`name`';
+
         $fromLive = SchemaStructureNormalizer::viewDefinition($mariaLive, 'revoluceorg02');
+        $fromShow = SchemaStructureNormalizer::viewDefinition($hostingShowCreate, 'revoluceorg02');
         $this->assertSame($fromDump, $fromLive);
+        $this->assertSame($fromDump, $fromShow);
 
         $stubOnly = BaselineDumpStructureParser::parse(<<<'SQL'
 /*!50001 CREATE VIEW `pocet_pozic` AS SELECT 1 AS `name`, 1 AS `pocet_pozic` */;

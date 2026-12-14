@@ -114,10 +114,11 @@ Produkce (hosting) běží na MariaDB, vývoj na MySQL 8. Každý skript musí p
 Před prvním zápisem do `schema_migrations` (virgin DB) `BaselineStructureGate` porovná live strukturu
 s baseline dumpem 2025: tabulky (sloupce, indexy, FK, engine/charset) a **views**.
 
-U views se porovnává jen sémantika SELECT — vše před klíčovým slovem `VIEW` (`CREATE`, `ALGORITHM`,
-`DEFINER`, `SQL SECURITY`) se ignoruje. Fingerprint dál sjednocuje backticks, whitespace/case mimo
-řetězce, 3dílné identifikátory, kvalifikaci jména aktuální DB a redundantní závorky kolem výrazů
-(MySQL často `(count(x) - 1)` / `on((a = b))`, MariaDB bez nich; live bere `information_schema.VIEWS.VIEW_DEFINITION`).
+U views se porovnává jen sémantika hlavního `SELECT` (odřízne CREATE/ALGORITHM/DEFINER/SQL SECURITY
+i `VIEW [schema.]jméno AS`). Fingerprint sjednocuje backticks, whitespace/case mimo řetězce,
+3dílné identifikátory, kvalifikaci aktuální DB a redundantní závorky
+(MySQL často `(count(x) - 1)` / `on((a = b))`, MariaDB bez nich; live typicky
+`information_schema.VIEWS.VIEW_DEFINITION`, umí i SHOW CREATE).
 Z mysqldump bere parser **poslední** definici view (ne stub `SELECT 1 AS …` uvnitř versioned komentářů).
 Triggery / procedury / funkce / events gate neporovnává (v baseline dumpách VP se nepoužívají;
 runner je stejně neumí kvůli `DELIMITER`).
