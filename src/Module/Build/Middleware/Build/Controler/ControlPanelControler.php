@@ -52,20 +52,28 @@ class ControlPanelControler  extends BuildControlerAbstract {
         $baseline = ReleaseBaseline::PRODUCTION;
         $html[] = "<h3>Migrace databází</h3>";
         $html[] = "<p>Verzeované SQL z <code>migrations/{red|auth|events}/</code>. "
-            . "Žurnál je <strong>per DB instance</strong> (ne per server app). "
-            . "Produkční baseline marker: <code>{$baseline}</code> (rok YYYY). "
-            . "Typicky: obnov produkční dump do vývojové DB → baseline {$baseline} (pokud schema už sedí) "
-            . "nebo migrate na pending novější soubory.</p>";
+            . "Žurnál <code>schema_migrations</code> je <strong>per DB instance</strong>. "
+            . "Produkční baseline marker: <code>{$baseline}</code> (rok YYYY).</p>";
+        if ($production) {
+            $html[] = "<p><strong>Hosting (existující DB s daty, struktura už sedí s baseline dumpem):</strong> "
+                . "pro každou DB zvlášť <em>Stav</em> → <em>Baseline {$baseline} bez SQL</em> "
+                . "→ <em>Spusť migrace</em>. Baseline jen vytvoří žurnál a zapíše marker "
+                . "<code>{$baseline}</code> — <strong>nespouští dump ani migrace</strong>, data nemění. "
+                . "Až potom migrate aplikuje pending soubory novější než {$baseline}.</p>";
+        } else {
+            $html[] = "<p>Vývoj: typicky obnov dump → baseline {$baseline} (pokud schema sedí) "
+                . "→ migrate na pending. Pořadí tlačítek: Stav → Baseline → Spusť migrace.</p>";
+        }
         $html[] = "<div>";
         foreach (['red', 'auth', 'events'] as $target) {
             $html[] = $this->migrationForm('Stav migrací (' . $target . ')', 'build/migrations/status', $target);
-            $html[] = $this->migrationForm('Spusť migrace (' . $target . ')', 'build/migrations/migrate', $target);
             $html[] = $this->migrationForm(
                 'Baseline ' . $baseline . ' bez SQL (' . $target . ')',
                 'build/migrations/baseline',
                 $target,
                 $baseline
             );
+            $html[] = $this->migrationForm('Spusť migrace (' . $target . ')', 'build/migrations/migrate', $target);
         }
         $html[] = "</div>";
         return $this->createStringOKResponse($this->page($request, $html));

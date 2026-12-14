@@ -47,6 +47,16 @@ class MigrationControler extends BuildControlerAbstract
         $html[] = '<p>Kořen: <code>' . htmlspecialchars(MigrationPaths::defaultRoot()) . '/' . $target->value . '</code></p>';
         $html[] = '<p>Žurnál je <strong>per DB instance</strong> (tabulka <code>schema_migrations</code> v této databázi). '
             . 'Jeden modul webu může mít stejnou logickou DB na více serverech — stav se nešíří mezi servery.</p>';
+        if ($status['release_baselines'] === [] && $status['applied'] === []) {
+            $baseline = ReleaseBaseline::PRODUCTION;
+            $html[] = '<p><strong>Stav: bez baseline</strong> — žurnál ještě nemá žádný záznam '
+                . '(tabulka <code>schema_migrations</code> chybí nebo je prázdná; samotný „Stav“ ji nevytváří). '
+                . 'Další krok v panelu <code>/build</code>: tlačítko '
+                . '<em>Baseline ' . htmlspecialchars($baseline) . ' bez SQL ('
+                . htmlspecialchars($target->value) . ')</em> — vytvoří žurnál a zapíše marker '
+                . '<code>' . htmlspecialchars($baseline) . '</code> bez spuštění dumpu/SQL. '
+                . 'Až potom <em>Spusť migrace (' . htmlspecialchars($target->value) . ')</em>.</p>';
+        }
         $html[] = $this->renderVersionList('Release baseline markery', $status['release_baselines']);
         $html[] = $this->renderVersionList('Záznamy v žurnálu (applied)', $status['applied']);
         $html[] = $this->renderVersionList('Čekající soubory (pending)', $status['pending']);

@@ -64,7 +64,29 @@ createusers/dropusers, droptables, convert, make, import). Zůstávají migrace 
 DB a uživatele zakládá panel hostitele.
 
 Migrace potřebují na účtu DDL+DML na vlastní DB (CREATE/ALTER/DROP TABLE, žurnál `schema_migrations`) —
-**ne** `CREATE DATABASE` / `CREATE USER` / `GRANT`.
+**ne** `CREATE DATABASE` / `CREATE USER` / `GRANT`. Terminál na hostingu není potřeba.
+
+### První baseline na hostingu (existující DB s daty)
+
+Když struktura už prošla gate (shoda s baseline dumpem) a stav migrací je **bez baseline**
+(prázdný žurnál — tabulka `schema_migrations` ještě není nebo nemá řádky):
+
+1. Otevři Build panel: `/build` (stejný účet operátora jako dosud).
+2. Pro **každý** target zvlášť (`red`, pak `auth`, pak `events`) v tomto pořadí:
+   1. **Stav migrací (…)** → `POST build/migrations/status` — jen čte; žurnál nevytváří.
+      Při prázdném žurnálu uvidíš „bez baseline“ a seznam pending souborů.
+   2. **Baseline 2025 bez SQL (…)** → `POST build/migrations/baseline` (`target` + `release=2025`) —
+      vytvoří `schema_migrations` (pokud chybí) a zapíše marker `2025`.
+      **Nespouští dump ani žádné migrační SQL** — data a stávající tabulky nemění.
+      Gate před zápisem znovu ověří strukturu (ne data).
+   3. **Spusť migrace (…)** → `POST build/migrations/migrate` — aplikuje jen pending soubory
+      novější než baseline (rok > 2025 / nepokryté markerem). To už může měnit schéma
+      podle těch SQL souborů (záměr vydání).
+3. Znovu **Stav migrací** — v „Release baseline markery“ má být `2025`, pending jen to,
+   co ještě opravdu zbývá.
+
+**Bezpečnost dat:** samotný baseline je na DB s daty bezpečný (jen žurnál + marker).
+**Oprávnění:** stačí per-DB účet z `BuildDbAccountResolver` (CREATE TABLE + INSERT/SELECT na vlastní DB).
 
 ## Kam a jak
 
