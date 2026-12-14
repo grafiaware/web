@@ -251,6 +251,106 @@ SQL;
         $this->assertStringContainsString('view `fulltree`: definice se liší', implode("\n", $diff->lines()));
     }
 
+    /**
+     * Hosting events: mysqldump má stub SELECT 1 a pak finální VIEW ve versioned komentáři.
+     * Parser musí vzít poslední definici (ne stub) a bez uzavíracího star-slash.
+     */
+    public function testPocetPozicMysqldumpStubThenFinalMatchesMariadbLive(): void
+    {
+        $path = __DIR__ . '/fixtures/events-pocet-pozic-mysqldump-fragment.sql';
+        $fromDump = BaselineDumpStructureParser::parseFile($path)->views()['pocet_pozic'];
+
+        $this->assertStringNotContainsString('*/', $fromDump);
+        $this->assertDoesNotMatchRegularExpression('/\bselect\s+1\b/', $fromDump);
+
+        $mariaLive = 'select `revoluceorg02`.`company`.`name` AS `name`,'
+            . 'count(`revoluceorg02`.`company`.`name`) AS `pocet_pozic` '
+            . 'from (`revoluceorg02`.`company` join `revoluceorg02`.`job` '
+            . 'on(`revoluceorg02`.`company`.`id` = `revoluceorg02`.`job`.`company_id`)) '
+            . 'where `revoluceorg02`.`company`.`version_fk` = \'2026\' '
+            . 'and `revoluceorg02`.`job`.`published` = 1 '
+            . 'group by `revoluceorg02`.`company`.`name` '
+            . 'order by `revoluceorg02`.`company`.`name`';
+
+        $hostingShowCreate = 'CREATE ALGORITHM = UNDEFINED DEFINER = `revoluceorg001`@`%` '
+            . 'SQL SECURITY INVOKER VIEW `revoluceorg02`.`pocet_pozic` AS '
+            . 'SELECT `revoluceorg02`.`company`.`name` AS `name`, '
+            . 'COUNT(`revoluceorg02`.`company`.`name`) AS `pocet_pozic` '
+            . 'FROM (`revoluceorg02`.`company` JOIN `revoluceorg02`.`job` '
+            . 'ON (`revoluceorg02`.`company`.`id` = `revoluceorg02`.`job`.`company_id`)) '
+            . 'WHERE `revoluceorg02`.`company`.`version_fk` = \'2026\' '
+            . 'AND `revoluceorg02`.`job`.`published` = 1 '
+            . 'GROUP BY `revoluceorg02`.`company`.`name` '
+            . 'ORDER BY `revoluceorg02`.`company`.`name`';
+
+        $fromLive = SchemaStructureNormalizer::viewDefinition($mariaLive, 'revoluceorg02');
+        $fromShow = SchemaStructureNormalizer::viewDefinition($hostingShowCreate, 'revoluceorg02');
+        $this->assertSame($fromDump, $fromLive);
+        $this->assertSame($fromDump, $fromShow);
+
+        $stubOnly = BaselineDumpStructureParser::parse(<<<'SQL'
+/*!50001 CREATE VIEW `pocet_pozic` AS SELECT 1 AS `name`, 1 AS `pocet_pozic` */;
+SQL);
+        $this->assertNotSame(
+            $fromDump,
+            $stubOnly->views()['pocet_pozic'],
+            'stub SELECT 1 nesmí vyjít stejně jako finální definice'
+        );
+
+        $changed = SchemaStructureNormalizer::viewDefinition(
+            'select `company`.`name` AS `name`,count(`company`.`name`) AS `pocet_pozic` '
+            . 'from (`company` join `job` on(`company`.`id` = `job`.`company_id`)) '
+            . 'where `company`.`version_fk` = \'2025\' and `job`.`published` = 1 '
+            . 'group by `company`.`name` order by `company`.`name`'
+        );
+        $this->assertNotSame($fromDump, $changed);
+    }
+
+    public function testNajdisiMysqldumpViewsMatchMariadbShapes(): void
+    {
+        $path = __DIR__ . '/fixtures/najdisi-views-mysqldump-fragment.sql';
+        $views = BaselineDumpStructureParser::parseFile($path)->views();
+
+        $this->assertSame(['fulltree', 'hierarchy_view'], array_keys($views));
+        foreach ($views as $name => $body) {
+            $this->assertStringNotContainsString('*/', $body, $name);
+            // mysqldump stub: "select 1 as uidqq, 1 as depth, …" — ne zaměnit s "… - 1 as depth"
+            $this->assertDoesNotMatchRegularExpression(
+                '/\bselect\s+1\s+as\b/',
+                $body,
+                $name . ' stub'
+            );
+        }
+
+        $fulltreeMaria = 'select `revoluceorg01`.`node`.`uid` AS `uidqq`,'
+            . 'count(`revoluceorg01`.`parent`.`uid`) - 1 AS `depth`,'
+            . '`revoluceorg01`.`node`.`left_node` AS `left_node`,'
+            . '`revoluceorg01`.`node`.`right_node` AS `right_node`,'
+            . '`revoluceorg01`.`node`.`parent_uid` AS `parent_uid` '
+            . 'from (`revoluceorg01`.`hierarchy` `node` join `revoluceorg01`.`hierarchy` `parent` '
+            . 'on(`revoluceorg01`.`node`.`left_node` between `revoluceorg01`.`parent`.`left_node` '
+            . 'and `revoluceorg01`.`parent`.`right_node`)) '
+            . 'group by `revoluceorg01`.`node`.`uid`';
+
+        $hierarchyMaria = 'select `hierarchy`.`uid` AS `uid`,`hierarchy`.`left_node` AS `left_node`,'
+            . '`hierarchy`.`right_node` AS `right_node`,`hierarchy`.`parent_uid` AS `parent_uid`,'
+            . '`menu_item`.`lang_code_fk` AS `lang_code`,`menu_item`.`uid_fk` AS `uid_fk`,'
+            . '`menu_item`.`id` AS `id`,`menu_item`.`api_module_fk` AS `api_module_fk`,'
+            . '`menu_item`.`api_generator_fk` AS `api_generator_fk`,`menu_item`.`list` AS `list`,'
+            . '`menu_item`.`order` AS `order`,`menu_item`.`title` AS `title`,'
+            . '`menu_item`.`active` AS `active`,`menu_item`.`auto_generated` AS `auto_generated` '
+            . 'from (`hierarchy` left join `menu_item` on(`hierarchy`.`uid` = `menu_item`.`uid_fk`))';
+
+        $this->assertSame(
+            $views['fulltree'],
+            SchemaStructureNormalizer::viewDefinition($fulltreeMaria, 'revoluceorg01')
+        );
+        $this->assertSame(
+            $views['hierarchy_view'],
+            SchemaStructureNormalizer::viewDefinition($hierarchyMaria)
+        );
+    }
+
     /** Baseline dumpy nejsou v gitu (data) – v CI a v čistém klonu chybí, test se přeskočí. */
     private function baselineOrSkip(MigrationTarget $target): string
     {

@@ -214,4 +214,35 @@ final class SchemaStructureNormalizerTest extends TestCase
         $this->assertNotSame($a, $b);
         $this->assertStringContainsString('a - (b - c)', $a);
     }
+
+    /**
+     * Hosting SHOW CREATE / GUI „information_schema“ s VIEW `db`.`pocet_pozic` AS —
+     * dřívější extract podle jednoslovného jména view nechal CREATE… prefix → false positive.
+     */
+    public function testViewDefinitionHostingPocetPozicShowCreateMatchesDumpSelect(): void
+    {
+        $dumpSelect = 'select `company`.`name` AS `name`,count(`company`.`name`) AS `pocet_pozic` '
+            . 'from (`company` join `job` on(`company`.`id` = `job`.`company_id`)) '
+            . 'where `company`.`version_fk` = \'2026\' and `job`.`published` = 1 '
+            . 'group by `company`.`name` order by `company`.`name`';
+
+        $hostingShowCreate = 'CREATE ALGORITHM = UNDEFINED DEFINER = `revoluceorg001`@`%` '
+            . 'SQL SECURITY INVOKER VIEW `revoluceorg02`.`pocet_pozic` AS '
+            . 'SELECT `revoluceorg02`.`company`.`name` AS `name`, '
+            . 'COUNT(`revoluceorg02`.`company`.`name`) AS `pocet_pozic` '
+            . 'FROM (`revoluceorg02`.`company` JOIN `revoluceorg02`.`job` '
+            . 'ON (`revoluceorg02`.`company`.`id` = `revoluceorg02`.`job`.`company_id`)) '
+            . 'WHERE `revoluceorg02`.`company`.`version_fk` = \'2026\' '
+            . 'AND `revoluceorg02`.`job`.`published` = 1 '
+            . 'GROUP BY `revoluceorg02`.`company`.`name` '
+            . 'ORDER BY `revoluceorg02`.`company`.`name`';
+
+        $fromDump = SchemaStructureNormalizer::viewDefinition($dumpSelect);
+        $fromHost = SchemaStructureNormalizer::viewDefinition($hostingShowCreate, 'revoluceorg02');
+
+        $this->assertSame($fromDump, $fromHost);
+        $this->assertStringStartsWith('select ', $fromHost);
+        $this->assertStringNotContainsString('definer', $fromHost);
+        $this->assertStringNotContainsString('create algorithm', $fromHost);
+    }
 }
