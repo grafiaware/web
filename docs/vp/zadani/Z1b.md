@@ -101,6 +101,14 @@ synchronizaci pro administrátory lze vypnout prázdným seznamem `adminRoles`.
 
 ## Stav a další krok
 
+14. 12. 2026 – doplněk po nasazení na testovací doménu (revoluce.org, Petr): volání events → auth vypršelo (10 s na
+každý požadavek do events, série hlášek). Změny (pokyn Petra 14. 12.):
+- ověření přihlášeného uživatele u auth (`auth/v1/validuser`) nejvýš jednou za `validateIntervalSeconds` (NajdiSi 60 s,
+  výsledek v session, i po výpadku – další pokus a hláška až po intervalu); bez konfigurace jako dřív (každý požadavek);
+- `timeoutSeconds` NajdiSi 3 s (výchozí beze změny 10);
+- volitelná adresa auth `authBaseUrl` (+ hlavička `authHost`) v `ConfigurationEvents::loginSync()` – vnitřní adresa,
+  když hosting nepustí volání sám na sebe, později samostatná doména auth; prázdná = adresa z požadavku (jako dřív).
+
 9. 12. 2026 – zadání schváleno (Petr). Implementace ve větvi `vp/z1b-zadani` (PR #250):
 - migrace events `20261209000002_z1b_login_auth_role` (`login.auth_role`),
 - auth: `Auth\Service\AuthSyncService` (účty a role z `login` + `credentials`), `SynchroControler` (synchro vrací

@@ -109,7 +109,13 @@ class ConfigurationEvents extends ConfigurationConstants {
             'adminRoles' => [\Access\Enum\RoleEnum::EVENTS_ADMINISTRATOR],
             'intervalSeconds' => 60,
             'secret' => \Access\AuthSync\AuthSyncKey::loadSecret(__DIR__ . '/ConfigurationRoot.local.php'),
-            'timeoutSeconds' => 10,
+            'timeoutSeconds' => 3,              // výpadek auth nesmí stránku zdržet
+            'validateIntervalSeconds' => 60,    // ověření přihlášeného uživatele u auth nejvýš jednou za minutu (0 = každý požadavek)
+            // adresa auth pro volání ze serveru: null = adresa příchozího požadavku (stejný web). Když hosting nepustí volání
+            // sám na sebe, např. 'authBaseUrl' => 'http://127.0.0.1/', 'authHost' => 'revoluce.org' (podle diagnostiky);
+            // až auth poběží na jiné doméně, její adresa.
+            'authBaseUrl' => null,
+            'authHost' => null,
         ];
     }
 

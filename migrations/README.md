@@ -12,7 +12,8 @@ Inkrementální změny MySQL schématu pro cíle **red**, **auth** a **events**.
 - SQL **bez** schema kvalifikátorů (`events.table` / `` `events`.`table` ``); connection z site config vybere cílovou DB. Target = složka `red/` | `auth/` | `events/`.
 - Žurnál: tabulka `schema_migrations` **v cílové DB** (stav per DB instance, ne per app server).
 - Baseline `2025` pokryje soubory s rokem ≤ 2025; novější zůstanou pending.
-- Spuštění: Build panel (`/build`) — Stav / Spusť / Baseline 2025.
+- Spuštění: Build panel (`/build`) — Stav → Baseline 2025 bez SQL → Spusť migrace (per target).
+  Hosting s existující DB: viz `docs/vp/MIGRACE.md` § „První baseline na hostingu“.
 - Rebuild bez UI: `php scripts/db-rebuild.php --target=all --yes` (baseline dumpy per site, viz níže).
 - Drift: `php scripts/db-rebuild.php --drift-check` (dev warn / prod error v HTTP middleware; bez auto-drop).
 

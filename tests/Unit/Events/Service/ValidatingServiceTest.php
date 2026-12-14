@@ -73,6 +73,58 @@ final class ValidatingServiceTest extends TestCase
         $this->assertSame([], $flash->getMessages());
     }
 
+    public function testValidationOncePerIntervalAndOneWarningPerFailure(): void
+    {
+        $security = $this->securityWithUser('editor');
+        $flash = new Flash();
+        $loginService = $this->createStub(LoginServiceInterface::class);
+        $calls = 0;
+        $service = $this->countingService($security, $flash, $loginService, $calls, new ConnectionException('timeout'));
+        $service->validateUser($this->createStub(ServerRequestInterface::class));
+        $service->validateUser($this->createStub(ServerRequestInterface::class));
+        $service->validateUser($this->createStub(ServerRequestInterface::class));
+        $this->assertSame(1, $calls, 'v intervalu jen jeden pokus – výpadek auth nezdržuje každý požadavek');
+        $this->assertCount(1, $flash->getMessages(), 'jedna hláška, ne série');
+
+        $security->setInfo(LoginSyncConfig::INFO_LAST_VALIDATE, ['login' => 'editor', 'at' => time() - 61, 'role' => null, 'ok' => false]);
+        $service->validateUser($this->createStub(ServerRequestInterface::class));
+        $this->assertSame(2, $calls, 'po intervalu nový pokus');
+    }
+
+    public function testValidationCacheIsPerUser(): void
+    {
+        $security = $this->securityWithUser('editor');
+        $security->setInfo(LoginSyncConfig::INFO_LAST_VALIDATE, ['login' => 'jiny', 'at' => time(), 'role' => 'visitor', 'ok' => true]);
+        $calls = 0;
+        $this->countingService($security, new Flash(), $this->createStub(LoginServiceInterface::class), $calls, null)
+            ->validateUser($this->createStub(ServerRequestInterface::class));
+        $this->assertSame(1, $calls, 'záznam jiného uživatele neplatí');
+    }
+
+    private function countingService(Security $security, Flash $flash, LoginServiceInterface $loginService, int &$calls, ?\Throwable $failure): ValidatingService
+    {
+        $securityRepo = $this->createStub(StatusSecurityRepo::class);
+        $securityRepo->method('get')->willReturn($security);
+        $flashRepo = $this->createStub(StatusFlashRepo::class);
+        $flashRepo->method('get')->willReturn($flash);
+        $config = new LoginSyncConfig([], 60, null, 3, 60);
+        return new class($securityRepo, $flashRepo, $this->createStub(StatusPresentationRepo::class), $loginService, $config, $calls, $failure) extends ValidatingService {
+            public function __construct(StatusSecurityRepo $a, StatusFlashRepo $b, StatusPresentationRepo $c, LoginServiceInterface $d,
+                    LoginSyncConfig $config, private int &$calls, private ?\Throwable $failure) {
+                parent::__construct($a, $b, $c, $d, null, null, $config);
+            }
+
+            protected function validateUserByAuthServer(ServerRequestInterface $request, string $validatedUserName): ?string
+            {
+                $this->calls++;
+                if ($this->failure !== null) {
+                    throw $this->failure;
+                }
+                return 'visitor';
+            }
+        };
+    }
+
     private function securityWithUser(string $loginName): Security
     {
         $login = new LoginAggregateFull();
