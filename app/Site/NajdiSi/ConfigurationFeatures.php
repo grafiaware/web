@@ -16,27 +16,27 @@ class ConfigurationFeatures {
      */
     public static function features(): array {
         return [
-            'vp.registrace-emailem' => false,   // A1 – registrace e-mailem (heslo volitelné), přihlášení e-mailem nebo jménem
-            'vp.prihlaseni-odkazem' => false,   // A2 – jednorázový přihlašovací odkaz e-mailem místo zapomenutého hesla
-            'vp.zakladani-uctu' => false,       // A6 – zakládání účtů administrátorem (formulář v admin-credentials, heslo mailem)
-            'vp.uklid-registraci' => false,     // A3 – úklid nepotvrzených registrací a výpis čekajících zástupců v administraci účtů
-            'vp.osobni-jmeno' => false,         // A8 – osobní jméno uživatele (zadání při registraci, změna v okně odhlášení)
-            'vp.sprava-roli' => false,          // A9 – správa účtů a rolí (role *_role_grantor, global_role_grantor, logy, zpomalené přihlašování)
-            'vp.program' => false,              // G0 – program z DB (stránka programu, přihlášení na event, Můj harmonogram)
-            'vp.rezervace' => false,            // R1 – rezervace míst na přednáškách pro školy (formulář, správa odkazem, administrace)
-            'vp.odkazy' => false,               // F1 + F2 – trvalé odkazy /events/v1/r/<kód>, zdroj registrace, přehled, promo kit
-            'vp.qr-plakaty' => false,           // F3 – QR z QRdirectoru (SVG), podklad plakátu PDF, QR v promo kitu (jen se zapnutým vp.odkazy)
-            'vp.losovani' => false,             // D1, D1c – losování: zapojení s anketou, QR v profilu, skener, losování kol, papírové lístky
-            'vp.profil-dokumenty' => false,     // #180 (příprava) – životopis a motivační dopis v profilu návštěvníka (jednoduchý formulář)
-            'vp.firmy-rocniky' => false,        // I0 (#181) – převzetí údajů o firmě a pozic z minulých ročníků zástupcem, zveřejnění firmy
-            'vp.prezentacni-nazev' => false,    // I0b (#247) – pole „Název pro prezentaci“ ve formuláři firmy (zobrazení platí vždy)
-            'vp.obsluha' => false,              // B1 (#234) – obsluha veletrhu: stanoviště, kartičky, jména a PIN, administrace
-            'vp.vstupenka' => false,            // B1 (#234) – Moje vstupenka, skener stanovišť, evidence skenů, útržek jako vstupenka
-            'vp.zustat-prihlasen' => false,     // A10 – „Zůstat přihlášen“ (trvalý token v cookie) pro návštěvníky a zástupce firem
-            'vp.souhlasy' => false,             // C1 – souhlas návštěvníka (krok 1 a 2), nové podmínky, odvolání a smazání; texty v ConfigurationConsent
-            'vp.stanek' => false,               // B3 – karta kontaktu po skenu zástupcem, kontakty ze stánku, navštívené stánky, losy za stánky (D2)
-            'vp.qr-monitor' => false,           // B1 doplněk – auth/v1/qrimage/:qr: QR na registraci přes celou obrazovku (monitor), cíl a texty z konfigurace
-            'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
+            'vp.registrace-emailem' => true,   // A1 – registrace e-mailem (heslo volitelné), přihlášení e-mailem nebo jménem
+            'vp.prihlaseni-odkazem' => true,   // A2 – jednorázový přihlašovací odkaz e-mailem místo zapomenutého hesla
+            'vp.zakladani-uctu' => true,       // A6 – zakládání účtů administrátorem (formulář v admin-credentials, heslo mailem)
+            'vp.uklid-registraci' => true,     // A3 – úklid nepotvrzených registrací a výpis čekajících zástupců v administraci účtů
+            'vp.osobni-jmeno' => true,         // A8 – osobní jméno uživatele (zadání při registraci, změna v okně odhlášení)
+            'vp.sprava-roli' => true,          // A9 – správa účtů a rolí (role *_role_grantor, global_role_grantor, logy, zpomalené přihlašování)
+            'vp.program' => true,              // G0 – program z DB (stránka programu, přihlášení na event, Můj harmonogram)
+            'vp.rezervace' => true,            // R1 – rezervace míst na přednáškách pro školy (formulář, správa odkazem, administrace)
+            'vp.odkazy' => true,               // F1 + F2 – trvalé odkazy /events/v1/r/<kód>, zdroj registrace, přehled, promo kit
+            'vp.qr-plakaty' => true,           // F3 – QR z QRdirectoru (SVG), podklad plakátu PDF, QR v promo kitu (jen se zapnutým vp.odkazy)
+            'vp.losovani' => true,             // D1, D1c – losování: zapojení s anketou, QR v profilu, skener, losování kol, papírové lístky
+            'vp.profil-dokumenty' => true,     // #180 (příprava) – životopis a motivační dopis v profilu návštěvníka (jednoduchý formulář)
+            'vp.firmy-rocniky' => true,        // I0 (#181) – převzetí údajů o firmě a pozic z minulých ročníků zástupcem, zveřejnění firmy
+            'vp.prezentacni-nazev' => true,    // I0b (#247) – pole „Název pro prezentaci“ ve formuláři firmy (zobrazení platí vždy)
+            'vp.obsluha' => true,              // B1 (#234) – obsluha veletrhu: stanoviště, kartičky, jména a PIN, administrace
+            'vp.vstupenka' => true,            // B1 (#234) – Moje vstupenka, skener stanovišť, evidence skenů, útržek jako vstupenka
+            'vp.zustat-prihlasen' => true,     // A10 – „Zůstat přihlášen“ (trvalý token v cookie) pro návštěvníky a zástupce firem
+            'vp.souhlasy' => true,             // C1 – souhlas návštěvníka (krok 1 a 2), nové podmínky, odvolání a smazání; texty v ConfigurationConsent
+            'vp.stanek' => true,               // B3 – karta kontaktu po skenu zástupcem, kontakty ze stánku, navštívené stánky, losy za stánky (D2)
+            'vp.qr-monitor' => true,           // B1 doplněk – auth/v1/qrimage/:qr: QR na registraci přes celou obrazovku (monitor), cíl a texty z konfigurace
+            'vp.zajem-email' => true,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
         ];
     }
 }
