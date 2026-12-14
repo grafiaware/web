@@ -68,6 +68,9 @@ class AuthSyncClient {
         if ($this->config->secret !== null) {
             $headers .= AuthSyncKey::HEADER . ': ' . $this->config->secret . "\r\n";
         }
+        if ($this->config->authHost !== null) {
+            $headers .= 'Host: ' . $this->config->authHost . "\r\n";   // volání na vnitřní adresu (authBaseUrl) pro tento web
+        }
         $context = stream_context_create(['http' => [
             'method' => 'POST',
             'header' => $headers,
@@ -86,6 +89,9 @@ class AuthSyncClient {
     }
 
     private function baseUrl(ServerRequestInterface $request): string {
+        if ($this->config->authBaseUrl !== null) {
+            return $this->config->authBaseUrl;   // konfigurace – vnitřní adresa nebo samostatná doména auth
+        }
         $uriInfo = $request->getAttribute(Request::URI_INFO_ATTRIBUTE_NAME);
         if (!$uriInfo instanceof UriInfoInterface) {
             throw new LogicException("Atribut requestu " . Request::URI_INFO_ATTRIBUTE_NAME . " neobsahuje objekt typu " . UriInfoInterface::class . ".");

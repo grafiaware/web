@@ -28,8 +28,8 @@ final class AuthSyncClientTest extends TestCase {
         return $r;
     }
 
-    private function client(?int $status, ?string $body, array &$calls): AuthSyncClient {
-        return new class(new LoginSyncConfig([], 60, 'tajne'), $status, $body, $calls) extends AuthSyncClient {
+    private function client(?int $status, ?string $body, array &$calls, ?LoginSyncConfig $config = null): AuthSyncClient {
+        return new class($config ?? new LoginSyncConfig([], 60, 'tajne'), $status, $body, $calls) extends AuthSyncClient {
             public function __construct(LoginSyncConfig $c, private ?int $status, private ?string $body, private array &$calls) {
                 parent::__construct($c);
             }
@@ -55,6 +55,14 @@ final class AuthSyncClientTest extends TestCase {
         $this->assertSame('["p1_zastupce"]', $calls[0][1]);
         $this->assertSame(['valid' => false, 'role' => null],
             $this->client(200, '{"validFromAuth":"invalidUser","role":null}', $calls)->validUser($this->request(), 'x'));
+    }
+
+    public function testConfiguredAuthAddress(): void {
+        $calls = [];
+        $c = $this->client(200, '{"validFromAuth":"validUser","role":"visitor"}', $calls,
+            new LoginSyncConfig([], 60, 'tajne', 3, 60, 'http://127.0.0.1/', 'revoluce.org'));
+        $c->validUser($this->request(8443), 'x');
+        $this->assertSame('http://127.0.0.1/auth/v1/validuser', $calls[0][0], 'adresa z konfigurace má přednost před požadavkem');
     }
 
     public function testForbiddenAndFailuresAreConnectionErrors(): void {

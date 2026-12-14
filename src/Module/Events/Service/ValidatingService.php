@@ -77,10 +77,19 @@ class ValidatingService implements ValidatingServiceInterface {
             $validatedUserName = $loginAgregate?->getLoginName();
             
             if (isset($validatedUserName))  {   
-                //$validatedUserName="Xxx";
+                // ověření u auth nejvýš jednou za validateIntervalSeconds (i po výpadku – každý pokus může čekat až do timeoutu);
+                // mezi tím platí výsledek uložený v session
+                $now = time();
+                $last = $security->getInfo(LoginSyncConfig::INFO_LAST_VALIDATE);
+                $last = is_array($last) && ($last['login'] ?? null) === $validatedUserName ? $last : null;
+                if ($last !== null && !$this->syncConfig->isValidationDue((int) ($last['at'] ?? 0), $now)) {
+                    $this->synchronizeForAdministrator($request, $security, isset($last['role']) ? (string) $last['role'] : null);
+                    return;
+                }
                 try {
                     //validovat                    
                     $role = $this->validateUserByAuthServer($request, $validatedUserName);
+                    $security->setInfo(LoginSyncConfig::INFO_LAST_VALIDATE, ['login' => $validatedUserName, 'at' => $now, 'role' => $role, 'ok' => true]);
                     // řádek events.login podle uživatele v session (oprávnění už drží session); Z1b: s rolí z auth
                     $this->loginService->setAddUserNameToEventsLogin($validatedUserName, $role);
 //                    $this->fileLogger?->notice("* " . $validatedUserName . " je validní uživatel( je v single_login)," .
@@ -100,7 +109,9 @@ class ValidatingService implements ValidatingServiceInterface {
                     $this->fileLogger?->error($e->getMessage());  
                 }  
                 catch (ConnectionException $e) {
-                    // výpadek spojení není odhlášení; lokální řádek se doplní ze session
+                    // výpadek spojení není odhlášení; lokální řádek se doplní ze session; další pokus (a hláška) až po intervalu
+                    $security->setInfo(LoginSyncConfig::INFO_LAST_VALIDATE, ['login' => $validatedUserName, 'at' => $now,
+                        'role' => $last['role'] ?? null, 'ok' => false]);
                     $this->loginService->setAddUserNameToEventsLogin($validatedUserName);
                     $this->fileLogger?->error($e->getMessage());
                     $this->reportFailedHttpSync();
