@@ -37,6 +37,7 @@ class ConfigurationFeatures {
             'vp.stanek' => false,               // B3 – karta kontaktu po skenu zástupcem, kontakty ze stánku, navštívené stánky, losy za stánky (D2)
             'vp.qr-monitor' => false,           // B1 doplněk – auth/v1/qrimage/:qr: QR na registraci přes celou obrazovku (monitor), cíl a texty z konfigurace
             'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
+            'vp.administrace' => false,         // #170 (ADR 004) – administrace mimo menu Red: rozcestník events/v1/administrace, katalog v ConfigurationAdmin
         ];
     }
 }

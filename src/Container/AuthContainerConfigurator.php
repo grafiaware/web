@@ -422,6 +422,11 @@ class AuthContainerConfigurator extends ContainerConfiguratorAbstract {
             },
 //---------------------------------------------------------------------------
             // front kontrolery
+            // #170 (ADR 004): administrace mimo menu Red
+            \Auth\Middleware\Login\Controler\AdminPageControler::class => function(ContainerInterface $c) {
+                return (new \Auth\Middleware\Login\Controler\AdminPageControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class)))->injectContainer($c);
+            },
             ComponentStaticControler::class => function(ContainerInterface $c) {
                 return (new ComponentStaticControler(
                         $c->get(StatusSecurityRepo::class),

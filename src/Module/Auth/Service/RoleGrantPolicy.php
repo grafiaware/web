@@ -114,6 +114,18 @@ final class RoleGrantPolicy {
         return $this->grantorsEnabled && in_array($actorRole, self::EMAIL_EDITORS, true);
     }
 
+    /** #170: role, které vidí stránku správy účtů (admin-credentials) – stejná podmínka jako v šabloně. */
+    public function accountPageRoles(): array {
+        return $this->grantorsEnabled
+            ? $this->managerRoles()
+            : array_values(array_unique(array_merge([RoleEnum::EVENTS_ADMINISTRATOR], $this->managerRoles())));
+    }
+
+    /** #170: role, které vidí stránku tabulky rolí (admin-role). */
+    public function roleTablePageRoles(): array {
+        return $this->grantorsEnabled ? self::ROLE_TABLE_A9 : self::ROLE_TABLE_A6;
+    }
+
     public function canManageRoleTable(?string $actorRole): bool {
         return in_array($actorRole, $this->grantorsEnabled ? self::ROLE_TABLE_A9 : self::ROLE_TABLE_A6, true);
     }

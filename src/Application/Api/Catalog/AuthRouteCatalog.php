@@ -13,6 +13,7 @@ use Auth\Middleware\Login\Controler\ConsentControler;
 use Auth\Middleware\Login\Controler\ConsentAdminControler;
 use Auth\Middleware\Login\Controler\DisplayNameControler;
 use Auth\Middleware\Login\Controler\AccountControler;
+use Auth\Middleware\Login\Controler\AdminPageControler;
 use Auth\Middleware\Login\Controler\SetPasswordControler;
 use Auth\Middleware\Login\Controler\UnconfirmedRegistrationControler;
 use Auth\Middleware\Login\Controler\LoginLogoutControler;
@@ -35,6 +36,8 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             // #201: testovací e-mail přesunut do AuthMailRouteCatalog – POST /authmail/v1/testmail (přístup role build_operator, OperatorAccess)
             // #188: '/auth/v1/mailCompletRegistrationRepre' zrušena – bez přihlášení posílala e-mail na adresu libovolného loginu;
             // e-mail po přiřazení zástupce posílá Events\Service\Company\RepresentativeMailer
+            // #170 (ADR 004): administrace – šablonové stránky auth z katalogu (rozcestník je v events)
+            new RouteDefinition('GET', '/auth/v1/administrace/:page', AdminPageControler::class, 'page', null, 'vp.administrace'),
             new RouteDefinition('GET', '/auth/v1/static/registry', StaticRegistryControler::class, 'list', null),
             new RouteDefinition('GET', '/auth/v1/static/registry/:menuItemId', StaticRegistryControler::class, 'get', null),
             new RouteDefinition('GET', '/auth/v1/static/templates', StaticRegistryControler::class, 'templates', null),

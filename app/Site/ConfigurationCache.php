@@ -232,6 +232,22 @@ class ConfigurationCache {
         return self::$cache['companyYear'] = $result;
     }
 
+    /**
+     * #170 (ADR 004): katalog administrace – volitelná třída Site\{Site}\ConfigurationAdmin::admin();
+     * site bez ní nemá žádné administrační stránky (vrací prázdné pole).
+     */
+    public static function admin(): array {
+        if (isset(self::$cache['admin'])) {
+            return self::$cache['admin'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationAdmin';
+        $result = (class_exists($fqcn) && method_exists($fqcn, 'admin')) ? $fqcn::admin() : [];
+        if (!is_array($result)) {
+            throw new LogicException("$fqcn::admin() must return array");
+        }
+        return self::$cache['admin'] = $result;
+    }
+
     public static function api() {
         return self::resolve('api');
     }
