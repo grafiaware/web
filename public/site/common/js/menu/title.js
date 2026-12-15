@@ -39,20 +39,29 @@ function sendOnEnter(event) {
                     credentials: "same-origin",
                     body: formData
                 })
-                .then(response => {
-                    if (response.ok) {
-                        return response.text();
-                    } else {
-                        alert(`Selhalo: ${response.status}`);
-                        throw new Error(`title: HTTP error in sendOnEnter! Status: ${response.status}`);
+                .then(response => response.text().then(text => ({ ok: response.ok, status: response.status, text })))
+                .then(({ ok, status, text }) => {
+                    if (!ok) {
+                        throw new Error(`HTTP ${status}`);
                     }
-                })
-                .then(textPromise => {
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch (e) {
+                        console.error(text);
+                        throw new Error(e.message);
+                    }
+                    if (!data || typeof data.message !== 'string') {
+                        console.error(text);
+                        throw new Error('Odpověď neobsahuje pole message.');
+                    }
                     console.log(`title: Set title by ${url}.`);
-                    alert("Provedeno: " + JSON.parse(textPromise).message);
+                    alert("Provedeno: " + data.message);
                 })
                 .catch(e => {
-                    throw new Error(`title: There has been a problem with fetch post to ${url}. Reason:` + e.message);
+                    const report = `title: There has been a problem with fetch post to ${url}. Reason: ${e.message}`;
+                    console.error(report);
+                    alert(report);
                 });
 
                 targetElement.blur();
