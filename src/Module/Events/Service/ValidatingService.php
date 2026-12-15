@@ -26,6 +26,7 @@ use LogicException;
 use Status\Model\Enum\FlashSeverityEnum;
 use Events\Service\LoginSync\AuthSyncClient;
 use Events\Service\LoginSync\LoginSyncConfig;
+use Status\Session\SessionUnlockPolicy;
 
 
 /**
@@ -42,6 +43,7 @@ class ValidatingService implements ValidatingServiceInterface {
     private $fileLogger;
     private AuthSyncClient $authClient;
     private LoginSyncConfig $syncConfig;
+    private SessionUnlockPolicy $unlockPolicy;
    
      
     public function __construct(
@@ -52,8 +54,10 @@ class ValidatingService implements ValidatingServiceInterface {
             
             ?FileLogger $fileLogger = null,
             ?AuthSyncClient $authClient = null,     // Z1b (#249)
-            ?LoginSyncConfig $syncConfig = null
+            ?LoginSyncConfig $syncConfig = null,
+            ?SessionUnlockPolicy $unlockPolicy = null   // Z1b: následné požadavky stránky (kaskáda) auth nevolají
             ) {        
+        $this->unlockPolicy = $unlockPolicy ?? new SessionUnlockPolicy();
         $this->syncConfig = $syncConfig ?? new LoginSyncConfig();
         $this->authClient = $authClient ?? new AuthSyncClient($this->syncConfig);
             
@@ -76,6 +80,11 @@ class ValidatingService implements ValidatingServiceInterface {
             $loginAgregate = $security->getLoginAggregate();                 
             $validatedUserName = $loginAgregate?->getLoginName();
             
+            if (isset($validatedUserName) && $this->unlockPolicy->isFollowUpRequest($request)) {
+                // Z1b: následný požadavek stránky (kaskáda) – ověření u auth (i synchronizaci administrátora) dělá jen hlavní
+                // požadavek stránky. Souběžné požadavky kaskády drží PHP procesy i zámek session; volání auth by čekalo do timeoutu.
+                return;
+            }
             if (isset($validatedUserName))  {   
                 // ověření u auth nejvýš jednou za validateIntervalSeconds (i po výpadku – každý pokus může čekat až do timeoutu);
                 // mezi tím platí výsledek uložený v session

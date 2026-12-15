@@ -51,6 +51,15 @@ final class SessionUnlockPolicy {
     }
 
     /**
+     * Následný požadavek stránky (cascade.js / menuSwap.js): stránku už sestavil hlavní požadavek bez CASCADE_HEADER.
+     * Moduly podle toho vynechají práci, kterou stačí udělat jednou za stránku – např. ověření uživatele u auth
+     * (Events ValidatingService, Z1b). Jediné místo rozpoznání; viz issue architektura (rozpoznání v jednom middleware).
+     */
+    public function isFollowUpRequest(ServerRequestInterface $request): bool {
+        return $this->isCascadeGet($request);
+    }
+
+    /**
      * Soft invariant: nová session + Cascade (ztráta cookie, přímý hit, …).
      */
     public function isNewSessionCascadeAnomaly(ServerRequestInterface $request, bool $sessionIsNew): bool {

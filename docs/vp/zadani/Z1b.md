@@ -101,6 +101,12 @@ synchronizaci pro administrátory lze vypnout prázdným seznamem `adminRoles`.
 
 ## Stav a další krok
 
+15. 12. 2026 – po nasazení #283 na revoluce.org zůstala na stránkách s kaskádou jedna chyba za minutu: první požadavek
+kaskády volal auth, zatímco ostatní držely PHP procesy (ValidateUser běží před UnlockStatus, tedy se zámkem session).
+Změna (Petr, varianta 1): následné požadavky stránky (`SessionUnlockPolicy::isFollowUpRequest()`, hlavička `X-Cascade`)
+auth nevolají; ověření i synchronizaci administrátora dělá jen hlavní požadavek stránky. Rozpoznání v jednom
+middleware pro všechny moduly: samostatné issue `architektura` (varianta 2).
+
 14. 12. 2026 – doplněk po nasazení na testovací doménu (revoluce.org, Petr): volání events → auth vypršelo (10 s na
 každý požadavek do events, série hlášek). Změny (pokyn Petra 14. 12.):
 - ověření přihlášeného uživatele u auth (`auth/v1/validuser`) nejvýš jednou za `validateIntervalSeconds` (NajdiSi 60 s,

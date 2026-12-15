@@ -101,6 +101,26 @@ final class ValidatingServiceTest extends TestCase
         $this->assertSame(1, $calls, 'záznam jiného uživatele neplatí');
     }
 
+    public function testFollowUpRequestOfPageDoesNotCallAuth(): void
+    {
+        $security = $this->securityWithUser('editor');   // v session ještě neověřeno – ani tak kaskáda auth nevolá
+        $flash = new Flash();
+        $loginService = $this->createMock(LoginServiceInterface::class);
+        $loginService->expects($this->never())->method('setAddUserNameToEventsLogin');
+        $calls = 0;
+        $service = $this->countingService($security, $flash, $loginService, $calls, new ConnectionException('timeout'));
+
+        $cascade = $this->createStub(ServerRequestInterface::class);
+        $cascade->method('getMethod')->willReturn('GET');
+        $cascade->method('hasHeader')->willReturnCallback(fn($h) => $h === \Status\Session\SessionUnlockPolicy::CASCADE_HEADER);
+        $service->validateUser($cascade);
+        $service->validateUser($cascade);
+
+        $this->assertSame(0, $calls, 'následné požadavky stránky auth nevolají');
+        $this->assertSame([], $flash->getMessages());
+        $this->assertTrue($security->hasValidSecurityContext());
+    }
+
     private function countingService(Security $security, Flash $flash, LoginServiceInterface $loginService, int &$calls, ?\Throwable $failure): ValidatingService
     {
         $securityRepo = $this->createStub(StatusSecurityRepo::class);

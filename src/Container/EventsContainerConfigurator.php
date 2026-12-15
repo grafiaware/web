@@ -1169,7 +1169,8 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                     $c->get(LoginService::class),
                     $c->get('EventsValidateUserLogger'),
                     $c->get(AuthSyncClient::class),
-                    $c->get(LoginSyncConfig::class)
+                    $c->get(LoginSyncConfig::class),
+                    $c->get(\Status\Session\SessionUnlockPolicy::class)
                 );
             },
                     
