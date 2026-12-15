@@ -1,0 +1,144 @@
+# ADR 004: Administrace VP mimo Red menu a směr pro Components (příprava na API / React)
+
+- **Stav:** navrženo (15. 12. 2026) – k diskusi v #170, nic se zatím neimplementuje.
+- **Týká se:** #170, návaznost #111 (ADR 001/002), #90 (role), #163 (úklid šablon), #164 (formuláře), #171 (kdo co vidí),
+  #284 (následné požadavky stránky v jednom middleware).
+
+Dva cíle (Petr, 15. 12. 2026):
+
+1. **Oddělit administraci od menu Red** – nedělat pro každou administrační stránku statickou položku menu.
+2. **Analyzovat Components a navrhnout zlepšení** – případně jako přípravu na React (zatím nerozhodnuto).
+
+---
+
+## 1. Současný stav
+
+### 1.1 Administrační stránky
+
+| Kde | Stránky | Technologie |
+|-----|---------|-------------|
+| Statické šablony v Red menu (`local/site/najdisi/static/…`) | events/admin: `admin-company`, `admin-representative`, `admin-pozadovane-vzdelani`, `maintenance/*`, `reservation`, `promo`; `events/synchro`; vp: `event`, `event-content`, `event-content-type`, `event-link`, `event-link-phase`, `institution`, `institution-type` (G0); auth/admin: `admin-credentials`, `admin-role` | šablona dostane `$container`, sama si vezme repozitáře, sama kontroluje roli (`if ($role != EVENTS_ADMINISTRATOR) … return`) |
+| Vlastní stránky mimo Red (ADR 002) | losování (`events/v1/lottery…`), odkazy/promo (`events/v1/promo`), Build (`/build`) | kontrolér + `Pages/*.php` + vlastní `_layout.php` bez menu webu |
+
+Jak se dnes statická stránka zobrazí:
+
+1. položka menu v Red (redakce ji založí, nastaví šablonu, viditelnost podle role),
+2. hlavní požadavek → `web/v1/page/item/:uid` → layout site s menu,
+3. kaskáda → `events/v1/static/:menuItemId` → `ComponentStaticControler` → registry (SQLite) → cesta šablony → šablona.
+
+Důsledky: administrační stránka **existuje jen díky položce menu** (na každém prostředí ji musí někdo založit, #151),
+kontrolér `static` pouští GET každému (AUTHENTICATED i ANONYMOUS) a **oprávnění hlídá až šablona** – opomenutý `if`
+= únik dat. Logika (dotazy do DB, rozhodování podle role) je v šablonách.
+
+### 1.2 Components (`src/Component`, `src/Module/Events/Component`)
+
+Stavba: **Component** (View, šablona + plugin šablony) ← **ViewModel** (načte entity přes Repository, vrátí pole přes
+`getIterator()`) ← **RouteSegment** (single / family, např. `company/131/job/354`) → **ComponentEventsControler**
+(`dataList`, `dataItem`, `familyDataList`, `familyDataItem` – komponenta z kontejneru podle jména z URL).
+
+Zjištění:
+
+| # | Zjištění | Dopad |
+|---|----------|-------|
+| C1 | **Oprávnění ve třech vrstvách**: role v `getComponentPermissions()` (DISPLAY/EDIT), `AccessPresentation` v kontejneru (jen `hasAnyPermission`, EDIT se u položek nepoužije), záznam v ViewModelu (`isDataEditable()`, `RepresentativeTrait`, `JobRequestAccessTrait`). Zápis (POST) má **čtvrtou, vlastní** kontrolu v kontroléru (`JobControler::hasReprePermission`). | Kdo co vidí/edituje se nedá přečíst na jednom místě (požadavek #171); logika čtení a zápisu se může rozejít. |
+| C2 | ViewModel vrací pole – dobrý základ. Ale do pole se míchá **prezentace**: cesty šablon (`beforeRenderingHook` přidá `fieldsTemplate`), `dataRedApiUri` pro kaskádu, texty nadpisů. Tvar pole není nikde popsán („viewmodel neodpovídá definici“). | Pole nejde přímo použít jako API; šablony závisí na nepopsaných klíčích. |
+| C3 | **Kaskáda po jednotlivých položkách**: šablony stránek vypisují `div.cascade` pro každou firmu, pozici, zájem, tagy. Stránka „nabídka pracovních pozic“ = **~190 požadavků** (HAR revoluce.org 14. 12.), na produkci najdisi.cz čekání 2–5 s. Každý požadavek: celý stack middleware, kontejner events, session. | Pomalé stránky, zátěž hostingu (limit PHP procesů → 503), zámek session (#284). |
+| C4 | Stránkové šablony (`static/events/nabídka pracovnich pozic/template.php`, `vp/event/template.php` …) si samy berou repozitáře z `$container` a skládají data. | Logika mimo ViewModel/službu, netestovatelné. |
+| C5 | Jména služeb komponent se skládají z URL (`$parentName."Family".$childName."List"`), aliasy v kontejneru. | Funguje, ale překlep = chyba za běhu; přehled komponent chybí. |
+| C6 | Mrtvý / zdvojený kód (`OLDCompanyJobsListComponent`, staré šablony, `tests/*` stránky v menu). | Souvisí s #163. |
+
+---
+
+## 2. Cíl 1 – administrace mimo Red menu
+
+### Varianty
+
+**A) Samostatné stránky s vlastním layoutem (ADR 002, jako losování)**
+Kontrolér + `Pages/` + `_layout.php`; vlastní rozcestník „Administrace“ podle role.
+\+ jednoduché, nezávislé na Red, už se používá. − vlastní layout bez hlavičky/menu webu (pro stolní administraci
+spíš nevýhoda), každá stránka = kontrolér + šablona; dnešní statické šablony by se přepisovaly.
+
+**B) „Obal“ stránky v layoutu webu bez položky menu (doporučuji)**
+- Nová routa `GET /web/v1/page/app/:name` (název k diskusi): `PageControler` složí **stejný layout site** (hlavička, menu,
+  přihlášení) jako dnes `searchResult()` – do obsahu vloží jen kaskádní `div` s `data-red-apiuri` na modul.
+- Obsah: `GET /events/v1/admin/:name` (a `auth/v1/admin/:name`) – kontrolér vezme šablonu z **katalogu administrace**,
+  ne z registry menu.
+- **Katalog administrace** v konfiguraci site (např. `ConfigurationAdmin::pages()`):
+  `klíč => [titulek, modul, šablona, role, přepínač vp.*]`. Jedno místo, kde je vidět, která stránka komu patří.
+- **Oprávnění v kontroléru** podle katalogu (role + přepínač), ne v šabloně → zapomenutý `if` už nic nepustí;
+  vypnutý přepínač = 404 jako u rout.
+- **Navigace**: blok „Administrace“ (odkazy z katalogu filtrované rolí) – v hlavičce pro přihlášené s rolí, nebo
+  rozcestník `/web/v1/page/app/admin`. Red menu zůstává jen pro veřejný obsah a stránky návštěvníka/vystavovatele.
+- **Převod stávajících stránek**: šablona se zkopíruje beze změny (dostává `$container` stejně jako dnes), z menu se
+  položka po ověření odstraní. Stránku po stránce.
+
+\+ žádná položka menu, žádný ruční krok na prostředí, oprávnění na jednom místě, šablony se nepřepisují,
+vypadá jako zbytek webu. − nová routa v `Web` (malá), katalog = nový konfigurační soubor (stejný vzor jako
+`ConfigurationFeatures`).
+
+**C) Zůstat v Red a automatizovat menu** (#170 1b)
+Skript / krok v Build panelu, který zakládá a skrývá položky menu podle rolí a přepínačů.
+\+ nic nového v architektuře. − závislost na Red a jeho DB zůstává, oprávnění dál v šablonách, automatizace
+menu je křehká (pořadí, uid, různé DB prostředí).
+
+### Doporučení
+
+**B**, protože řeší oba problémy (menu i oprávnění) bez přepisu šablon a dá se převádět postupně. A zůstává pro
+stránky pro telefon / offline (losování, skener). Dá se vrátit k původnímu vzoru: obsah `events/v1/admin/:name` může
+místo šablony vrátit komponentu.
+
+---
+
+## 3. Cíl 2 – Components a příprava na React
+
+### Co React (nebo jiný frontend) potřebuje od backendu
+
+1. **API s daty** (JSON) místo HTML fragmentů,
+2. **popsaný tvar dat** (co je pole, co akce, co smí uživatel),
+3. **oprávnění na serveru** (frontend jen skrývá tlačítka, rozhoduje server),
+4. **málo požadavků na stránku** (data stránky v jednom až několika voláních).
+
+Zlepšení Components, která pomáhají hned (PHP šablony) **i** případnému Reactu:
+
+| Krok | Co | Řeší |
+|------|----|------|
+| K1 | **Politiky přístupu na jednom místě**: `CompanyAccess`, `JobAccess`, `JobRequestAccess` … (`canView`, `canEdit`, `canSeePersonalData`) – služby, které používá ViewModel (čtení) i kontrolér (zápis). Nahradí `RepresentativeTrait`, `JobRequestAccessTrait`, `hasReprePermission`. Unit testy matice role × vlastník. | C1, #171 |
+| K2 | **Tvar výstupu ViewModelu**: `['data' => …, 'actions' => ['save' => …, 'remove' => …, 'add' => …], 'can' => ['edit' => bool, …], 'children' => [jméno => uri]]`. Cesty šablon a texty patří komponentě/šabloně, ne do dat. Postupně, s adaptérem pro staré šablony. | C2 |
+| K3 | **JSON výstup ze stejného ViewModelu**: `ComponentEventsControler` při `Accept: application/json` vrátí pole ViewModelu (po K2) místo HTML. Bez nového modelu, bez duplikace. Pilot na jedné komponentě jen pro čtení (např. firma / pozice). | API pro React nebo cokoli jiného |
+| K4 | **Méně požadavků**: seznam vyrenderuje položky na serveru (list komponenta už dostává prototyp položky), kaskáda jen pro opravdu líné části (zájmy o pozici, editace). Cíl pro „nabídku pozic“: z ~190 na jednotky požadavků. | C3, výkon na hostingu |
+| K5 | **Logika ze stránkových šablon do ViewModelů/služeb** (nabídka pozic, profil firmy, G0) – šablona jen vypisuje. | C4, #163 |
+| K6 | Úklid: mrtvé komponenty, testovací stránky v menu, katalog komponent (seznam aliasů a rout na jednom místě). | C5, C6 |
+
+### React – kdy a jak
+
+- **Teď ne.** Do veletrhu (27. 1. 2027) by šlo o novou technologii, build (Node), nasazení přes FTP a dvojí údržbu.
+- **Připravit ano**: K1–K3 dělají z Components datové API; React (nebo Vue/Svelte, „ostrůvky“ v místech dnešních
+  `div.cascade`) pak může převzít jednotlivé části bez přepisu backendu. Build JS by běžel lokálně / v CI, na hosting jde
+  jen výsledný soubor do `public/assets` (pravidla AGENTS.md).
+- Rozhodnutí o frameworku po veletrhu, na pilotu jedné stránky (např. administrace pozic) nad JSON z K3.
+
+---
+
+## 4. Navržený postup
+
+Větev `arch/170-administrace` z `master-vp`; dílčí PR do ní (nebo přímo do `master-vp`, pokud jsou samostatné
+a za přepínačem `vp.administrace`, výchozí vypnuto). Každý krok jde vrátit.
+
+| Fáze | Obsah | Kdy |
+|------|-------|-----|
+| 0 | Diskuse a rozhodnutí tohoto ADR (otázky níže) | teď |
+| 1 | Obal `web/v1/page/app/:name`, `events/v1/admin/:name`, katalog administrace, oprávnění v kontroléru, rozcestník; převod 1–2 stránek (G0 `vp/event`, `admin-company`) | před veletrhem (malé) |
+| 2 | Převod zbylých administračních stránek (events, vp, auth), odstranění položek menu | před / po veletrhu |
+| 3 | K1 politiky přístupu (začít zájmy o pozici a pozicemi – osobní údaje) | po veletrhu, K1 pro zájmy dřív |
+| 4 | K4 méně požadavků na „nabídce pozic“ (měřit HAR před/po) | po veletrhu, případně dřív kvůli hostingu |
+| 5 | K2 + K3 pilot JSON, K5, K6 | po veletrhu |
+| 6 | Rozhodnutí o frontendu (React ano/ne) na pilotu | po veletrhu |
+
+## 5. Otázky k rozhodnutí
+
+1. Administrace v **layoutu webu** (hlavička, menu) – varianta B, nebo vlastní layout bez menu – varianta A?
+2. Navigace administrace: blok v hlavičce, rozcestník, nebo obojí?
+3. Katalog administrace v konfiguraci site (`app/Site/NajdiSi/…`), nebo v kódu modulu?
+4. Které stránky převést před veletrhem (návrh: G0 program + firmy), které nechat v menu do konce akce?
+5. Priorita K4 (počet požadavků) – řešit před veletrhem kvůli hostingu?
+6. Vztah k #284 (pořadí middleware) – udělat spolu s fází 1?
