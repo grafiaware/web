@@ -1,6 +1,6 @@
 # ADR 004: Administrace VP mimo Red menu a směr pro Components (příprava na API / React)
 
-- **Stav:** navrženo (15. 12. 2026) – k diskusi v #170, nic se zatím neimplementuje.
+- **Stav:** navrženo (15. 12. 2026), částečně rozhodnuto (Petr, 15. 12. 2026 – sekce 6); zbývá potvrdit seznam stránek fáze 1.
 - **Týká se:** #170, návaznost #111 (ADR 001/002), #90 (role), #163 (úklid šablon), #164 (formuláře), #171 (kdo co vidí),
   #284 (následné požadavky stránky v jednom middleware).
 
@@ -142,3 +142,41 @@ a za přepínačem `vp.administrace`, výchozí vypnuto). Každý krok jde vrát
 4. Které stránky převést před veletrhem (návrh: G0 program + firmy), které nechat v menu do konce akce?
 5. Priorita K4 (počet požadavků) – řešit před veletrhem kvůli hostingu?
 6. Vztah k #284 (pořadí middleware) – udělat spolu s fází 1?
+
+## 6. Rozhodnutí (Petr, 15. 12. 2026)
+
+1. **Administrace ve vlastním layoutu bez menu Red** – varianta A (vzor ADR 002, jako losování). Obal v layoutu webu
+   (varianta B) se nedělá. Stávající statické šablony se do vlastního layoutu převezmou beze změny (dostanou `$container`).
+2. Navigace: vysvětleno, rozhodne se s fází 1 (návrh: navigace uvnitř layoutu administrace z katalogu + jeden odkaz
+   „Administrace“ na webu pro role, které mají aspoň jednu stránku).
+3. **Katalog administrace v konfiguraci site** (`app/Site/NajdiSi/…`).
+4. Stránky fáze 1: návrh v sekci 7, čeká na potvrzení.
+5. **Components – K4 se nedělá jako „méně komponent/kaskád“.** Zachovat:
+   - „kdo co vidí + kdo co edituje“ na úrovni komponenty (needitační / editační zobrazení podle oprávnění),
+   - kontrolu oprávnění v kontrolérech před zápisem **a zároveň** že kdo nemá právo zapisovat, nevidí editovatelný stav,
+   - znovupoužití stejných komponent na více stránkách (stránka vystavovatele, přehled pozic s filtrem, profil zástupce,
+     profil návštěvníka),
+   - hierarchické vnořování komponent pro hierarchická data.
+   Směr: zefektivnit kód komponent, cache dat na serveru, zrobustnit a sjednotit třídy; JSON výstup a oddělení
+   prezentačních informací od zobrazovaných dat jsou žádoucí. **Vyžaduje další diskusi** – samostatně, mimo fázi 1.
+   Administrace komponenty nepotřebuje (hierarchie omezeně).
+6. **#284 (rozpoznání následného požadavku v jednom middleware, pořadí ValidateUser/UnlockStatus) se udělá spolu s fází 1.**
+
+## 7. Návrh stránek pro fázi 1 (k potvrzení)
+
+Převést do administrace (layout administrace, katalog, oprávnění v kontroléru), pak smazat položku menu:
+
+| Skupina | Stránky (static) | Role |
+|---------|------------------|------|
+| Program (G0) | `vp/event`, `vp/event-content`, `vp/event-content-type`, `vp/event-link`, `vp/event-link-phase`, `vp/institution`, `vp/institution-type` | events_administrator |
+| Firmy a zástupci | `events/admin/admin-company`, `events/admin/admin-representative`, `events/admin/admin-pozadovane-vzdelani` | events_administrator |
+| Odkazy na hotové stránky (jen položka katalogu, šablona se nepřevádí) | losování `events/v1/lottery`, rezervace `events/v1/reservation`, odkazy/promo `events/v1/promo` – nahradí rozcestníky `events/admin/reservation`, `events/admin/promo` | events_administrator / media_manager, přepínače `vp.losovani`, `vp.rezervace`, `vp.odkazy` |
+
+Nepřevádět ve fázi 1:
+
+| Stránka | Návrh |
+|---------|-------|
+| `events/admin/maintenance/archive companies` | od ročníku 2027 se nepoužívá (I0) – odstranit z menu, nepřevádět |
+| `events/admin/maintenance/edit companies`, `events/synchro` | nástroje údržby / vývoje – po veletrhu, případně do Build panelu |
+| `auth/admin/admin-credentials`, `auth/admin/admin-role` | modul auth (vlastní politika A9, později jiná doména) – po veletrhu, vlastní katalog v auth |
+| `events/přehled pro test`, `events/tests/*` | testovací stránky – odstranit z menu (#163), nepřevádět |
