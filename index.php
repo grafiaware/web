@@ -38,6 +38,10 @@ if (is_string($webProjectPath) && $webProjectPath !== '') {
 }
 //define('PROJECT_PATH', realpath(__DIR__ . '/..'));
 
+// Nouzový log. Bootstrap ho předá FileLoggeru, ten soubor neotevírá dopředu
+// a při zavřeném handle jen připíše řádek. Soubor je v .gitignore.
+define('PES_PANIC_LOG_FILE', PROJECT_PATH . 'panic.log');
+
 if ($deploy) {
     require __DIR__ . '/deploy-diagnostics.php';
     exit;
