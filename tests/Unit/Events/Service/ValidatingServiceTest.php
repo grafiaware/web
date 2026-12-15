@@ -117,6 +117,7 @@ final class ValidatingServiceTest extends TestCase
         $service->validateUser($cascade);
 
         $this->assertSame(0, $calls, 'následné požadavky stránky auth nevolají');
+        $this->assertNull($security->getInfo(\Events\Service\LoginSync\LoginSyncConfig::INFO_LAST_VALIDATE), 'do session nic nezapisuje (#284: je zavřená)');
         $this->assertSame([], $flash->getMessages());
         $this->assertTrue($security->hasValidSecurityContext());
     }

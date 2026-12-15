@@ -15,6 +15,12 @@ final class SessionUnlockPolicy {
     public const CASCADE_HEADER = 'X-Cascade';
 
     /**
+     * #284: atribut požadavku – výsledek rozpoznání následného požadavku stránky. Nastaví ho jednou UnlockStatus
+     * (markRequest()), další middleware a služby (Events ValidateUser, později Red) čtou jen atribut.
+     */
+    public const ATTR_FOLLOW_UP = 'statusPageFollowUp';
+
+    /**
      * Cascade URI flash komponenty (šablony data-red-apiuri).
      * Matchuje routu GET /web/v1/component/:name s name=flash.
      */
@@ -53,10 +59,16 @@ final class SessionUnlockPolicy {
     /**
      * Následný požadavek stránky (cascade.js / menuSwap.js): stránku už sestavil hlavní požadavek bez CASCADE_HEADER.
      * Moduly podle toho vynechají práci, kterou stačí udělat jednou za stránku – např. ověření uživatele u auth
-     * (Events ValidatingService, Z1b). Jediné místo rozpoznání; viz issue architektura (rozpoznání v jednom middleware).
+     * (Events ValidatingService, Z1b). Jediné místo rozpoznání; po UnlockStatus z atributu ATTR_FOLLOW_UP (#284).
      */
     public function isFollowUpRequest(ServerRequestInterface $request): bool {
-        return $this->isCascadeGet($request);
+        $marked = $request->getAttribute(self::ATTR_FOLLOW_UP);
+        return $marked !== null ? (bool) $marked : $this->isCascadeGet($request);   // bez UnlockStatus (testy, jiné stacky) podle hlavičky
+    }
+
+    /** #284: požadavek s atributem ATTR_FOLLOW_UP – volá UnlockStatus jednou pro celý stack. */
+    public function markRequest(ServerRequestInterface $request): ServerRequestInterface {
+        return $request->withAttribute(self::ATTR_FOLLOW_UP, $this->isCascadeGet($request));
     }
 
     /**
