@@ -147,8 +147,18 @@ export const redImageUploadHandler = (blobInfo, progress) => new Promise((resolv
 
     xhr.onload = () => {
         if (xhr.status < 200 || xhr.status >= 300) {
-            reject({ message: 'HTTP Error: ' + xhr.status + '. ' + xhr.statusText, remove: true });  // remove:true - smaže img element z html
-            console.error('fileuplad: failed upload - status: ' + xhr.status + ', message: ' + xhr.statusText + ' Filename: ' + filename);
+            // Preferuj srozumitelnou JSON chybu ze serveru; jinak HTTP status (TinyMCE zobrazí message).
+            let message = 'HTTP Error: ' + xhr.status + '. ' + xhr.statusText;
+            try {
+                const errJson = JSON.parse(xhr.responseText);
+                if (errJson && typeof errJson.error === 'string' && errJson.error !== '') {
+                    message = errJson.error;
+                }
+            } catch (e) {
+                // tělo není JSON — necháme HTTP Error
+            }
+            reject({ message: message, remove: true });  // remove:true - smaže img element z html
+            console.error('fileuplad: failed upload - status: ' + xhr.status + ', message: ' + message + ' Filename: ' + filename);
             return;
         }
         let json;
@@ -178,6 +188,12 @@ export const redImageUploadHandler = (blobInfo, progress) => new Promise((resolv
     // podle aktivního editoru
     // najdi IMG
     const result = findImage(blobInfo);
+    if (!result) {
+        const msg = 'Nepodařilo se najít obrázek v editoru. Zkuste vložení znovu.';
+        console.warn('fileuplad: ' + msg);
+        reject({ message: msg, remove: true });
+        return;
+    }
     // z IMG zjisti editor
     const editor = result.editor;
     const editedElementId = editor.id;
@@ -190,15 +206,16 @@ export const redImageUploadHandler = (blobInfo, progress) => new Promise((resolv
     //    const editedElement =  tinymce.activeEditor.getElement();
     //    const editedMenuItemId =  editedElement.getAttribute('data-red-menuitemid');
     
-    if(null === editedMenuItemId) {
-        const msg = 'error image_upload_handler - element id ' + editedElementId + 'has no attribute data-red-menuitemid.';
+    if (null === editedMenuItemId) {
+        const msg = 'Chybí identifikátor položky menu (data-red-menuitemid) u elementu „' + editedElementId + '“. Nahrání obrázku není možné.';
         console.warn('fileuplad: ' + msg);
-    } else {
-        const formData = new FormData();
-        formData.append('file', blobInfo.blob(), blobInfo.filename());  // blobinfo se vytváří v file_picker_callback_function
-        formData.append('edited_item_id', editedMenuItemId);
-        xhr.send(formData);
+        reject({ message: msg, remove: true });
+        return;
     }
+    const formData = new FormData();
+    formData.append('file', blobInfo.blob(), blobInfo.filename());  // blobinfo se vytváří v file_picker_callback_function
+    formData.append('edited_item_id', editedMenuItemId);
+    xhr.send(formData);
 });
 
 /**
