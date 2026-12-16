@@ -171,6 +171,8 @@ trait SqliteLotteryHarnessTrait
     private function lotteryStatement(string $sql, array $params): \PDOStatement
     {
         $sql = preg_replace('/\s+FOR UPDATE\b/i', '', $sql) ?? $sql;
+        // B3/D2: produkční grantStandTickets používá INSERT IGNORE (MySQL/MariaDB); SQLite má INSERT OR IGNORE.
+        $sql = preg_replace('/\bINSERT IGNORE\b/i', 'INSERT OR IGNORE', $sql) ?? $sql;
         // PDO SQLite: pojmenované parametry přes bindValue kolidují se jmény sloupců
         // (např. :name → chyba „no column named test“). Použij execute s polem :name => value.
         $bound = [];

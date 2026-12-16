@@ -102,6 +102,9 @@ final class LotteryLogicTest extends TestCase {
         $this->assertSame(60, $d->refreshMinutes('infostanek'));
         $this->assertNull($d->refreshMinutes('stanek'));
         $this->assertTrue($d->station('vchod')['issue']);
+        $this->assertSame(0, $d->standsPerTicket);
+        $this->assertSame(0, $d->maxStandTickets);
+        $this->assertSame(0, $d->standTickets(9), 'bez konfigurace losy za stánky vypnuté');
         $c = LotteryConfig::fromArray(['presence' => ['issueMinMinutes' => 15, 'refresh' => ['stanek' => 30]]]);
         $this->assertSame(15, $c->issueMinMinutes);
         $this->assertSame(30, $c->refreshMinutes('stanek'));
