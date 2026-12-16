@@ -200,4 +200,32 @@ final class LotteryServiceTest extends TestCase
         $this->assertSame('2027-01-27 11:30:00', $s->presence($a, $login)['valid_until']);
         $this->assertSame('2027-01-27 11:30:00', $s->presence($b, $login)['valid_until']);
     }
+
+    public function testGrantStandTicketsAddsOnceAndIgnoresRemoved(): void
+    {
+        $s = $this->lotteryService();
+        $login = 'stand_v';
+        $this->ensureLogin($login);
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $this->assertSame([], $s->join($id, $login, true, []));
+        $this->assertSame(1, $s->ticketCount($id, $login));
+        $this->assertSame(0, $s->standTicketCount($id, $login));
+
+        $this->assertSame(0, $s->grantStandTickets($id, $login, 0));
+        $this->assertSame(2, $s->grantStandTickets($id, $login, 2));
+        $this->assertSame(2, $s->standTicketCount($id, $login));
+        $this->assertSame(3, $s->ticketCount($id, $login));
+        $this->assertSame(0, $s->grantStandTickets($id, $login, 2), 'opakované přidání nic nepřidá');
+        $this->assertSame(1, $s->grantStandTickets($id, $login, 3));
+        $this->assertSame(3, $s->standTicketCount($id, $login));
+        $this->assertSame(4, $s->ticketCount($id, $login));
+
+        $this->lotteryPdo->prepare(
+            'UPDATE lottery_ticket SET removed = :t WHERE lottery_id_fk = :l AND login_login_name_fk = :n AND reason = :r'
+        )->execute(['t' => '2027-01-27 10:00:00', 'l' => $id, 'n' => $login, 'r' => LotteryService::REASON_STAND_PREFIX . '1']);
+        $this->assertSame(2, $s->standTicketCount($id, $login), 'odebraný los se nepočítá');
+        $this->assertSame(3, $s->ticketCount($id, $login));
+        $this->assertSame(0, $s->grantStandTickets($id, $login, 3), 'odebraný los obsluha neobnoví');
+        $this->assertSame(2, $s->standTicketCount($id, $login));
+    }
 }
