@@ -3,6 +3,7 @@
  * #170 (ADR 004): menu administrace – stejné značky, třídy a atributy jako svislé menu Red (LevelRenderer, ItemRenderer,
  * driver), aby převzalo vzhled webu a menuSwap.js přepínal jen obsah. Sekce (administrační menu podle role) = první
  * úroveň, skupiny = druhá úroveň (obě vedou na rozcestník), stránky = třetí úroveň; vše rozbalené.
+ * První položka „Zpět na web“ nemá data-red-content – menuSwap.js ji nechá načíst celou stránku.
  */
 use Application\Admin\AdminMenuDriver;
 
@@ -11,6 +12,7 @@ use Application\Admin\AdminMenuDriver;
 $first = true;
 ?>
 <div class="navigation"><ul class="ui vertical menu">
+<li id="item_adm_web" class="item leaf"><a class="" href="index.php"><span><i class="arrow left icon"></i>Zpět na web</span></a></li>
 <?php foreach ($sections as $sectionKey => $section): ?>
 <li id="item_adm_s_<?= htmlspecialchars($sectionKey) ?>" class="item parent"><?= AdminMenuDriver::html(null, $section['title'], $currentKey === null && $first, "s.$sectionKey") ?>
 <ul class="menu onpath">

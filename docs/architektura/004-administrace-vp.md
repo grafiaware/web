@@ -232,3 +232,6 @@ převedou **po fázi 1** (samostatný krok).
   `red/admin/static-registry` do sekce *Administrace obsahu* (modul red: `GET red/v1/administrace/:page`).
   Ostatní zbylé šablony s kontrolou role nejsou administrační (`events/company`, profily, `vp/vp-profil-vystavovatele`)
   nebo se podle sekce 7 nepřevádějí (`maintenance/*`, `events/synchro`, testovací stránky).
+- **Návrat na web** (Petr, 16. 12. 2026): první položka menu administrace „Zpět na web“ (bez `data-red-content`, načte
+  celou stránku); v administraci místo banneru úzká hlavička „Administrace“ s tlačítkem „Zpět na web“
+  (`telo/hlavicka.php`, podmínka `isset($adminMenu)`).
