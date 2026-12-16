@@ -58,7 +58,7 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
         return $this->driverResponse($key, true);
     }
 
-    /** $key = klíč stránky z katalogu, nebo položky sekce/skupiny ('s.…', 'g.…'). */
+    /** $key = klíč stránky z katalogu, nebo položky sekce/skupiny (AdminCatalog::sectionNavKey(), groupNavKey()). */
     private function driverResponse(string $key, bool $presented): ResponseInterface {
         $catalog = $this->catalog();
         $definition = $catalog->page($key);

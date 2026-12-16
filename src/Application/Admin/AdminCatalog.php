@@ -88,11 +88,22 @@ final class AdminCatalog {
         return $result;
     }
 
+    /** Oddělovač částí klíče položky sekce/skupiny – router pouští v parametru jen písmena, číslice, '-' a '_'. */
+    public const NAV_SEPARATOR = '__';
+
+    public static function sectionNavKey(string $section): string {
+        return 's' . self::NAV_SEPARATOR . $section;
+    }
+
+    public static function groupNavKey(string $section, string $group): string {
+        return 'g' . self::NAV_SEPARATOR . $section . self::NAV_SEPARATOR . $group;
+    }
+
     /**
-     * Titulek položky menu, která není stránkou: 's.{sekce}' nebo 'g.{sekce}.{skupina}' (drivery menu administrace).
+     * Titulek položky menu, která není stránkou (sectionNavKey(), groupNavKey()) – drivery menu administrace.
      */
     public function navTitle(string $navKey): ?string {
-        $parts = explode('.', $navKey);
+        $parts = explode(self::NAV_SEPARATOR, $navKey);
         $section = $this->sections[$parts[1] ?? ''] ?? null;
         if ($section === null) {
             return null;

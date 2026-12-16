@@ -15,7 +15,7 @@ final class AdminMenuDriver {
 
     /**
      * @param array|null $page stránka z katalogu; null = položka sekce nebo skupiny (vede na rozcestník)
-     * @param string $navKey klíč položky sekce/skupiny ('s.{sekce}', 'g.{sekce}.{skupina}', AdminCatalog::navTitle())
+     * @param string $navKey klíč položky sekce/skupiny (AdminCatalog::sectionNavKey(), groupNavKey())
      */
     public static function html(?array $page, string $title, bool $presented, string $navKey = ''): string {
         $attributes = ['class' => $presented ? 'presented' : ''];

@@ -74,14 +74,17 @@ class AdminCatalogTest extends TestCase {
         $this->assertSame('events/v1/administrace', AdminCatalog::indexContentHref());
         $this->assertSame('events/v1/administracemenu', AdminCatalog::menuHref());
         $this->assertSame('events/v1/administracemenu/eventy', AdminCatalog::menuHref('eventy'));
-        $this->assertSame('events/v1/administracemenu/driver/g.events.program', AdminCatalog::menuHref('driver/g.events.program'));
+        $this->assertSame('events/v1/administracemenu/driver/g__events__program', AdminCatalog::menuHref('driver/g__events__program'));
     }
 
     public function testNavTitle(): void {
         $c = $this->catalog([AdminCatalog::FEATURE => true]);
-        $this->assertSame('Veletrh', $c->navTitle('s.events'));
-        $this->assertSame('Program', $c->navTitle('g.events.program'));
-        $this->assertNull($c->navTitle('g.events.neni'));
+        $this->assertSame('s__events', AdminCatalog::sectionNavKey('events'));
+        $this->assertSame('g__events__program', AdminCatalog::groupNavKey('events', 'program'));
+        $this->assertSame('Veletrh', $c->navTitle('s__events'));
+        $this->assertSame('Program', $c->navTitle('g__events__program'));
+        $this->assertNull($c->navTitle('g__events__neni'));
+        $this->assertMatchesRegularExpression('/^[[:alnum:]_-]+$/', AdminCatalog::groupNavKey('events', 'program'), 'parametr routy');
         $this->assertNull($c->navTitle('eventy'));
     }
 
@@ -93,9 +96,9 @@ class AdminCatalogTest extends TestCase {
         $this->assertStringContainsString('data-red-content="auth/v1/administrace/ucty"', $html);
         $this->assertStringContainsString('data-red-presenteddriver="events/v1/administracemenu/presenteddriver/ucty"', $html);
 
-        $group = \Application\Admin\AdminMenuDriver::html(null, 'Program', false, 'g.events.program');
+        $group = \Application\Admin\AdminMenuDriver::html(null, 'Program', false, 'g__events__program');
         $this->assertStringContainsString('data-red-content="events/v1/administrace"', $group);
-        $this->assertStringContainsString('data-red-driver="events/v1/administracemenu/driver/g.events.program"', $group);
+        $this->assertStringContainsString('data-red-driver="events/v1/administracemenu/driver/g__events__program"', $group);
 
         $link = \Application\Admin\AdminMenuDriver::html($c->page('losovani'), 'Losování', false);
         $this->assertStringContainsString('href="events/v1/lottery"', $link);

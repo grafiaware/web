@@ -225,8 +225,9 @@ převedou **po fázi 1** (samostatný krok).
   (`Application\Admin\AdminMenuDriver`): `href` (pushState), `data-red-content` (obsah do `menu_target`),
   `data-red-driver`, `data-red-presenteddriver`. Drivery: `GET events/v1/administracemenu/driver/:page` a
   `…/presenteddriver/:page`; prezentovaný driver uloží adresu stránky jako last GET (cíl přesměrování po odeslání
-  formuláře, jako Red presentedDriver #190). Položky sekcí a skupin vedou na rozcestník (klíče `s.{sekce}`,
-  `g.{sekce}.{skupina}`). Odkazy na samostatné stránky (url) atributy kaskády nemají; `menuSwap.js` položku bez
+  formuláře, jako Red presentedDriver #190). Položky sekcí a skupin vedou na rozcestník (klíče `s__{sekce}`,
+  `g__{sekce}__{skupina}` – parametr routy smí obsahovat jen písmena, číslice, `-` a `_`). Karty rozcestníku mají
+  `data-nav-item` (id položky menu) – `menuSwap.js` je zpracuje jako klik v menu. Odkazy na samostatné stránky (url) atributy kaskády nemají; `menuSwap.js` položku bez
   `data-red-content` nechá načíst normálně.
 - **Fáze 2 – zbylé administrační stránky v menu** (podle rolí v šablonách static): převedena
   `red/admin/static-registry` do sekce *Administrace obsahu* (modul red: `GET red/v1/administrace/:page`).
