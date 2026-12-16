@@ -20,6 +20,9 @@ final class WebRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('GET', '/web/v1/page/block/:name', PageControler::class, 'block', null),
             new RouteDefinition('GET', '/web/v1/page/item/:uid', PageControler::class, 'item', null),
             new RouteDefinition('GET', '/web/v1/page/searchresult', PageControler::class, 'searchResult', null),
+            // #170 (ADR 004): administrace v layoutu webu bez menu Red (katalog ConfigurationAdmin)
+            new RouteDefinition('GET', '/web/v1/administrace', PageControler::class, 'administrace', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/web/v1/administrace/:page', PageControler::class, 'administracePage', null, 'vp.administrace'),
             new RouteDefinition('GET', '/', PageControler::class, 'home', null),
         ];
     }

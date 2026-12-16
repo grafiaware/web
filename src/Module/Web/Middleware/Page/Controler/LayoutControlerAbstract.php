@@ -217,6 +217,27 @@ abstract class LayoutControlerAbstract extends PresentationFrontControlerAbstrac
     }
 
     /**
+     * #170 (ADR 004): stránka administrace – layout webu, obsah a menu administrace jako komponenty načítané kaskádou.
+     * Proměnná šablony 'adminMenu' nahradí v layoutu svislé menu Red (telo.php).
+     */
+    protected function composeAdministraceView(ServerRequestInterface $request, string $contentUri, string $menuUri): CompositeViewInterface {
+        $reload = ConfigurationCache::layoutControler()['cascade.cacheReloadOnNav'];
+        $targetId = ConfigurationCache::layoutControler()['contextTargetMap']['content']['id'] ?? 'menu_target';
+        $layoutView = $this->getLayoutView($request);
+        $layoutView->appendComponentView($this->cascadeLoaderFactory->getRedTargetElement($targetId, $contentUri, $reload), 'content');
+        // loader menu s data-nav-target-id jako menu Red v telo/svislemenu.php – menuSwap.js pak přepíná jen obsah
+        $menuLoader = $this->container->get(View::class)
+                ->setTemplate(new PhpTemplate(__DIR__ . '/../../../../../Application/Admin/Pages/menuLoader.php'))
+                ->setData([
+                    'class' => ConfigurationCache::layoutControler()['cascade.class'],
+                    'dataRedApiUri' => $menuUri,
+                    'dataNavTargetId' => $targetId,
+                ]);
+        $layoutView->appendComponentView($menuLoader, 'adminMenu');
+        return $layoutView->appendComponentViews($this->getComponentViews($request));
+    }
+
+    /**
      * View s tempate layout.php a data pro template
      * @return CompositeView
      */

@@ -74,17 +74,17 @@ class ValidatingService implements ValidatingServiceInterface {
       
     #[\Override]   
     public function validateUser (ServerRequestInterface $request): void {                   
+        if ($this->unlockPolicy->isFollowUpRequest($request)) {
+            // Z1b, #284: následný požadavek stránky (kaskáda) – ověření u auth i synchronizaci administrátora dělá jen hlavní
+            // požadavek stránky. ValidateUser běží za UnlockStatus: session je u kaskády zavřená, repo->get() se nevolá.
+            return;
+        }
              /** @var SecurityInterface $security */
         $security = $this->statusSecurityRepo->get();  //
         if (isset($security)) {
             $loginAgregate = $security->getLoginAggregate();                 
             $validatedUserName = $loginAgregate?->getLoginName();
             
-            if (isset($validatedUserName) && $this->unlockPolicy->isFollowUpRequest($request)) {
-                // Z1b: následný požadavek stránky (kaskáda) – ověření u auth (i synchronizaci administrátora) dělá jen hlavní
-                // požadavek stránky. Souběžné požadavky kaskády drží PHP procesy i zámek session; volání auth by čekalo do timeoutu.
-                return;
-            }
             if (isset($validatedUserName))  {   
                 // ověření u auth nejvýš jednou za validateIntervalSeconds (i po výpadku – každý pokus může čekat až do timeoutu);
                 // mezi tím platí výsledek uložený v session

@@ -15,7 +15,8 @@ use Pes\Http\Response;
 use Red\Service\Asset\AssetServiceInterface;
 use Pes\Http\Factory\ResponseFactory;
 
-use Exception;
+use Throwable;
+use RuntimeException;
 use Pes\Core\Directory\Exception\CreateDirectoryFailedException;
 use Pes\Http\Exception\UploadException;
 use FrontControler\Exception\UploadFileException;
@@ -91,24 +92,27 @@ class FilesUploadControler extends FilesUploadControlerAbstract {
             }
             $loginAggregate = $this->statusSecurityRepo->get()->getLoginAggregate();
             if (!$loginAggregate) {
-                throw new UploadFileException('Unauthorized. User is not logged in.', 401);
+                throw new UploadFileException('Nejste přihlášeni. Obnovte stránku a přihlaste se znovu.', 401);
             }
             $editor = $loginAggregate->getLoginName();
             $targetFilepath = $this->assetService->storeAsset($uploadedFile, $editedItemId, $editor);
             return $this->okTinyJsonResponse($targetFilepath);
         } catch (UploadFileException $e) {
             $httpStatus = $e->getCode(); // http status kód byl předán do Exception->code v getAndValidateUploadedFile()
-            $statusText =  $e->getMessage();
+            $statusText = $this->clientUploadErrorMessage($httpStatus, $e->getMessage(), $maxFileSize);
         } catch (NoEditedItemIdException $e) {
             $httpStatus = 406;
             $statusText = $e->getMessage();
         } catch (CreateDirectoryFailedException $e) {
             $httpStatus = 500; // 500 Internal Server Error
-            $statusText =  $e->getMessage();
-        } catch (Exception $e) {
+            $statusText = 'Nelze zapsat do adresáře pro nahrávání. Zkontrolujte oprávnění složky _files/.../upload/red/.';
+        } catch (Throwable $e) {
+            // \Error (např. chybějící upload klíč) i \Exception — HTML Fatal by TinyMCE četl jako invalid JSON
             $httpStatus = 500; // 500 Internal Server Error
-            if($e->getMessage()) {
-                $statusText =  $e->getMessage();
+            if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'Cannot create upload directory')) {
+                $statusText = 'Nelze zapsat do adresáře pro nahrávání. Zkontrolujte oprávnění složky _files/.../upload/red/.';
+            } elseif ($e->getMessage()) {
+                $statusText = $e->getMessage();
             } else {
                 $statusText = get_class($e);   // vypíše typ exception - typicky PDO exception nemá message
             }
@@ -116,9 +120,32 @@ class FilesUploadControler extends FilesUploadControlerAbstract {
 
         return $this->errorResponse($httpStatus, $statusText);
     }
+
+    /**
+     * Srozumitelná hláška pro TinyMCE (JSON error + reason phrase).
+     */
+    private function clientUploadErrorMessage(int $httpStatus, string $fallback, $maxFileSize): string {
+        if ($httpStatus === 401) {
+            return 'Nejste přihlášeni. Obnovte stránku a přihlaste se znovu.';
+        }
+        if ($httpStatus === 413) {
+            if ((float) $maxFileSize === (float) static::IMAGE_MAX_FILE_SIZE) {
+                return 'Soubor je příliš velký. Maximální velikost obrázku je 1 MB.';
+            }
+            return 'Soubor je příliš velký.';
+        }
+        return $fallback;
+    }
     
     private function errorResponse(?int $httpStatus=null, ?string$statusText='' ) {
-        return $this->addCacheHeaders((new ResponseFactory())->createResponse()->withStatus($httpStatus ?? 404, $statusText));
+        $message = ($statusText !== null && $statusText !== '')
+            ? $statusText
+            : 'Chyba při nahrávání souboru.';
+        $response = (new ResponseFactory())->createResponse()->withStatus($httpStatus ?? 404, $message);
+        $body = $response->getBody();
+        $body->write(json_encode(['error' => $message], JSON_UNESCAPED_UNICODE));
+        $body->rewind();
+        return $this->addCacheHeaders($response->withHeader('Content-Type', 'application/json'));
     }
     
     private function okTinyJsonResponse($targetFilepath) {
