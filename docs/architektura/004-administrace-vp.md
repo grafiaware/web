@@ -186,21 +186,27 @@ Doplněk (Petr, 15. 12. 2026): navigace jako kombinace (lišta v layoutu adminis
 
 ## 8. Fáze 1 – jak je to uděláno
 
+Úprava po prvním vyzkoušení (Petr, 16. 12. 2026): **jeden systém layoutu** – administrace používá layout webu a skládá
+se z komponent jako ostatní stránky, stejný vzhled. Samostatný layout administrace se nepoužívá.
+Samostatné stránky s vlastním layoutem (losování, odkazy/promo, rezervace, obsluha, souhlasy) se do stejného systému
+převedou **po fázi 1** (samostatný krok).
+
 - **Katalog**: `app/Site/NajdiSi/ConfigurationAdmin::admin()` (skupiny, stránky) → `ConfigurationCache::admin()` →
   `Application\Admin\AdminCatalog` (role – pole nebo funkce politiky modulu, přepínač stránky, adresy). Celé za
   přepínačem **`vp.administrace`** (výchozí vypnuto). Site bez `ConfigurationAdmin` administraci nemá.
-- **Stránky**:
-  - rozcestník `GET events/v1/administrace`,
-  - šablonové stránky `GET events/v1/administrace/:page` a `GET auth/v1/administrace/:page` – šablona ze static
-    (beze změny, `$container` modulu), layout administrace `src/Application/Admin/Pages/_layout.php`,
+- **Stránka** (Web `PageControler`): `GET web/v1/administrace` (rozcestník) a `GET web/v1/administrace/:page` – layout
+  webu (`layout.php`, hlavička, přihlášení, styly). Místo svislého menu Red (`telo/svislemenu.php`) je
+  `telo/svislemenuAdministrace.php` s proměnnou `$adminMenu`; obsah v `$content`. Obojí jsou komponenty načítané kaskádou:
+  - menu administrace `GET events/v1/administracemenu[/:page]` – značky a třídy svislého menu Red (vzhled webu),
+  - obsah rozcestníku `GET events/v1/administrace`,
+  - obsah stránky `GET events/v1/administrace/:page` nebo `GET auth/v1/administrace/:page` – šablona ze static beze
+    změny (`$container` modulu),
   - odkazy na hotové stránky s vlastním kontrolérem (losování, rezervace, odkazy/promo, obsluha, souhlasy) – jen položka
     katalogu, role z konstant `ADMIN_ROLES` jejich kontrolérů.
-- **Oprávnění**: `FrontControler\AdminPageControlerAbstract` otevře stránku jen roli z katalogu (jinak 403); šablony
-  si kontrolu ponechaly (druhá pojistka). Role stránek auth počítá `RoleGrantPolicy` (`accountPageRoles()`,
-  `roleTablePageRoles()`) – stejně jako šablony (A6/A9).
-- **Layout**: Semantic UI a `cascade.js` webu (komponenty firem na stránce Firmy fungují), bez menu Red; v hlavičce
-  přepínač „Editace údajů“ u stránek s `editToggle` (POST `events/v1/representation`), hlášky (flash), odkaz na web.
+- **Oprávnění**: `FrontControler\AdminPageControlerAbstract` vrátí obsah jen roli z katalogu (jinak hláška místo
+  obsahu); šablony si kontrolu ponechaly (druhá pojistka). Role stránek auth počítá `RoleGrantPolicy`
+  (`accountPageRoles()`, `roleTablePageRoles()`) – stejně jako šablony (A6/A9).
 - **Odkaz na webu**: „Administrace“ v nabídce přihlášeného (logout) – jen pro role, které mají v katalogu aspoň
-  jednu stránku.
+  jednu stránku. Editace údajů firem: přepínač v bloku přihlášení webu jako na ostatních stránkách.
 - **Menu Red**: položky převedených stránek se smažou ručně až po ověření se zapnutým `vp.administrace`
   (seznam v sekci 7). Statické šablony zůstávají na místě (sdílí je menu i administrace, dokud položky existují).

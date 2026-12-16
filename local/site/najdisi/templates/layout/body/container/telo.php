@@ -5,7 +5,7 @@
                     </header>
                     <div class="ui grid equal width stackable ">
                         <div class="one wide mobile five wide tablet four wide computer column">
-                            <?php include "telo/svislemenu.php"; ?>
+                            <?php if (isset($adminMenu)) { include "telo/svislemenuAdministrace.php"; } else { include "telo/svislemenu.php"; } /* #170 */ ?>
                             <?php include "telo/svislemenuPaticka.php"; ?>
                         </div>
                         <div class="column">

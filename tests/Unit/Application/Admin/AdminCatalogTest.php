@@ -56,10 +56,14 @@ class AdminCatalogTest extends TestCase {
 
     public function testHref(): void {
         $c = $this->catalog([AdminCatalog::FEATURE => true, 'vp.losovani' => true]);
-        $this->assertSame('events/v1/administrace/eventy', AdminCatalog::href($c->page('eventy')));
-        $this->assertSame('auth/v1/administrace/ucty', AdminCatalog::href($c->page('ucty')));
+        $this->assertSame('web/v1/administrace/eventy', AdminCatalog::href($c->page('eventy')));
+        $this->assertSame('web/v1/administrace/ucty', AdminCatalog::href($c->page('ucty')));
         $this->assertSame('events/v1/lottery', AdminCatalog::href($c->page('losovani')));
-        $this->assertSame('events/v1/administrace', AdminCatalog::indexHref());
+        $this->assertSame('auth/v1/administrace/ucty', AdminCatalog::contentHref('auth', 'ucty'));
+        $this->assertSame('web/v1/administrace', AdminCatalog::indexHref());
+        $this->assertSame('events/v1/administrace', AdminCatalog::indexContentHref());
+        $this->assertSame('events/v1/administracemenu', AdminCatalog::menuHref());
+        $this->assertSame('events/v1/administracemenu/eventy', AdminCatalog::menuHref('eventy'));
     }
 
     public function testNajdiSiCatalogTemplatesExist(): void {

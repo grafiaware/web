@@ -8,8 +8,9 @@ use Site\ConfigurationCache;
  * #170 (ADR 004): katalog administrace – které administrační stránky existují, komu patří a kde jsou.
  *
  * Zdroj: konfigurace site (Site\{Site}\ConfigurationAdmin::admin()), celé za přepínačem vp.administrace.
- * Stránka je buď šablona modulu (module + template, otevře se v layoutu administrace na
- * {module}/v1/administrace/{klíč}), nebo odkaz na hotovou stránku s vlastním kontrolérem (url).
+ * Stránka je buď šablona modulu (module + template) – stránka webu web/v1/administrace/{klíč} (layout webu, místo
+ * svislého menu Red menu administrace), obsah kaskádou z {module}/v1/administrace/{klíč} – nebo odkaz na hotovou
+ * stránku s vlastním kontrolérem (url).
  * Role mohou být pole, nebo funkce vracející pole (politika modulu, např. RoleGrantPolicy).
  * Kdo stránku nemá v katalogu povolenou, nevidí ji v navigaci a kontrolér ji neotevře; šablony si dál
  * kontrolují oprávnění samy (druhá pojistka, logika akcí).
@@ -81,17 +82,32 @@ final class AdminCatalog {
         return $this->pagesFor($role) !== [];
     }
 
-    /** Adresa stránky (bez úvodního lomítka, relativní k base). */
+    /** Adresa stránky pro odkazy (bez úvodního lomítka, relativní k base): stránka webu s layoutem, nebo hotová stránka (url). */
     public static function href(array $page): string {
         if (isset($page['url'])) {
             return ltrim((string) $page['url'], '/');
         }
-        return $page['module'] . '/v1/' . self::ROUTE_SEGMENT . '/' . rawurlencode($page['key']);
+        return 'web/v1/' . self::ROUTE_SEGMENT . '/' . rawurlencode($page['key']);
     }
 
-    /** Adresa rozcestníku administrace. */
+    /** Adresa obsahu šablonové stránky – fragment z modulu stránky, načítá ho kaskáda v layoutu webu. */
+    public static function contentHref(string $module, string $key): string {
+        return $module . '/v1/' . self::ROUTE_SEGMENT . '/' . rawurlencode($key);
+    }
+
+    /** Rozcestník administrace (stránka webu). */
     public static function indexHref(): string {
+        return 'web/v1/' . self::ROUTE_SEGMENT;
+    }
+
+    /** Obsah rozcestníku (fragment z events). */
+    public static function indexContentHref(): string {
         return 'events/v1/' . self::ROUTE_SEGMENT;
+    }
+
+    /** Menu administrace (komponenta z events, vzhled svislého menu webu); $key = aktivní stránka. */
+    public static function menuHref(?string $key = null): string {
+        return 'events/v1/' . self::ROUTE_SEGMENT . 'menu' . ($key !== null ? '/' . rawurlencode($key) : '');
     }
 
     private function featureEnabled(array $page): bool {

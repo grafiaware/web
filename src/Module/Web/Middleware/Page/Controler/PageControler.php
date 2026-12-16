@@ -8,6 +8,8 @@
 
 namespace Web\Middleware\Page\Controler;
 
+use Application\Admin\AdminCatalog;
+
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -73,6 +75,23 @@ class PageControler extends LayoutControlerAbstract implements PageControlerInte
         return $this->responseForItem($request, $menuItem);
     }
     
+    /**
+     * #170 (ADR 004): administrace – rozcestník (web/v1/administrace) a stránky (web/v1/administrace/:page) v layoutu
+     * webu bez menu Red. Obsah a menu skládají komponenty modulů (kaskáda); oprávnění hlídají ty (katalog administrace).
+     */
+    public function administrace(ServerRequestInterface $request): ResponseInterface {
+        return $this->createStringOKResponseFromView($this->composeAdministraceView($request,
+                AdminCatalog::indexContentHref(), AdminCatalog::menuHref()));
+    }
+
+    public function administracePage(ServerRequestInterface $request, $page): ResponseInterface {
+        $key = (string) $page;
+        $definition = AdminCatalog::fromConfiguration()->page($key);
+        $module = isset($definition['template']) ? (string) ($definition['module'] ?? 'events') : 'events';
+        return $this->createStringOKResponseFromView($this->composeAdministraceView($request,
+                AdminCatalog::contentHref($module, $key), AdminCatalog::menuHref($key)));
+    }
+
     public function searchResult(ServerRequestInterface $request): ResponseInterface {
         // TODO tady je nějaký zmatek
         /** @var SearchResultComponent $component */
