@@ -30,14 +30,14 @@ abstract class AdminPageControlerAbstract extends FrontControlerAbstract {
         if (!$catalog->hasAnyPage($role)) {
             return $this->denied();
         }
-        return $this->fragment('index.php', ['grouped' => $catalog->groupedFor($role)]);
+        return $this->fragment('index.php', ['sections' => $catalog->sectionsFor($role)]);
     }
 
     /** GET events/v1/administracemenu[/:page] – menu administrace (vzhled svislého menu webu). */
     public function menu(ServerRequestInterface $request, $page = null): ResponseInterface {
         $catalog = $this->catalog();
         return $this->fragment('menu.php', [
-            'grouped' => $catalog->groupedFor($this->role()),
+            'sections' => $catalog->sectionsFor($this->role()),
             'currentKey' => $page !== null ? (string) $page : null,
         ]);
     }

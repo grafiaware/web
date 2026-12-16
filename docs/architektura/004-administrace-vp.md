@@ -191,7 +191,15 @@ se z komponent jako ostatní stránky, stejný vzhled. Samostatný layout admini
 Samostatné stránky s vlastním layoutem (losování, odkazy/promo, rezervace, obsluha, souhlasy) se do stejného systému
 převedou **po fázi 1** (samostatný krok).
 
-- **Katalog**: `app/Site/NajdiSi/ConfigurationAdmin::admin()` (skupiny, stránky) → `ConfigurationCache::admin()` →
+- **Sekce = administrační menu podle role** (Petr, 16. 12. 2026), jako menu Red: *Přidělování rolí*
+  (`MenuComponentRoleGrantor` – global/auth/events/red_role_grantor), *Administrace veletrhu*
+  (`MenuComponentEventsAdmin` – events_administrator), *Administrace obsahu* (`MenuComponentRedAdmin` –
+  red_administrator, zatím bez stránek). Oprávnění plyne ze **zařazení stránky do sekce**; další rozlišení (které role
+  smí uživatel přidělit) dělá formulář a kontrolér stránky. Tlačítko „Administrace“ tak vede každou roli do jejího
+  menu. Jemnější oprávnění po stránkách by vyžadovalo nejdřív přestavbu systému oprávnění – mimo fázi 1.
+  Stránka může role sekce výjimečně nahradit (odkazy na hotové stránky, jejichž kontrolér pouští jiné role: obsluha,
+  souhlasy, odkazy/promo).
+- **Katalog**: `app/Site/NajdiSi/ConfigurationAdmin::admin()` (sekce se skupinami, stránky) → `ConfigurationCache::admin()` →
   `Application\Admin\AdminCatalog` (role – pole nebo funkce politiky modulu, přepínač stránky, adresy). Celé za
   přepínačem **`vp.administrace`** (výchozí vypnuto). Site bez `ConfigurationAdmin` administraci nemá.
 - **Stránka** (Web `PageControler`): `GET web/v1/administrace` (rozcestník) a `GET web/v1/administrace/:page` – layout
@@ -204,8 +212,7 @@ převedou **po fázi 1** (samostatný krok).
   - odkazy na hotové stránky s vlastním kontrolérem (losování, rezervace, odkazy/promo, obsluha, souhlasy) – jen položka
     katalogu, role z konstant `ADMIN_ROLES` jejich kontrolérů.
 - **Oprávnění**: `FrontControler\AdminPageControlerAbstract` vrátí obsah jen roli z katalogu (jinak hláška místo
-  obsahu); šablony si kontrolu ponechaly (druhá pojistka). Role stránek auth počítá `RoleGrantPolicy`
-  (`accountPageRoles()`, `roleTablePageRoles()`) – stejně jako šablony (A6/A9).
+  obsahu); šablony si kontrolu ponechaly (druhá pojistka, včetně režimu A6/A9 u účtů a rolí).
 - **Odkaz na webu**: „Administrace“ v nabídce přihlášeného (logout) – jen pro role, které mají v katalogu aspoň
   jednu stránku. Editace údajů firem: přepínač v bloku přihlášení webu jako na ostatních stránkách.
 - **Menu Red**: položky převedených stránek se smažou ručně až po ověření se zapnutým `vp.administrace`

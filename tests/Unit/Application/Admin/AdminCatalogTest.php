@@ -10,11 +10,15 @@ class AdminCatalogTest extends TestCase {
 
     private function config(): array {
         return [
-            'groups' => ['program' => 'Program', 'ucty' => 'Účty'],
+            'sections' => [
+                'events' => ['title' => 'Veletrh', 'roles' => ['events_administrator'], 'groups' => ['program' => 'Program']],
+                'role' => ['title' => 'Role', 'roles' => fn() => ['auth_role_grantor'], 'groups' => ['ucty' => 'Účty']],
+            ],
             'pages' => [
-                'eventy' => ['title' => 'Eventy', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event', 'roles' => ['events_administrator']],
-                'losovani' => ['title' => 'Losování', 'group' => 'program', 'url' => 'events/v1/lottery', 'roles' => ['events_administrator'], 'feature' => 'vp.losovani'],
-                'ucty' => ['title' => 'Účty', 'group' => 'ucty', 'module' => 'auth', 'template' => 'auth/admin/admin-credentials', 'roles' => fn() => ['auth_role_grantor', 'events_administrator']],
+                'eventy' => ['title' => 'Eventy', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event'],
+                'losovani' => ['title' => 'Losování', 'section' => 'events', 'group' => 'program', 'url' => 'events/v1/lottery', 'feature' => 'vp.losovani'],
+                'ucty' => ['title' => 'Účty', 'section' => 'role', 'group' => 'ucty', 'module' => 'auth', 'template' => 'auth/admin/admin-credentials'],
+                'obsluha' => ['title' => 'Obsluha', 'section' => 'role', 'group' => 'ucty', 'url' => 'auth/v1/admin/staff', 'roles' => ['auth_role_grantor', 'events_administrator']],
             ],
         ];
     }
@@ -31,24 +35,29 @@ class AdminCatalogTest extends TestCase {
         $this->assertFalse($c->canOpen('eventy', 'events_administrator', 'events'));
     }
 
-    public function testRolesFeaturesAndGroups(): void {
+    public function testSectionRolesFeaturesAndOverride(): void {
         $c = $this->catalog([AdminCatalog::FEATURE => true]);
-        $this->assertSame(['eventy', 'ucty'], array_keys($c->pagesFor('events_administrator')), 'losování bez svého přepínače není');
-        $this->assertSame(['ucty'], array_keys($c->pagesFor('auth_role_grantor')), 'role z funkce (politika modulu)');
+        $this->assertSame(['eventy', 'obsluha'], array_keys($c->pagesFor('events_administrator')), 'role sekce; losování bez přepínače; obsluha vlastní role');
+        $this->assertSame(['ucty', 'obsluha'], array_keys($c->pagesFor('auth_role_grantor')), 'role sekce z funkce');
         $this->assertSame([], $c->pagesFor('visitor'));
         $this->assertSame([], $c->pagesFor(null), 'nepřihlášený nevidí nic');
 
         $c = $this->catalog([AdminCatalog::FEATURE => true, 'vp.losovani' => true]);
-        $this->assertSame(['Program' => ['eventy', 'losovani'], 'Účty' => ['ucty']],
-            array_map('array_keys', $c->groupedFor('events_administrator')));
+        $sections = $c->sectionsFor('events_administrator');
+        $this->assertSame(['events', 'role'], array_keys($sections));
+        $this->assertSame('Veletrh', $sections['events']['title']);
+        $this->assertSame(['Program' => ['eventy', 'losovani']], array_map('array_keys', $sections['events']['groups']));
+        $this->assertSame(['Účty' => ['obsluha']], array_map('array_keys', $sections['role']['groups']));
+        $this->assertSame(['role'], array_keys($c->sectionsFor('auth_role_grantor')), 'jiná role = jiné menu');
     }
 
     public function testCanOpenOnlyTemplatePageOfItsModule(): void {
         $c = $this->catalog([AdminCatalog::FEATURE => true, 'vp.losovani' => true]);
         $this->assertTrue($c->canOpen('eventy', 'events_administrator', 'events'));
         $this->assertFalse($c->canOpen('eventy', 'events_administrator', 'auth'), 'stránka jiného modulu');
-        $this->assertFalse($c->canOpen('ucty', 'events_administrator', 'events'));
-        $this->assertTrue($c->canOpen('ucty', 'events_administrator', 'auth'));
+        $this->assertFalse($c->canOpen('ucty', 'events_administrator', 'auth'), 'stránka sekce, kterou role nemá');
+        $this->assertTrue($c->canOpen('ucty', 'auth_role_grantor', 'auth'));
+        $this->assertFalse($c->canOpen('ucty', 'auth_role_grantor', 'events'));
         $this->assertFalse($c->canOpen('losovani', 'events_administrator', 'events'), 'odkaz se neotevírá jako šablona');
         $this->assertFalse($c->canOpen('eventy', 'visitor', 'events'));
         $this->assertFalse($c->canOpen('neni', 'events_administrator', 'events'));
@@ -70,7 +79,8 @@ class AdminCatalogTest extends TestCase {
         $config = \Site\NajdiSi\ConfigurationAdmin::admin();
         $static = dirname(__DIR__, 4) . '/local/site/najdisi/static/';
         foreach ($config['pages'] as $key => $page) {
-            $this->assertArrayHasKey($page['group'], $config['groups'], "Stránka $key má neznámou skupinu.");
+            $this->assertArrayHasKey($page['section'], $config['sections'], "Stránka $key má neznámou sekci.");
+            $this->assertArrayHasKey($page['group'], $config['sections'][$page['section']]['groups'], "Stránka $key má neznámou skupinu.");
             $this->assertTrue(isset($page['template']) xor isset($page['url']), "Stránka $key: buď šablona, nebo odkaz.");
             if (isset($page['template'])) {
                 $this->assertContains($page['module'], ['events', 'auth'], "Stránka $key: modul.");

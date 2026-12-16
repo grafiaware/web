@@ -11,9 +11,11 @@ use Site\ConfigurationCache;
  * Stránka je buď šablona modulu (module + template) – stránka webu web/v1/administrace/{klíč} (layout webu, místo
  * svislého menu Red menu administrace), obsah kaskádou z {module}/v1/administrace/{klíč} – nebo odkaz na hotovou
  * stránku s vlastním kontrolérem (url).
- * Role mohou být pole, nebo funkce vracející pole (politika modulu, např. RoleGrantPolicy).
- * Kdo stránku nemá v katalogu povolenou, nevidí ji v navigaci a kontrolér ji neotevře; šablony si dál
- * kontrolují oprávnění samy (druhá pojistka, logika akcí).
+ * Stránky jsou rozdělené do **sekcí** = samostatných administračních menu (odpovídají menu Red: přidělování rolí,
+ * administrace events, administrace red). Oprávnění plyne ze zařazení stránky do sekce: stránku vidí role sekce;
+ * stránka může role sekce nahradit vlastními (odkaz na hotovou stránku, jejíž kontrolér má jiné role).
+ * Role mohou být pole, nebo funkce vracející pole. Další rozlišení (které role smí uživatel přidělit…) dělá formulář
+ * a kontrolér stránky; šablony si oprávnění kontrolují i samy (druhá pojistka).
  */
 final class AdminCatalog {
 
@@ -22,11 +24,11 @@ final class AdminCatalog {
 
     /** @var array<string, array> */
     private array $pages = [];
-    /** @var array<string, string> */
-    private array $groups;
+    /** @var array<string, array> klíč sekce => ['title', 'roles', 'groups' => [klíč => titulek]] */
+    private array $sections;
 
     public function __construct(array $config, private readonly FeatureFlags $flags) {
-        $this->groups = $config['groups'] ?? [];
+        $this->sections = $config['sections'] ?? [];
         foreach ($config['pages'] ?? [] as $key => $page) {
             $this->pages[(string) $key] = $page + ['key' => (string) $key];
         }
@@ -68,14 +70,21 @@ final class AdminCatalog {
         return $result;
     }
 
-    /** @return array<string, array> titulek skupiny => stránky (pro navigaci a rozcestník) */
-    public function groupedFor(?string $role): array {
-        $grouped = [];
+    /**
+     * Sekce (administrační menu) a v nich skupiny se stránkami, které role vidí – pro menu a rozcestník.
+     * Sekce bez viditelné stránky se nevrací.
+     * @return array<string, array{title: string, groups: array<string, array<string, array>>}>
+     */
+    public function sectionsFor(?string $role): array {
+        $result = [];
         foreach ($this->pagesFor($role) as $key => $page) {
-            $group = $this->groups[$page['group'] ?? ''] ?? ($page['group'] ?? 'Ostatní');
-            $grouped[$group][$key] = $page;
+            $sectionKey = (string) ($page['section'] ?? '');
+            $section = $this->sections[$sectionKey] ?? ['title' => 'Administrace', 'groups' => []];
+            $group = $section['groups'][$page['group'] ?? ''] ?? ($page['group'] ?? 'Ostatní');
+            $result[$sectionKey]['title'] = (string) $section['title'];
+            $result[$sectionKey]['groups'][$group][$key] = $page;
         }
-        return $grouped;
+        return $result;
     }
 
     public function hasAnyPage(?string $role): bool {
@@ -118,7 +127,7 @@ final class AdminCatalog {
         if ($role === null || $role === '') {
             return false;
         }
-        $roles = $page['roles'] ?? [];
+        $roles = $page['roles'] ?? ($this->sections[$page['section'] ?? '']['roles'] ?? []);   // role sekce, nebo vlastní role stránky
         if (is_callable($roles)) {
             $roles = $roles();
         }
