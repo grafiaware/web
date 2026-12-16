@@ -82,6 +82,27 @@ final class SessionUnlockPolicyTest extends TestCase
         );
     }
 
+    public function testFollowUpFromAttributeAfterMarkRequest(): void
+    {
+        $cascade = $this->request('GET', '/page', [SessionUnlockPolicy::CASCADE_HEADER => '1']);
+        $this->assertTrue($this->policy->isFollowUpRequest($cascade), 'bez atributu podle hlavičky');
+
+        $marked = $this->createMock(ServerRequestInterface::class);
+        $marked->method('getAttribute')->willReturnCallback(
+            static fn(string $name) => $name === SessionUnlockPolicy::ATTR_FOLLOW_UP ? false : null
+        );
+        $marked->method('getMethod')->willReturn('GET');
+        $marked->method('hasHeader')->willReturn(true);
+        $this->assertFalse($this->policy->isFollowUpRequest($marked), 'atribut z UnlockStatus má přednost');
+
+        $request = $this->createMock(ServerRequestInterface::class);
+        $request->method('getMethod')->willReturn('GET');
+        $request->method('hasHeader')->willReturn(true);
+        $request->expects($this->once())->method('withAttribute')
+            ->with(SessionUnlockPolicy::ATTR_FOLLOW_UP, true)->willReturn($request);
+        $this->policy->markRequest($request);
+    }
+
     private function request(string $method, string $path, array $headers): ServerRequestInterface
     {
         $uri = $this->createMock(UriInterface::class);

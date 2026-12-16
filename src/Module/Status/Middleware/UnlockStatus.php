@@ -21,7 +21,8 @@ use Status\Session\SessionUnlockPolicy;
 /**
  * Uvolní session lock
  *
- * Politika finish/reopen: {@see SessionUnlockPolicy}.
+ * Politika finish/reopen: {@see SessionUnlockPolicy}. Požadavek předá dál s atributem
+ * SessionUnlockPolicy::ATTR_FOLLOW_UP (#284) – middleware za ním (Events ValidateUser) rozpoznání neopakují.
  *
  * Po zavření session nelze volat Status repo get/add/remove/flush.
  * Lze volat repo->getClone() (immutable) nebo getClone(false) + replaceEntityInMemory (mutable snapshot).
@@ -41,6 +42,7 @@ class UnlockStatus extends AppMiddlewareAbstract implements MiddlewareInterface 
         $policy = $container->get(SessionUnlockPolicy::class);
         /** @var SessionStatusHandlerInterface $sessionHandler */
         $sessionHandler = $container->get(SessionStatusHandlerInterface::class);
+        $request = $policy->markRequest($request);   // #284: rozpoznání následného požadavku jednou pro celý stack
         $sessionIsNew = $sessionHandler->isNew();
 
         if ($policy->isNewSessionCascadeAnomaly($request, $sessionIsNew)) {

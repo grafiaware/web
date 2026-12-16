@@ -150,8 +150,8 @@ class SelectorItems {
                     new RememberLogin(),
                     new FlashStatus(),
                     new PresentationStatus(),
-                    new ValidateUser(),
                     new UnlockStatus(),
+                    new ValidateUser(),     // #284: za UnlockStatus – následný požadavek stránky nedrží zámek session (ověření u auth dělá jen hlavní požadavek)
                     new Events(),
                 ];
             },
