@@ -73,18 +73,37 @@ final class AdminCatalog {
     /**
      * Sekce (administrační menu) a v nich skupiny se stránkami, které role vidí – pro menu a rozcestník.
      * Sekce bez viditelné stránky se nevrací.
-     * @return array<string, array{title: string, groups: array<string, array<string, array>>}>
+     * @return array<string, array{title: string, groups: array<string, array{title: string, pages: array<string, array>}>}>
      */
     public function sectionsFor(?string $role): array {
         $result = [];
         foreach ($this->pagesFor($role) as $key => $page) {
             $sectionKey = (string) ($page['section'] ?? '');
+            $groupKey = (string) ($page['group'] ?? '');
             $section = $this->sections[$sectionKey] ?? ['title' => 'Administrace', 'groups' => []];
-            $group = $section['groups'][$page['group'] ?? ''] ?? ($page['group'] ?? 'Ostatní');
             $result[$sectionKey]['title'] = (string) $section['title'];
-            $result[$sectionKey]['groups'][$group][$key] = $page;
+            $result[$sectionKey]['groups'][$groupKey]['title'] = (string) ($section['groups'][$groupKey] ?? ($groupKey ?: 'Ostatní'));
+            $result[$sectionKey]['groups'][$groupKey]['pages'][$key] = $page;
         }
         return $result;
+    }
+
+    /**
+     * Titulek položky menu, která není stránkou: 's.{sekce}' nebo 'g.{sekce}.{skupina}' (drivery menu administrace).
+     */
+    public function navTitle(string $navKey): ?string {
+        $parts = explode('.', $navKey);
+        $section = $this->sections[$parts[1] ?? ''] ?? null;
+        if ($section === null) {
+            return null;
+        }
+        if ($parts[0] === 's' && count($parts) === 2) {
+            return (string) $section['title'];
+        }
+        if ($parts[0] === 'g' && count($parts) === 3) {
+            return isset($section['groups'][$parts[2]]) ? (string) $section['groups'][$parts[2]] : null;
+        }
+        return null;
     }
 
     public function hasAnyPage(?string $role): bool {
@@ -116,7 +135,7 @@ final class AdminCatalog {
 
     /** Menu administrace (komponenta z events, vzhled svislého menu webu); $key = aktivní stránka. */
     public static function menuHref(?string $key = null): string {
-        return 'events/v1/' . self::ROUTE_SEGMENT . 'menu' . ($key !== null ? '/' . rawurlencode($key) : '');
+        return 'events/v1/' . self::ROUTE_SEGMENT . 'menu' . ($key !== null ? '/' . implode('/', array_map('rawurlencode', explode('/', $key))) : '');
     }
 
     private function featureEnabled(array $page): bool {

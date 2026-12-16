@@ -225,7 +225,15 @@ abstract class LayoutControlerAbstract extends PresentationFrontControlerAbstrac
         $targetId = ConfigurationCache::layoutControler()['contextTargetMap']['content']['id'] ?? 'menu_target';
         $layoutView = $this->getLayoutView($request);
         $layoutView->appendComponentView($this->cascadeLoaderFactory->getRedTargetElement($targetId, $contentUri, $reload), 'content');
-        $layoutView->appendComponentView($this->cascadeLoaderFactory->getRedLoaderElement($menuUri, $reload), 'adminMenu');
+        // loader menu s data-nav-target-id jako menu Red v telo/svislemenu.php – menuSwap.js pak přepíná jen obsah
+        $menuLoader = $this->container->get(View::class)
+                ->setTemplate(new PhpTemplate(__DIR__ . '/../../../../../Application/Admin/Pages/menuLoader.php'))
+                ->setData([
+                    'class' => ConfigurationCache::layoutControler()['cascade.class'],
+                    'dataRedApiUri' => $menuUri,
+                    'dataNavTargetId' => $targetId,
+                ]);
+        $layoutView->appendComponentView($menuLoader, 'adminMenu');
         return $layoutView->appendComponentViews($this->getComponentViews($request));
     }
 

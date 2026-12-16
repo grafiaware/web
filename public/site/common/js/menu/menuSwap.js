@@ -123,6 +123,10 @@ function onDocumentClick(event) {
     if (!hasTargetId(loaderElement) || !loaderElement.contains(item)) {
         return;
     }
+    // #170: položka bez obsahu pro kaskádu (odkaz na samostatnou stránku, např. v menu administrace) – běžná navigace
+    if (!itemDriver(item) || !itemDriver(item).hasAttribute(conf.contentApiUri)) {
+        return;
+    }
     const contentTarget = document.getElementById(getTargetId(loaderElement));
     if (null === contentTarget) {
         console.error(`menuSwap: contentTarget je null.`);

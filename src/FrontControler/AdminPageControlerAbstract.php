@@ -2,6 +2,7 @@
 namespace FrontControler;
 
 use Application\Admin\AdminCatalog;
+use Application\Admin\AdminMenuDriver;
 use Pes\View\Renderer\PhpTemplateRenderer;
 use Pes\View\ViewFactory;
 use Psr\Http\Message\ResponseInterface;
@@ -11,10 +12,12 @@ use Site\ConfigurationCache;
 /**
  * #170 (ADR 004): administrace – části stránky pro layout webu (Web PageControler::administrace), načítané kaskádou:
  *  - obsah šablonové stránky z katalogu (šablona ze static beze změny, kontejner modulu jako $container),
- *  - obsah rozcestníku a menu administrace (jen events).
+ *  - obsah rozcestníku a menu administrace (jen events),
+ *  - drivery položek menu pro menuSwap.js (jen events) – přepnutí obsahu bez načtení celé stránky; prezentovaný driver
+ *    uloží adresu stránky jako last GET (cíl přesměrování po odeslání formuláře, jako Red presentedDriver, #190).
  * Oprávnění: katalog (role, přepínače) – kdo stránku nemá, dostane místo obsahu hlášku; šablona si kontroluje i sama.
  */
-abstract class AdminPageControlerAbstract extends FrontControlerAbstract {
+abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbstract {
 
     /** Modul, jehož šablony tento kontrolér renderuje ('events' | 'auth'). */
     abstract protected function module(): string;
@@ -40,6 +43,31 @@ abstract class AdminPageControlerAbstract extends FrontControlerAbstract {
             'sections' => $catalog->sectionsFor($this->role()),
             'currentKey' => $page !== null ? (string) $page : null,
         ]);
+    }
+
+    /** GET events/v1/administracemenu/driver/:page – odkaz položky menu v běžném stavu (menuSwap.js). */
+    public function driver(ServerRequestInterface $request, $page): ResponseInterface {
+        return $this->driverResponse((string) $page, false);
+    }
+
+    /** GET events/v1/administracemenu/presenteddriver/:page – odkaz prezentované položky; nastaví last GET. */
+    public function presentedDriver(ServerRequestInterface $request, $page): ResponseInterface {
+        $key = (string) $page;
+        $definition = $this->catalog()->page($key);
+        $this->setPresentationLastGetPath($definition !== null && !isset($definition['url']) ? AdminCatalog::href($definition) : AdminCatalog::indexHref());
+        return $this->driverResponse($key, true);
+    }
+
+    /** $key = klíč stránky z katalogu, nebo položky sekce/skupiny ('s.…', 'g.…'). */
+    private function driverResponse(string $key, bool $presented): ResponseInterface {
+        $catalog = $this->catalog();
+        $definition = $catalog->page($key);
+        if ($definition !== null) {
+            $html = AdminMenuDriver::html($definition, (string) $definition['title'], $presented);
+        } else {
+            $html = AdminMenuDriver::html(null, $catalog->navTitle($key) ?? 'Administrace', $presented, $key);
+        }
+        return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
 
     /** GET {module}/v1/administrace/:page – obsah šablonové stránky z katalogu. */

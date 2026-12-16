@@ -29,6 +29,8 @@ final class RedRouteCatalog implements ModuleRouteCatalogInterface {
     public static function definitions(): array {
         return [
             new RouteDefinition('GET', '/red/v1/static/:menuItemId', ComponentStaticControler::class, 'static', null),
+            // #170 (ADR 004): administrace – obsah šablonových stránek red (kaskáda v layoutu web/v1/administrace/:page)
+            new RouteDefinition('GET', '/red/v1/administrace/:page', \Red\Middleware\Redactor\Controler\AdminPageControler::class, 'page', null, 'vp.administrace'),
             new RouteDefinition('GET', '/red/v1/service/:name', ComponentRedControler::class, 'serviceComponent', null),
             new RouteDefinition('GET', '/red/v1/component/:name', ComponentRedControler::class, 'component', null),
             new RouteDefinition('GET', '/red/v1/root/:menuItemId', ComponentRedControler::class, 'root', null),

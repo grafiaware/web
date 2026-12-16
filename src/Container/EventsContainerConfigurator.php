@@ -752,7 +752,7 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             // #170 (ADR 004): administrace mimo menu Red
             \Events\Middleware\Events\Controler\AdminPageControler::class => function(ContainerInterface $c) {
                 return (new \Events\Middleware\Events\Controler\AdminPageControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
-                        $c->get(StatusPresentationRepo::class)))->injectContainer($c);
+                        $c->get(StatusPresentationRepo::class), $c->get(AccessPresentation::class)))->injectContainer($c);
             },
             ComponentStaticControler::class => function(ContainerInterface $c) {
                 return (new ComponentStaticControler(

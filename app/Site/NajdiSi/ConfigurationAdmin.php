@@ -15,7 +15,7 @@ use Events\Middleware\Events\Controler\Promo\PromoControlerAbstract;
  *
  * Stránka:
  *  - 'section', 'group' – zařazení (pořadí = pořadí v menu a v rozcestníku),
- *  - šablonová: 'module' (events|auth) + 'template' (cesta ve static, jako u položky menu, bez template.php),
+ *  - šablonová: 'module' (events|auth|red) + 'template' (cesta ve static, jako u položky menu, bez template.php),
  *  - odkaz: 'url' – hotová stránka s vlastním kontrolérem (oprávnění hlídá ten kontrolér),
  *  - 'roles' – jen výjimečně: nahradí role sekce (odkaz na stránku, jejíž kontrolér pouští jiné role),
  *  - 'feature' – volitelný přepínač stránky.
@@ -37,11 +37,11 @@ class ConfigurationAdmin {
                     'roles' => [RoleEnum::EVENTS_ADMINISTRATOR],
                     'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh'],
                 ],
-                // jako MenuComponentRedAdmin – stránky zatím žádné (sekce se bez stránek nezobrazí)
+                // jako MenuComponentRedAdmin
                 'red' => [
                     'title' => 'Administrace obsahu',
                     'roles' => [RoleEnum::RED_ADMINISTRATOR],
-                    'groups' => [],
+                    'groups' => ['staticke' => 'Statické stránky'],
                 ],
             ],
             'pages' => [
@@ -50,6 +50,8 @@ class ConfigurationAdmin {
                 'role' => ['title' => 'Role', 'section' => 'role', 'group' => 'ucty', 'module' => 'auth', 'template' => 'auth/admin/admin-role'],
                 'obsluha' => ['title' => 'Obsluha veletrhu', 'section' => 'role', 'group' => 'ucty', 'url' => 'auth/v1/admin/staff',
                     'roles' => StaffAdminControler::ADMIN_ROLES, 'feature' => 'vp.obsluha'],
+                // Administrace obsahu (fáze 2)
+                'registr-statickych' => ['title' => 'Registr statických stránek', 'section' => 'red', 'group' => 'staticke', 'module' => 'red', 'template' => 'red/admin/static-registry'],
                 // Administrace veletrhu – Program (G0, #116)
                 'eventy' => ['title' => 'Eventy (rozpis programu)', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event'],
                 'obsahy' => ['title' => 'Obsahy eventů', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event-content'],

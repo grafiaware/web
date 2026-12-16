@@ -217,3 +217,18 @@ převedou **po fázi 1** (samostatný krok).
   jednu stránku. Editace údajů firem: přepínač v bloku přihlášení webu jako na ostatních stránkách.
 - **Menu Red**: položky převedených stránek se smažou ručně až po ověření se zapnutým `vp.administrace`
   (seznam v sekci 7). Statické šablony zůstávají na místě (sdílí je menu i administrace, dokud položky existují).
+
+## 9. Fáze 2 a přepínání obsahu (Petr, 16. 12. 2026)
+
+- **Přepínání jen obsahu (menuSwap.js)** jako v menu Red: loader menu administrace má `data-nav-target-id`
+  (`src/Application/Admin/Pages/menuLoader.php`), položky menu mají stejné atributy jako driver položky Red
+  (`Application\Admin\AdminMenuDriver`): `href` (pushState), `data-red-content` (obsah do `menu_target`),
+  `data-red-driver`, `data-red-presenteddriver`. Drivery: `GET events/v1/administracemenu/driver/:page` a
+  `…/presenteddriver/:page`; prezentovaný driver uloží adresu stránky jako last GET (cíl přesměrování po odeslání
+  formuláře, jako Red presentedDriver #190). Položky sekcí a skupin vedou na rozcestník (klíče `s.{sekce}`,
+  `g.{sekce}.{skupina}`). Odkazy na samostatné stránky (url) atributy kaskády nemají; `menuSwap.js` položku bez
+  `data-red-content` nechá načíst normálně.
+- **Fáze 2 – zbylé administrační stránky v menu** (podle rolí v šablonách static): převedena
+  `red/admin/static-registry` do sekce *Administrace obsahu* (modul red: `GET red/v1/administrace/:page`).
+  Ostatní zbylé šablony s kontrolou role nejsou administrační (`events/company`, profily, `vp/vp-profil-vystavovatele`)
+  nebo se podle sekce 7 nepřevádějí (`maintenance/*`, `events/synchro`, testovací stránky).

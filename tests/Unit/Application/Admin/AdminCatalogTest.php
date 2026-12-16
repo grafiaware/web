@@ -46,8 +46,9 @@ class AdminCatalogTest extends TestCase {
         $sections = $c->sectionsFor('events_administrator');
         $this->assertSame(['events', 'role'], array_keys($sections));
         $this->assertSame('Veletrh', $sections['events']['title']);
-        $this->assertSame(['Program' => ['eventy', 'losovani']], array_map('array_keys', $sections['events']['groups']));
-        $this->assertSame(['Účty' => ['obsluha']], array_map('array_keys', $sections['role']['groups']));
+        $this->assertSame('Program', $sections['events']['groups']['program']['title']);
+        $this->assertSame(['eventy', 'losovani'], array_keys($sections['events']['groups']['program']['pages']));
+        $this->assertSame(['obsluha'], array_keys($sections['role']['groups']['ucty']['pages']));
         $this->assertSame(['role'], array_keys($c->sectionsFor('auth_role_grantor')), 'jiná role = jiné menu');
     }
 
@@ -73,6 +74,32 @@ class AdminCatalogTest extends TestCase {
         $this->assertSame('events/v1/administrace', AdminCatalog::indexContentHref());
         $this->assertSame('events/v1/administracemenu', AdminCatalog::menuHref());
         $this->assertSame('events/v1/administracemenu/eventy', AdminCatalog::menuHref('eventy'));
+        $this->assertSame('events/v1/administracemenu/driver/g.events.program', AdminCatalog::menuHref('driver/g.events.program'));
+    }
+
+    public function testNavTitle(): void {
+        $c = $this->catalog([AdminCatalog::FEATURE => true]);
+        $this->assertSame('Veletrh', $c->navTitle('s.events'));
+        $this->assertSame('Program', $c->navTitle('g.events.program'));
+        $this->assertNull($c->navTitle('g.events.neni'));
+        $this->assertNull($c->navTitle('eventy'));
+    }
+
+    public function testMenuDriverHasCascadeAttributesOnlyForTemplatePages(): void {
+        $c = $this->catalog([AdminCatalog::FEATURE => true, 'vp.losovani' => true]);
+        $html = \Application\Admin\AdminMenuDriver::html($c->page('ucty'), 'Účty', true);
+        $this->assertStringContainsString('class="presented"', $html);
+        $this->assertStringContainsString('href="web/v1/administrace/ucty"', $html);
+        $this->assertStringContainsString('data-red-content="auth/v1/administrace/ucty"', $html);
+        $this->assertStringContainsString('data-red-presenteddriver="events/v1/administracemenu/presenteddriver/ucty"', $html);
+
+        $group = \Application\Admin\AdminMenuDriver::html(null, 'Program', false, 'g.events.program');
+        $this->assertStringContainsString('data-red-content="events/v1/administrace"', $group);
+        $this->assertStringContainsString('data-red-driver="events/v1/administracemenu/driver/g.events.program"', $group);
+
+        $link = \Application\Admin\AdminMenuDriver::html($c->page('losovani'), 'Losování', false);
+        $this->assertStringContainsString('href="events/v1/lottery"', $link);
+        $this->assertStringNotContainsString('data-red-content', $link, 'samostatná stránka – menuSwap ji nepřepíná');
     }
 
     public function testNajdiSiCatalogTemplatesExist(): void {
@@ -83,7 +110,7 @@ class AdminCatalogTest extends TestCase {
             $this->assertArrayHasKey($page['group'], $config['sections'][$page['section']]['groups'], "Stránka $key má neznámou skupinu.");
             $this->assertTrue(isset($page['template']) xor isset($page['url']), "Stránka $key: buď šablona, nebo odkaz.");
             if (isset($page['template'])) {
-                $this->assertContains($page['module'], ['events', 'auth'], "Stránka $key: modul.");
+                $this->assertContains($page['module'], ['events', 'auth', 'red'], "Stránka $key: modul.");
                 $this->assertFileExists($static . $page['template'] . '/template.php', "Stránka $key: šablona.");
             }
         }
