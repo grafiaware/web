@@ -1029,6 +1029,11 @@ class RedGetContainerConfigurator extends ContainerConfiguratorAbstract {
             },
 
             // front kontrolery
+            // #170 (ADR 004): administrace – obsah šablonových stránek red
+            \Red\Middleware\Redactor\Controler\AdminPageControler::class => function(ContainerInterface $c) {
+                return (new \Red\Middleware\Redactor\Controler\AdminPageControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class), $c->get(AccessPresentation::class)))->injectContainer($c);
+            },
             ComponentStaticControler::class => function(ContainerInterface $c) {
                 return (new ComponentStaticControler(
                         $c->get(StatusSecurityRepo::class),

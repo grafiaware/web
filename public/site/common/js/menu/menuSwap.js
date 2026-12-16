@@ -106,7 +106,9 @@ function onDocumentClick(event) {
         return;
     }
 
-    const item = event.target.closest(conf.itemElementName);
+    // #170: odkaz mimo menu zastupující položku menu (karta rozcestníku administrace) – data-nav-item = id položky menu
+    const proxy = event.target.closest('[data-nav-item]');
+    const item = proxy ? document.getElementById(proxy.getAttribute('data-nav-item')) : event.target.closest(conf.itemElementName);
     if (!item) {
         return;
     }
@@ -121,6 +123,10 @@ function onDocumentClick(event) {
         return;
     }
     if (!hasTargetId(loaderElement) || !loaderElement.contains(item)) {
+        return;
+    }
+    // #170: položka bez obsahu pro kaskádu (odkaz na samostatnou stránku, např. v menu administrace) – běžná navigace
+    if (!itemDriver(item) || !itemDriver(item).hasAttribute(conf.contentApiUri)) {
         return;
     }
     const contentTarget = document.getElementById(getTargetId(loaderElement));

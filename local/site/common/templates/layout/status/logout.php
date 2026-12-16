@@ -26,6 +26,9 @@
                             && $b1Flags->isEnabled('vp.vstupenka')): ?>
                         <a class="ui fluid primary button" href="events/v1/scanner">Skener vstupenek</a>
                     <?php endif; ?>
+                    <?php if (\Application\Admin\AdminCatalog::fromConfiguration()->hasAnyPage($b1Role)): /* #170 (ADR 004) */ ?>
+                        <a class="ui fluid black button" href="<?= \Application\Admin\AdminCatalog::indexHref() ?>">Administrace</a>
+                    <?php endif; ?>
                     <form class="ui form" method="POST" action="">
                         <button class="ui fluid button" type="submit" name="logout" value="1"
                         formtarget="_self" formaction='auth/v1/logout'>

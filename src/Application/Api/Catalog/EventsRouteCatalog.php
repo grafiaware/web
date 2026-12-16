@@ -13,6 +13,7 @@ use Events\Middleware\Events\Controler\FilterControler;
 use Events\Middleware\Events\Controler\JobControler;
 use Events\Middleware\Events\Controler\MaintenanceControler;
 use Events\Middleware\Events\Controler\RepresentationControler;
+use Events\Middleware\Events\Controler\AdminPageControler;
 use Events\Middleware\Events\Controler\SynchroControler;
 use Events\Middleware\Events\Controler\Consent\EventsConsentControler;
 use Events\Middleware\Events\Controler\Stand\StandControler;
@@ -39,6 +40,13 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
 
     public static function definitions(): array {
         return [
+            // #170 (ADR 004): administrace – obsah rozcestníku, menu a obsah šablonových stránek (kaskáda v layoutu web/v1/administrace)
+            new RouteDefinition('GET', '/events/v1/administrace', AdminPageControler::class, 'index', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/events/v1/administrace/:page', AdminPageControler::class, 'page', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/events/v1/administracemenu/driver/:page', AdminPageControler::class, 'driver', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/events/v1/administracemenu/presenteddriver/:page', AdminPageControler::class, 'presentedDriver', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/events/v1/administracemenu', AdminPageControler::class, 'menu', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/events/v1/administracemenu/:page', AdminPageControler::class, 'menu', null, 'vp.administrace'),
             new RouteDefinition('GET', '/events/v1/static/registry', StaticRegistryControler::class, 'list', null),
             new RouteDefinition('GET', '/events/v1/static/registry/:menuItemId', StaticRegistryControler::class, 'get', null),
             new RouteDefinition('GET', '/events/v1/static/templates', StaticRegistryControler::class, 'templates', null),
