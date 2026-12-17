@@ -242,7 +242,7 @@ class JobControler extends FrontControlerAbstract {
         /** @var JobTagInterface $tag */
         foreach ($allTags as $tagEntity) {
             // $postTag - tento tag je zaskrtnut ve form
-            $postTagId = isset($data) ? $data[$tagEntity->getTag()] : null;
+            $postTagId = $data[$tagEntity->getTag()] ?? null;   // nezaškrtnutý tag ve formuláři není – bez E_WARNING
             if (isset ($postTagId) ) { // je zaskrtnut ve form
                 //je-li v jobToTag - ok, nic    //neni-li v jobToTag - zapsat do jobToTag 
                 if (!(in_array($postTagId,  $arrayJobTagIds_ForJob))) {                                                                            
