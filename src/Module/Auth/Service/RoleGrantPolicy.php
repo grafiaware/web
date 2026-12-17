@@ -28,11 +28,23 @@ final class RoleGrantPolicy {
         RoleEnum::EVENTS_ADMINISTRATOR => [RoleEnum::VISITOR, RoleEnum::REPRESENTATIVE],
     ];
 
+    /**
+     * A9 (Petr, 17. 12. 2026): role *_role_grantor jsou role s oprávněním přidělovat role, ostatní role dávají
+     * oprávnění ke zdrojům a akcím systému.
+     *  - global_role_grantor (pseudorole z konfigurace, záložní možnost): přidělí i odebere jakoukoli roli;
+     *    obvykle jen jmenuje grantory a pak se v konfiguraci vypne,
+     *  - auth_role_grantor: všechny role včetně rolí grantorů,
+     *  - events_role_grantor: svou roli events_role_grantor + role dat events (representative, visitor),
+     *  - red_role_grantor: svou roli red_role_grantor + role dat red (editor, supervisor – úpravy celého stromu menu,
+     *    nutná při prvním nasazení s prázdným menu).
+     * Odebrat roli = změnit roli účtu, který ji má: platí stejná matice. Vlastní roli nikdo nemění (ani neodebere),
+     * takže kdo grantorovi roli odebírá, sám grantorem zůstává.
+     */
     private const MATRIX_A9 = [
         RoleEnum::GLOBAL_ROLE_GRANTOR => null,
         RoleEnum::AUTH_ROLE_GRANTOR => null,
-        RoleEnum::RED_ROLE_GRANTOR => [RoleEnum::EDITOR],
-        RoleEnum::EVENTS_ROLE_GRANTOR => [RoleEnum::VISITOR, RoleEnum::REPRESENTATIVE],
+        RoleEnum::RED_ROLE_GRANTOR => [RoleEnum::RED_ROLE_GRANTOR, RoleEnum::EDITOR, RoleEnum::SUPERVISOR],
+        RoleEnum::EVENTS_ROLE_GRANTOR => [RoleEnum::EVENTS_ROLE_GRANTOR, RoleEnum::VISITOR, RoleEnum::REPRESENTATIVE],
     ];
 
     /** Kdo smí měnit e-mail účtů (jen s přepínačem). */

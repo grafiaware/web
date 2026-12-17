@@ -48,8 +48,8 @@ final class RoleGrantPolicyTest extends TestCase
         return [
             'global' => [RoleEnum::GLOBAL_ROLE_GRANTOR, $all],
             'auth' => [RoleEnum::AUTH_ROLE_GRANTOR, $all],
-            'red' => [RoleEnum::RED_ROLE_GRANTOR, ['editor']],
-            'events' => [RoleEnum::EVENTS_ROLE_GRANTOR, ['representative', 'visitor']],
+            'red' => [RoleEnum::RED_ROLE_GRANTOR, ['editor', 'red_role_grantor', 'supervisor']],
+            'events' => [RoleEnum::EVENTS_ROLE_GRANTOR, ['events_role_grantor', 'representative', 'visitor']],
             'supervisor nespravuje účty' => [RoleEnum::SUPERVISOR, []],
             'events_administrator nespravuje účty' => [RoleEnum::EVENTS_ADMINISTRATOR, []],
             'red_administrator' => [RoleEnum::RED_ADMINISTRATOR, []],
@@ -98,6 +98,36 @@ final class RoleGrantPolicyTest extends TestCase
         $this->assertNull($p->roleChangeDenial('prvni', RoleEnum::AUTH_ROLE_GRANTOR, 'druhy', null, RoleEnum::AUTH_ROLE_GRANTOR, self::A9_ROLES));
         $this->assertNull($p->roleChangeDenial('druhy', RoleEnum::AUTH_ROLE_GRANTOR, 'prvni', RoleEnum::AUTH_ROLE_GRANTOR, null, self::A9_ROLES));
         $this->assertNull($p->roleChangeDenial('prvni', RoleEnum::AUTH_ROLE_GRANTOR, 'red', null, RoleEnum::SUPERVISOR, self::A9_ROLES));
+    }
+
+    /**
+     * Petr, 17. 12.: events/red_role_grantor přidělí a odeberou svou roli grantora jinému, ne sobě; cizí role grantorů ne.
+     * Roli grantora odebere jiný grantor téže role, auth_role_grantor nebo global_role_grantor.
+     */
+    public function testDomainGrantorsManageTheirOwnGrantorRole(): void
+    {
+        $p = new RoleGrantPolicy(true);
+        foreach ([RoleEnum::EVENTS_ROLE_GRANTOR, RoleEnum::RED_ROLE_GRANTOR] as $grantor) {
+            $this->assertNull($p->roleChangeDenial('a', $grantor, 'b', null, $grantor, self::A9_ROLES), "$grantor jmenuje dalšího");
+            $this->assertNull($p->roleChangeDenial('a', $grantor, 'b', $grantor, null, self::A9_ROLES), "$grantor odebere jinému");
+            $this->assertNotNull($p->roleChangeDenial('a', $grantor, 'a', $grantor, null, self::A9_ROLES), "$grantor neodebere sobě");
+            $this->assertNotNull($p->roleChangeDenial('a', $grantor, 'b', null, RoleEnum::AUTH_ROLE_GRANTOR, self::A9_ROLES));
+            $this->assertNotNull($p->roleChangeDenial('a', $grantor, 'b', RoleEnum::AUTH_ROLE_GRANTOR, null, self::A9_ROLES));
+            $this->assertNull($p->roleChangeDenial('x', RoleEnum::AUTH_ROLE_GRANTOR, 'b', $grantor, null, self::A9_ROLES), 'auth odebere');
+            $this->assertNull($p->roleChangeDenial('g', RoleEnum::GLOBAL_ROLE_GRANTOR, 'b', $grantor, null, self::A9_ROLES), 'global odebere');
+        }
+        $this->assertNotNull($p->roleChangeDenial('e', RoleEnum::EVENTS_ROLE_GRANTOR, 'b', RoleEnum::RED_ROLE_GRANTOR, null, self::A9_ROLES));
+        $this->assertNotNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', null, RoleEnum::EVENTS_ROLE_GRANTOR, self::A9_ROLES));
+    }
+
+    /** red_role_grantor přidělí supervisor (úpravy celého stromu menu, první nasazení), events data ne. */
+    public function testRedGrantorSupervisor(): void
+    {
+        $p = new RoleGrantPolicy(true);
+        $this->assertNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', RoleEnum::EDITOR, RoleEnum::SUPERVISOR, self::A9_ROLES));
+        $this->assertNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', RoleEnum::SUPERVISOR, null, self::A9_ROLES));
+        $this->assertNotNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', null, RoleEnum::RED_ADMINISTRATOR, self::A9_ROLES));
+        $this->assertNotNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', null, RoleEnum::VISITOR, self::A9_ROLES));
     }
 
     /** Příklad ze zadání: events_role_grantor neupraví editora; účtu bez role / visitor / representative ano. */
