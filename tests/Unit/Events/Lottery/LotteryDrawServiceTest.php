@@ -107,4 +107,23 @@ final class LotteryDrawServiceTest extends TestCase
             $draw->substitute(999999, 'obsluha')
         );
     }
+
+    public function testStandTicketsIncreaseDrawWeight(): void
+    {
+        $s = $this->lotteryService();
+        $login = 'weight_v';
+        $this->ensureLogin($login);
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $roundId = $s->saveRound($id, null, '2027-01-27T11:00', false);
+        $s->savePrize($id, null, ['name' => 'Cena', 'quantity' => 1, 'round_id_fk' => $roundId]);
+        $this->assertSame([], $s->join($id, $login, true, []));
+        $this->at('10:20');
+        $s->presenceAction($id, $login, 'vchod', $this->now(), 'obsluha', true);
+        $draw = $this->lotteryDraw($s);
+        $round = $s->round($roundId);
+        $this->assertSame(1, $draw->participants($round)[Participant::visitor($login)]);
+
+        $this->assertSame(2, $s->grantStandTickets($id, $login, 2));
+        $this->assertSame(3, $draw->participants($round)[Participant::visitor($login)]);
+    }
 }

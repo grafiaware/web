@@ -57,14 +57,18 @@ class MenuItemDaoTest extends AppRunner {
         self::$contextProvider = $container->get(ContextProviderInterface::class);  // získá ContextProviderMock - viz TestHierarchyContainerConfigurator aliasy
 
         // kontext pro čtení pomocí hierarchy - čte v editovatelném modu - načte i neaktivní node
-        self::$contextProvider->changeContext(true);
+        self::$contextProvider->forceShowOnlyPublished(false);
         $title='Tests Integration';
-        $node = $hierarchy->getByTitleHelper(['lang_code_fk'=>'cs', 'title'=>$title]);
-        if (!isset($node)) {
-            throw new \LogicException("Nelze spouštět integrační testy - v databázi projektu není položka menu v jazyce cs' s názvem 'Tests Integration'");
+        try {
+            $node = $hierarchy->getByTitleHelper(['lang_code_fk'=>'cs', 'title'=>$title]);
+        } catch (\Throwable $e) {
+            self::markTestSkipped('Red DB / seed Tests Integration není k dispozici: ' . $e->getMessage());
         }
-        // vrací kontext na default hodnotu - false
-        self::$contextProvider->changeContext(false);
+        if (!isset($node)) {
+            self::markTestSkipped('V DB chybí položka menu Tests Integration (cs).');
+        }
+        // vrací kontext na default hodnotu - jen publikované
+        self::$contextProvider->forceShowOnlyPublished(true);
 
         //  node.uid, (COUNT(parent.uid) - 1) AS depth, node.left_node, node.right_node, node.parent_uid
         self::$primaryKey = ['lang_code_fk'=>'cs', 'uid_fk'=>$node['uid']];
@@ -94,6 +98,9 @@ class MenuItemDaoTest extends AppRunner {
         }
     }
     public static function tearDownAfterClass(): void {
+        if (!isset(self::$primaryKey, self::$initialState['active '])) {
+            return;
+        }
         // pokud položka před testem byla neaktivní, vrať položku do stavu neaktivní
         if (!self::$initialState['active ']) {        
             $container =
@@ -200,14 +207,14 @@ class MenuItemDaoTest extends AppRunner {
     public function testRestoreActive() {
         // vrácení původní hodnoty
         // kontext pro čtení pomocí hierarchy - čte v editovatelném modu - načte i neaktivní node
-        self::$contextProvider->changeContext(true);        
+        self::$contextProvider->forceShowOnlyPublished(false);
         $menuItemRow = self::$dao->get(self::$primaryKey);
 
         $menuItemRow['active'] = self::$initialState['active '];
         self::$dao->update($menuItemRow);
         $this->setUp();
         self::$dao = self::$container->get(MenuItemDao::class);
-        self::$contextProvider->changeContext(true);  // znovu po setUp()
+        self::$contextProvider->forceShowOnlyPublished(false);  // znovu po setUp()
         $menuItemRowRereaded = self::$dao->get(self::$primaryKey);
         $this->assertEquals($menuItemRow, $menuItemRowRereaded);
         $this->assertEquals(self::$initialState['active '], $menuItemRowRereaded['active']);

@@ -10,22 +10,21 @@ use Web\Service\PublicBaseUrl;
 
 final class PublicBaseUrlTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        $this->isolatePublicUrlEnv();
+        parent::setUp();
+    }
+
     protected function tearDown(): void
     {
-        putenv('WEB_PUBLIC_HOST');
-        putenv('WEB_PUBLIC_SCHEME');
-        putenv('WEB_DEV_HOSTS');
-        unset($_SERVER['WEB_PUBLIC_HOST'], $_SERVER['WEB_PUBLIC_SCHEME'], $_SERVER['WEB_DEV_HOSTS']);
-        $ref = new \ReflectionClass(PublicBaseUrl::class);
-        $prop = $ref->getProperty('fileEnv');
-        $prop->setAccessible(true);
-        $prop->setValue(null, null);
+        $this->isolatePublicUrlEnv();
+        $this->setFileEnv(null);
         parent::tearDown();
     }
 
     public function testUsesRequestHostWhenPublicHostEmpty(): void
     {
-        putenv('WEB_PUBLIC_HOST=');
         $request = $this->request('http', 'localhost:8080');
         $url = PublicBaseUrl::absolute($request, '/', 'events/v1/scan/L1');
         $this->assertSame('http://localhost:8080/events/v1/scan/L1', $url);
@@ -42,7 +41,6 @@ final class PublicBaseUrlTest extends TestCase
 
     public function testDefaultDevHosts(): void
     {
-        putenv('WEB_DEV_HOSTS=');
         $this->assertSame(
             ['ps.dev.local', 'vs.dev.local', 'ks.dev.local'],
             PublicBaseUrl::devHosts()
@@ -68,5 +66,27 @@ final class PublicBaseUrlTest extends TestCase
         $request->method('getUri')->willReturn($uri);
         $request->method('getServerParams')->willReturn(['HTTP_HOST' => $host]);
         return $request;
+    }
+
+    /**
+     * PublicBaseUrl čte getenv, $_SERVER/$_ENV i `.env` v kořeni repo.
+     * Lokální Docker `.env` (WEB_PUBLIC_HOST=ps.dev.local) nesmí přepsat očekávání testu.
+     */
+    private function isolatePublicUrlEnv(): void
+    {
+        foreach (['WEB_PUBLIC_HOST', 'WEB_PUBLIC_SCHEME', 'WEB_DEV_HOSTS'] as $name) {
+            putenv($name);
+            unset($_SERVER[$name], $_ENV[$name]);
+        }
+        $this->setFileEnv([]);
+    }
+
+    /** @param array<string, string>|null $values */
+    private function setFileEnv(?array $values): void
+    {
+        $ref = new \ReflectionClass(PublicBaseUrl::class);
+        $prop = $ref->getProperty('fileEnv');
+        $prop->setAccessible(true);
+        $prop->setValue(null, $values);
     }
 }

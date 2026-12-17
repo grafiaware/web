@@ -10,7 +10,7 @@ use Test\Integration\Event\Container\TestDbEventsContainerConfigurator;
 
 use Events\Model\Dao\EventContentTypeDao;
 use Events\Model\Repository\EventContentTypeRepo;
-use Pes\Model\Repository\Exception\UnableAddEntityException;
+use Pes\Database\Statement\Exception\ExecuteException;
 use Pes\Model\Repository\Exception\OperationWithLockedEntityException;
 
 use Events\Model\Entity\EventContentType;
@@ -150,7 +150,9 @@ class EventContentTypeRepositoryTest extends AppRunner {
         $eventContentType->setType(self::$typeDalsi);
         $eventContentType->setName(self::$typeDalsi .'Name1');
 
-        $this->expectException( UnableAddEntityException::class );
+        // G0: PK je autoincrement id, Dao už není DaoEditKeyDbVerified — duplicitní UNIQUE type
+        // skončí ExecuteException, RepoAbstract ji nepřevádí na UnableAddEntityException.
+        $this->expectException(ExecuteException::class);
         $this->eventContentTypeRepo->add($eventContentType);
     }
 

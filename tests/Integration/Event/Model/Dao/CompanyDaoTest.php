@@ -12,6 +12,7 @@ use Test\Integration\Event\Container\TestDbEventsContainerConfigurator;
 use Events\Model\Dao\CompanyDao;
 use Events\Model\Dao\CompanyAddressDao;
 use Events\Model\Dao\CompanyContactDao;
+use Events\Model\Dao\CompanyVersionDao;
 use Events\Model\Dao\RepresentativeDao;
 use Events\Model\Dao\LoginDao;
 
@@ -33,6 +34,7 @@ class CompanyDaoTest  extends AppRunner {
 
     private static $login_login_name;
     private static $id;
+    private static $versionFk;
 
 
     public static function setUpBeforeClass(): void {
@@ -55,7 +57,13 @@ class CompanyDaoTest  extends AppRunner {
         $loginDao->insert($loginData);
         self::$login_login_name = $loginDao->get(['login_name' => $loginName])['login_name'];
 
-
+        /** @var CompanyVersionDao $versionDao */
+        $versionDao = $container->get(CompanyVersionDao::class);
+        $versions = $versionDao->find();
+        if (!$versions) {
+            self::markTestSkipped('V DB events chybí řádky company_version (migrace ročníků).');
+        }
+        self::$versionFk = (string) $versions[0]['version'];
     }
 
     protected function setUp(): void {
@@ -89,7 +97,7 @@ class CompanyDaoTest  extends AppRunner {
     public function testInsert() {
         $rowData = new RowData();
         $rowData->offsetSet('name', "testCompany-nameNNN");
-        $rowData->offsetSet('version_fk', "test");
+        $rowData->offsetSet('version_fk', self::$versionFk);
 
         $this->dao->insert($rowData);
         self::$id =  $this->dao->getLastInsertedPrimaryKey(); //pro autoincrement
@@ -140,9 +148,10 @@ class CompanyDaoTest  extends AppRunner {
         $this->assertInstanceOf(RowDataInterface::class, $companyRow);
     }
 
-    public function test3Columns() {
+    public function test7Columns() {
         $companyRow = $this->dao->get(self::$id);
-        $this->assertCount(3, $companyRow);
+        // I0 + I0b: id, name, presented_name, registration_number, version_fk, published, source_company_id
+        $this->assertCount(7, $companyRow);
     }
 
     public function testUpdate() {

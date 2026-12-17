@@ -20,6 +20,7 @@ final class CompanyYearServiceTest extends AppRunner {
 
     private const REG = 'I0TEST01';
     private const NAME = 'CompanyYearServiceTest_isolated';
+    private const FOREIGN_NAME = 'CompanyYearServiceTest_foreign';
     private const REP = 'i0_test_rep';
 
     private CompanyYearDao $dao;
@@ -33,8 +34,22 @@ final class CompanyYearServiceTest extends AppRunner {
         $container = (new EventsModelContainerConfigurator())->configure((new TestDbEventsContainerConfigurator())->configure(new Container()));
         $this->dao = $container->get(CompanyYearDao::class);
         $this->service = new CompanyYearService($this->dao, new CompanyYearConfig('2027'));
+        $this->ensureYearSchema();
         $this->cleanUp();
         $this->dao->exec("INSERT IGNORE INTO login (login_name) VALUES (:l)", ['l' => self::REP]);
+    }
+
+    /** I0/I0b: seed vkládá presented_name a ročníky 2025–2027; bez migrace test přeskočí, neshodí sadu. */
+    private function ensureYearSchema(): void {
+        $companyCols = $this->dao->columns('company');
+        foreach (['presented_name', 'registration_number', 'published', 'source_company_id'] as $col) {
+            if (!in_array($col, $companyCols, true)) {
+                $this->markTestSkipped("V DB events chybí sloupec company.{$col} (migrace I0/I0b).");
+            }
+        }
+        foreach (['2025', '2026', '2027'] as $year) {
+            $this->dao->exec("INSERT IGNORE INTO company_version (version) VALUES (:v)", ['v' => $year]);
+        }
     }
 
     protected function tearDown(): void {
@@ -43,7 +58,8 @@ final class CompanyYearServiceTest extends AppRunner {
 
     private function cleanUp(): void {
         // potomci se smažou kaskádou (ON DELETE CASCADE); nejdřív novější ročník kvůli source_company_id (SET NULL)
-        $this->dao->exec("DELETE FROM company WHERE registration_number = :r OR name = :n", ['r' => self::REG, 'n' => self::NAME]);
+        $this->dao->exec("DELETE FROM company WHERE registration_number = :r OR name = :n OR name = :f",
+            ['r' => self::REG, 'n' => self::NAME, 'f' => self::FOREIGN_NAME]);
         $this->dao->exec("DELETE FROM login WHERE login_name = :l", ['l' => self::REP]);
     }
 
@@ -53,7 +69,9 @@ final class CompanyYearServiceTest extends AppRunner {
             ['n' => self::NAME, 'pn' => self::NAME . ' – prezentace', 'r' => self::REG, 'v' => $version]);
         $id = $this->dao->lastId();
         $this->dao->exec("INSERT INTO company_contact (company_id, name, emails) VALUES (:c, 'Kontakt', 'k@example.test')", ['c' => $id]);
-        $this->dao->exec("INSERT INTO company_address (company_id, name, obec) VALUES (:c, 'Adresa', 'Plzeň')", ['c' => $id]);
+        // company_address.lokace je NOT NULL bez defaultu (baseline events); psc a obec jsou volitelné
+        $this->dao->exec("INSERT INTO company_address (company_id, name, lokace, psc, obec) VALUES (:c, 'Adresa', :l, :p, :o)",
+            ['c' => $id, 'l' => 'Testovací 1', 'p' => '30100', 'o' => 'Plzeň']);
         $this->dao->exec("INSERT INTO company_info (company_id, introduction) VALUES (:c, 'Úvod')", ['c' => $id]);
         $this->dao->exec("INSERT INTO representative (company_id, login_login_name) VALUES (:c, :l)", ['c' => $id, 'l' => self::REP]);
         $stupen = (int) ($this->dao->row("SELECT MIN(stupen) AS s FROM pozadovane_vzdelani")['s'] ?? 1);
@@ -67,7 +85,18 @@ final class CompanyYearServiceTest extends AppRunner {
         return [$id, $jobId];
     }
 
-    private function count(string $table, int $companyId): int {
+    /** Pozice jiné firmy (bez IČ testu) – test odmítnutí převzetí nesmí záviset na datech v dumpu. */
+    private function seedForeignJob(): int {
+        $this->dao->exec("INSERT INTO company (name, version_fk) VALUES (:n, :v)",
+            ['n' => self::FOREIGN_NAME, 'v' => '2026']);
+        $companyId = $this->dao->lastId();
+        $stupen = (int) ($this->dao->row("SELECT MIN(stupen) AS s FROM pozadovane_vzdelani")['s'] ?? 1);
+        $this->dao->exec("INSERT INTO job (company_id, published, pozadovane_vzdelani_stupen, nazev) VALUES (:c, 1, :s, :n)",
+            ['c' => $companyId, 's' => $stupen, 'n' => 'Cizí pozice']);
+        return $this->dao->lastId();
+    }
+
+    private function countCompanyRows(string $table, int $companyId): int {
         return (int) $this->dao->row("SELECT COUNT(*) AS n FROM `$table` WHERE company_id = :c", ['c' => $companyId])['n'];
     }
 
@@ -85,10 +114,10 @@ final class CompanyYearServiceTest extends AppRunner {
         $this->assertSame('0', (string) $new['published']);
         $this->assertSame($old2026, (int) $new['source_company_id']);
         foreach (['company_contact', 'company_address', 'company_info', 'representative'] as $t) {
-            $this->assertSame($this->count($t, $old2026), $this->count($t, $newId), $t);
+            $this->assertSame($this->countCompanyRows($t, $old2026), $this->countCompanyRows($t, $newId), $t);
         }
-        $this->assertSame(0, $this->count('job', $newId), 'převzetí (a) bez pozic');
-        $this->assertSame(1, $this->count('job', $old2026), 'zdrojová data beze změny');
+        $this->assertSame(0, $this->countCompanyRows('job', $newId), 'převzetí (a) bez pozic');
+        $this->assertSame(1, $this->countCompanyRows('job', $old2026), 'zdrojová data beze změny');
     }
 
     public function testTakeOverCompanyOnlyFromLastYearAndOnlyOnce(): void {
@@ -142,12 +171,8 @@ final class CompanyYearServiceTest extends AppRunner {
     public function testTakeOverJobsRejectsForeignJob(): void {
         [$old2026] = $this->seedCompany('2026', 'Pozice 2026');
         $newId = $this->service->takeOverCompany($old2026, self::REP, false);
-        $foreign = $this->dao->row("SELECT j.id FROM job j JOIN company c ON c.id = j.company_id WHERE c.registration_number IS NULL OR c.registration_number <> :r LIMIT 1",
-            ['r' => self::REG]);
-        if ($foreign === null) {
-            $this->markTestSkipped('V testovací DB není cizí pozice.');
-        }
+        $foreignJobId = $this->seedForeignJob();
         $this->expectException(CompanyYearException::class);
-        $this->service->takeOverJobs($newId, [(int) $foreign['id']], self::REP, false);
+        $this->service->takeOverJobs($newId, [$foreignJobId], self::REP, false);
     }
 }
