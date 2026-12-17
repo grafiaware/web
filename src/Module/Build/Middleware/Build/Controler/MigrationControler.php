@@ -144,7 +144,10 @@ class MigrationControler extends BuildControlerAbstract
         return $release;
     }
 
-    private function createRunner(MigrationTarget $target): MigrationRunner
+    /**
+     * Sestaví runner proti cílové DB. Protected kvůli unit testům (podstrčení runneru bez MySQL).
+     */
+    protected function createRunner(MigrationTarget $target): MigrationRunner
     {
         $connectionInfo = $this->connectionInfoFor($target);
         $handler = $this->createHandler($target);

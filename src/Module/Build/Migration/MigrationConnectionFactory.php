@@ -16,7 +16,7 @@ use Site\ConfigurationCache;
  * Build DBA Handler + MigrationRunner bez HTTP / UI loginu.
  * Stejné connection klíče jako {@see \Build\Middleware\Build\Controler\MigrationControler}.
  */
-final class MigrationConnectionFactory
+class MigrationConnectionFactory
 {
     public function __construct(
         private readonly ?string $projectRoot = null,
