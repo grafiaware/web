@@ -7,6 +7,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RegexIterator;
 use Site\ConfigurationCache;
+use Template\Compiler\StaticTemplateFile;
 
 /**
  * Projde filesystem pod componentControler['static'] a vrátí adresáře s template.php.
@@ -47,8 +48,8 @@ class StaticTemplateScanner implements StaticTemplateScannerInterface {
             $fullDir = str_replace('\\', '/', $fileInfo->getPath());
             $location = StaticTemplateLocation::fromDirectory($this->relativePath($basePath, $fullDir));
             $templates[] = [
-                'path' => $location['path'],
-                'template' => $location['template'],
+                'path' => StaticTemplateFile::toNfc($location['path']),
+                'template' => StaticTemplateFile::toNfc($location['template']),
                 'fullTemplatePath' => str_replace('\\', '/', $fileInfo->getPathname()),
             ];
         }

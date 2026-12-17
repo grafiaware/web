@@ -12,6 +12,7 @@ use Red\Model\Repository\StaticItemRepo;
 use Red\Service\StaticRegistry\Exception\StaticRegistryPushException;
 use Red\Service\StaticRegistry\StaticRegistryPushService;
 use StaticRegistry\Service\StaticTemplateLocation;
+use Template\Compiler\StaticTemplateFile;
 use Status\Model\Enum\FlashSeverityEnum;
 use Status\Model\Repository\StatusFlashRepo;
 use Status\Model\Repository\StatusPresentationRepo;
@@ -31,6 +32,8 @@ class StaticControler extends FrontControlerAbstract {
     const TEMPLATE_VAR_NAME = "template";
     /** JSON {"path","template"} z jednoho selectu v editoru. */
     const LOCATION_VAR_NAME = "staticLocation";
+    /** Záloha, když URL nese špatné id (menu položky místo static.id, nebo registry redStaticId). */
+    const MENU_ITEM_ID_VAR_NAME = "menuItemId";
     
     public function __construct(
             StatusSecurityRepo $statusSecurityRepo,
@@ -56,13 +59,22 @@ class StaticControler extends FrontControlerAbstract {
             $this->addFlashMessage('Neplatný výběr šablony. Path a template se nezměnily.', FlashSeverityEnum::WARNING);
             return $this->redirectSeeLastGet($request);
         }
-        $static = $this->staticRepo->get($staticId);
-        $static->setPath($location['path']);
-        $static->setTemplate($location['template']);
-        $static->setCreator($this->statusSecurityRepo->get()->getLoginAggregate()->getLoginName());
+        $static = $this->findStaticItem($request, $staticId);
+        if ($static === null) {
+            $this->addFlashMessage('Static položka nebyla nalezena. Path a template se nezměnily.', FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $loginAggregate = $this->statusSecurityRepo->get()?->getLoginAggregate();
+        if ($loginAggregate === null) {
+            $this->addFlashMessage('Pro uložení šablony se musíte přihlásit.', FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $static->setPath($this->normalizeLocationPart($location['path']));
+        $static->setTemplate($this->normalizeLocationPart($location['template']));
+        $static->setCreator($loginAggregate->getLoginName());
 
         $this->staticRepo->flush();
-        $stored = $this->staticRepo->get($staticId) ?? $static;
+        $stored = $this->staticRepo->get($static->getId()) ?? $static;
 
         // Sync na remote registry — selhání push neblokuje editaci (jen flash warning)
         $this->pushRemoteRegistry($request, $stored);
@@ -90,6 +102,36 @@ class StaticControler extends FrontControlerAbstract {
             'path' => $params->getParam($request, self::PATH_VAR_NAME),
             'template' => $params->getParam($request, self::TEMPLATE_VAR_NAME),
         ];
+    }
+
+    /**
+     * GET cascade bere menuItemId, POST update bere static.id.
+     * Když registry pošle redStaticId 0 nebo id menu položky, dohledá řádek podle menuItemId.
+     */
+    private function findStaticItem(ServerRequestInterface $request, mixed $staticId): ?StaticItemInterface {
+        $static = $this->staticRepo->get($staticId);
+        if ($static !== null) {
+            return $static;
+        }
+        $params = new RequestParams();
+        $menuItemId = $params->getParam($request, self::MENU_ITEM_ID_VAR_NAME);
+        if ($menuItemId !== null && $menuItemId !== '') {
+            $static = $this->staticRepo->getByMenuItemId($menuItemId);
+            if ($static !== null) {
+                return $static;
+            }
+        }
+        if ($staticId !== null && $staticId !== '') {
+            return $this->staticRepo->getByMenuItemId($staticId);
+        }
+        return null;
+    }
+
+    private function normalizeLocationPart(mixed $value): ?string {
+        if ($value === null) {
+            return null;
+        }
+        return StaticTemplateFile::toNfc(trim((string) $value));
     }
 
     private function pushRemoteRegistry(ServerRequestInterface $request, StaticItemInterface $static): void {

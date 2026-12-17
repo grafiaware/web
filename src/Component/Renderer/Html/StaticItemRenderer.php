@@ -34,6 +34,7 @@ class StaticItemRenderer extends HtmlRendererAbstract {
         $html = '';
         if ($viewModel->isEditable()) {
             $id = $viewModel->getStaticItemId();
+            $menuItemId = $viewModel->getStaticItemMenuItemId();
             $options = $viewModel->getTemplateOptions();
             $fields = $options === []
                 ? $this->renderPathField($viewModel) . $this->renderTemplateField($viewModel)
@@ -42,6 +43,11 @@ class StaticItemRenderer extends HtmlRendererAbstract {
                 Html::tag("div", ["class"=>"ui blue segment"],
                     Html::tag('form', ['method'=>'POST', 'action'=>"red/v1/static/$id"],
                         Html::tag('p', [], "Parametry static stránky:")
+                        . Html::tagNopair('input', [
+                            'type' => 'hidden',
+                            'name' => StaticControler::MENU_ITEM_ID_VAR_NAME,
+                            'value' => $menuItemId,
+                        ])
                         . $fields
                         .Html::tag('p', [])
                         .Html::tag("div", [],
