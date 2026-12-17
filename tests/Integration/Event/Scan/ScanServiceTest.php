@@ -197,10 +197,12 @@ final class ScanServiceTest extends AppRunner {
         $mine = fn(array $rows) => array_values(array_filter($rows, fn($r) => str_starts_with((string) $r['station_name'], self::PREFIX)));
         $live = $mine($scans->overview(false)['byStation']);
         $entranceRow = array_values(array_filter($live, fn($r) => $r['station_kind'] === StaffStationKind::ENTRANCE))[0];
-        $this->assertSame(5, (int) $entranceRow['scans']);
+        // ostré skeny u vchodu: a 10:00, a 10:01, a 10:00:30 (první odeslání z fronty), b, útržek, útržek znovu
+        $this->assertSame(6, (int) $entranceRow['scans']);
         $this->assertSame(3, (int) $entranceRow['visitors'], 'a, b a útržek');
         $this->assertSame(1, (int) $entranceRow['papers']);
-        $this->assertSame(2, (int) $entranceRow['repeats']);
+        // 10:01, první odeslání z fronty v 10:00:30 (do 120 s) a opakovaný útržek
+        $this->assertSame(3, (int) $entranceRow['repeats']);
         $this->assertCount(1, $mine($scans->overview(true)['byStation']));
         $this->assertNotEmpty($mine($scans->exportRows(false)));
         $this->assertGreaterThanOrEqual(1, $scans->deleteTestScans());
