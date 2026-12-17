@@ -67,7 +67,7 @@ final class CompanyYearServiceTest extends AppRunner {
         return [$id, $jobId];
     }
 
-    private function count(string $table, int $companyId): int {
+    private function countCompanyRows(string $table, int $companyId): int {
         return (int) $this->dao->row("SELECT COUNT(*) AS n FROM `$table` WHERE company_id = :c", ['c' => $companyId])['n'];
     }
 
@@ -85,10 +85,10 @@ final class CompanyYearServiceTest extends AppRunner {
         $this->assertSame('0', (string) $new['published']);
         $this->assertSame($old2026, (int) $new['source_company_id']);
         foreach (['company_contact', 'company_address', 'company_info', 'representative'] as $t) {
-            $this->assertSame($this->count($t, $old2026), $this->count($t, $newId), $t);
+            $this->assertSame($this->countCompanyRows($t, $old2026), $this->countCompanyRows($t, $newId), $t);
         }
-        $this->assertSame(0, $this->count('job', $newId), 'převzetí (a) bez pozic');
-        $this->assertSame(1, $this->count('job', $old2026), 'zdrojová data beze změny');
+        $this->assertSame(0, $this->countCompanyRows('job', $newId), 'převzetí (a) bez pozic');
+        $this->assertSame(1, $this->countCompanyRows('job', $old2026), 'zdrojová data beze změny');
     }
 
     public function testTakeOverCompanyOnlyFromLastYearAndOnlyOnce(): void {

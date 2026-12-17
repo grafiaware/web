@@ -47,7 +47,7 @@ final class ConsentServiceTest extends AppRunner {
         return new ConsentService($this->dao, $config, fn() => $this->now);
     }
 
-    private function count(string $action): int {
+    private function countConsentEvents(string $action): int {
         return (int) $this->dao->row("SELECT COUNT(*) AS n FROM consent_event WHERE login_name_fk = :l AND action = :a",
             ['l' => self::LOGIN, 'a' => $action])['n'];
     }
@@ -73,12 +73,12 @@ final class ConsentServiceTest extends AppRunner {
         $state = $s->state(self::LOGIN);
         $this->assertFalse($state['granted']);
         $this->assertSame('2027-01-17 10:00:00', $state['deletionDue']);
-        $this->assertSame(1, $this->count('deletion_scheduled'));
+        $this->assertSame(1, $this->countConsentEvents('deletion_scheduled'));
 
         $this->now = $this->now->modify('+3 days');
         $this->assertTrue($s->grant(self::LOGIN), 'souhlas ve lhůtě zruší smazání');
         $this->assertNull($s->state(self::LOGIN)['deletionDue']);
-        $this->assertSame(1, $this->count('deletion_cancelled'));
+        $this->assertSame(1, $this->countConsentEvents('deletion_cancelled'));
     }
 
     public function testScheduleKeepsEarlierDue(): void {
@@ -91,16 +91,16 @@ final class ConsentServiceTest extends AppRunner {
         $this->assertSame(self::LOGIN, $s->deletionsDueBy($this->now)[0]['login']);
         $s->markDone(self::LOGIN, 'profil 1');
         $this->assertNull($s->pendingDeletion(self::LOGIN));
-        $this->assertSame(1, $this->count('deleted'));
+        $this->assertSame(1, $this->countConsentEvents('deleted'));
     }
 
     public function testShownOncePerDay(): void {
         $s = $this->service();
         $s->markShown(self::LOGIN);
         $s->markShown(self::LOGIN);
-        $this->assertSame(1, $this->count('shown'));
+        $this->assertSame(1, $this->countConsentEvents('shown'));
         $this->now = $this->now->modify('+1 day');
         $s->markShown(self::LOGIN);
-        $this->assertSame(2, $this->count('shown'));
+        $this->assertSame(2, $this->countConsentEvents('shown'));
     }
 }
