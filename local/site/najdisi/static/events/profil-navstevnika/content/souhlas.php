@@ -1,12 +1,13 @@
 <?php
 /**
  * C1 (#263): stav souhlasu se zpracováním údajů v profilu návštěvníka – udělit / odvolat, odpočet před smazáním.
- * Stav ze session (ConsentState – nastavuje auth po přihlášení).
+ * Stav ze session (ConsentState – nastavuje auth po přihlášení). Jen čtení přes getClone(): profil se načítá kaskádou
+ * a session je po UnlockStatus zavřená (get() by vyhodil SessionFinishedException).
  */
 use Access\Consent\ConsentState;
 use Status\Model\Repository\StatusSecurityRepo;
 
-$consentState = ConsentState::get($container->get(StatusSecurityRepo::class)->get());
+$consentState = ConsentState::get($container->get(StatusSecurityRepo::class)->getClone());
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 ?>
 <div class="ui segment">
