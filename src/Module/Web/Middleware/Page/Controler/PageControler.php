@@ -80,16 +80,45 @@ class PageControler extends LayoutControlerAbstract implements PageControlerInte
      * webu bez menu Red. Obsah a menu skládají komponenty modulů (kaskáda); oprávnění hlídají ty (katalog administrace).
      */
     public function administrace(ServerRequestInterface $request): ResponseInterface {
-        return $this->createStringOKResponseFromView($this->composeAdministraceView($request,
-                AdminCatalog::indexContentHref(), AdminCatalog::menuHref()));
+        return $this->areaPage($request, AdminCatalog::DEFAULT_AREA, null);
     }
 
     public function administracePage(ServerRequestInterface $request, $page): ResponseInterface {
-        $key = (string) $page;
-        $definition = AdminCatalog::fromConfiguration()->page($key);
-        $module = isset($definition['template']) ? (string) ($definition['module'] ?? 'events') : 'events';
-        return $this->createStringOKResponseFromView($this->composeAdministraceView($request,
-                AdminCatalog::contentHref($module, $key), AdminCatalog::menuHref($key)));
+        return $this->areaPage($request, AdminCatalog::DEFAULT_AREA, (string) $page);
+    }
+
+    /** Profil návštěvníka mimo menu Red (oblast navstevnik, přepínač vp.profily). */
+    public function navstevnik(ServerRequestInterface $request): ResponseInterface {
+        return $this->areaPage($request, 'navstevnik', null);
+    }
+
+    public function navstevnikPage(ServerRequestInterface $request, $page): ResponseInterface {
+        return $this->areaPage($request, 'navstevnik', (string) $page);
+    }
+
+    /** Profil vystavovatele mimo menu Red (oblast vystavovatel, přepínač vp.profily). */
+    public function vystavovatel(ServerRequestInterface $request): ResponseInterface {
+        return $this->areaPage($request, 'vystavovatel', null);
+    }
+
+    public function vystavovatelPage(ServerRequestInterface $request, $page): ResponseInterface {
+        return $this->areaPage($request, 'vystavovatel', (string) $page);
+    }
+
+    /** Stránka oblasti katalogu: rozcestník ($key null) nebo stránka; obsah a menu kaskádou z modulů. */
+    private function areaPage(ServerRequestInterface $request, string $area, ?string $key): ResponseInterface {
+        $catalog = AdminCatalog::fromConfiguration();
+        if ($key === null) {
+            $contentUri = AdminCatalog::indexContentHref($area);
+            $menuUri = AdminCatalog::menuHref(AdminCatalog::areaNavKey($area));
+        } else {
+            $definition = $catalog->page($key);
+            $module = isset($definition['template']) ? (string) ($definition['module'] ?? 'events') : 'events';
+            $contentUri = AdminCatalog::contentHref($module, $key);
+            $menuUri = AdminCatalog::menuHref($key);
+        }
+        return $this->createStringOKResponseFromView($this->composeAdministraceView($request, $contentUri, $menuUri,
+                $catalog->areaTitle($area)));
     }
 
     public function searchResult(ServerRequestInterface $request): ResponseInterface {

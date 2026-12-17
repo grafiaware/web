@@ -38,6 +38,7 @@ class ConfigurationFeatures {
             'vp.qr-monitor' => false,           // B1 doplněk – auth/v1/qrimage/:qr: QR na registraci přes celou obrazovku (monitor), cíl a texty z konfigurace
             'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
             'vp.administrace' => false,         // #170 (ADR 004) – administrace mimo menu Red: rozcestník events/v1/administrace, katalog v ConfigurationAdmin
+            'vp.profily' => false,              // #170 (ADR 004) – profil návštěvníka a vystavovatele mimo menu Red: web/v1/navstevnik, web/v1/vystavovatel, tlačítka v panelu přihlášeného
         ];
     }
 }
