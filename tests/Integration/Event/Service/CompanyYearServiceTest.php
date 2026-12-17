@@ -33,8 +33,22 @@ final class CompanyYearServiceTest extends AppRunner {
         $container = (new EventsModelContainerConfigurator())->configure((new TestDbEventsContainerConfigurator())->configure(new Container()));
         $this->dao = $container->get(CompanyYearDao::class);
         $this->service = new CompanyYearService($this->dao, new CompanyYearConfig('2027'));
+        $this->ensureYearSchema();
         $this->cleanUp();
         $this->dao->exec("INSERT IGNORE INTO login (login_name) VALUES (:l)", ['l' => self::REP]);
+    }
+
+    /** I0/I0b: seed vkládá presented_name a ročníky 2025–2027; bez migrace test přeskočí, neshodí sadu. */
+    private function ensureYearSchema(): void {
+        $companyCols = $this->dao->columns('company');
+        foreach (['presented_name', 'registration_number', 'published', 'source_company_id'] as $col) {
+            if (!in_array($col, $companyCols, true)) {
+                $this->markTestSkipped("V DB events chybí sloupec company.{$col} (migrace I0/I0b).");
+            }
+        }
+        foreach (['2025', '2026', '2027'] as $year) {
+            $this->dao->exec("INSERT IGNORE INTO company_version (version) VALUES (:v)", ['v' => $year]);
+        }
     }
 
     protected function tearDown(): void {

@@ -4,17 +4,18 @@ namespace Test\Functional;
 
 use Test\AppRunner\AppRunner;
 
-use Pes\Http\Factory\EnvironmentFactory;
-
+use Application\Api\ApiRegistrator;
 use Application\WebAppFactory;
 use Application\SelectorItems;
 use Pes\Application\Middleware\Selector;
 use Pes\Container\Container;
+use Pes\Router\Resource\ResourceRegistry;
 
 use Pes\Application\Middleware\NoMatchedRouteRequestHandler;
-use Pes\Http\ResponseSender;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 use Container\AppContainerConfigurator;
+use Site\ConfigurationCache;
 
 /*
  * To change this license header, choose License Headers in Project Properties.
@@ -49,14 +50,54 @@ class AppRunnerTest extends AppRunner {
      * Pak jsou všechny testy spouštěny izolovaně, ale běží pomaleji.
      *
      */
+    #[RunInSeparateProcess]
     public function testRun() {
-        $app = (new WebAppFactory())->createFromEnvironment(self::createEnvironment());
-        $selector = new Selector();
-        (new SelectorItems($app))->addItems($selector);
+        $app = (new WebAppFactory())->createFromEnvironment(self::mockEnvironment([
+            'HTTP_USER_AGENT' => 'AppRunner',
+            'REQUEST_URI' => '/',
+            'SCRIPT_NAME' => '/index.php',
+        ]));
+        // Stejně jako index.php: kontejner se službami session + registrace API katalogů.
+        $app->setAppContainer($this->container);
+        $selector = $this->container->get(Selector::class);
+        $selectorItems = new SelectorItems($app);
+        $selectorItems->addItems($selector);
+        $this->container->get(ApiRegistrator::class)->registerApi(
+            $this->container->get(ResourceRegistry::class),
+            $selectorItems->getEnabledApiModuleIds()
+        );
 
-        $response = $app->run($selector, new NoMatchedRouteRequestHandler());
+        // Homepage čte red CMS. Bez tabulky block test přeskočí (stejně jako CI bez dumpu).
+        $this->skipIfRedCmsTableMissing();
+
+        $response = $app->run($selector, $this->container->get(NoMatchedRouteRequestHandler::class));
         $this->assertInstanceOf(\Pes\Http\Response::class, $response);
-        $size = $response->getBody()->getSize();
-        $this->assertGreaterThan(1000000, 0, "málo");
+        $this->assertGreaterThan(0, $response->getBody()->getSize(), 'odpověď má mít tělo');
+    }
+
+    private function skipIfRedCmsTableMissing(): void
+    {
+        $db = ConfigurationCache::dbUpgrade();
+        $web = ConfigurationCache::web();
+        $dsn = sprintf(
+            'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+            $db['red.db.connection.host'],
+            $db['red.db.port'],
+            $db['red.db.connection.name'],
+            $db['red.db.charset']
+        );
+        try {
+            $pdo = new \PDO(
+                $dsn,
+                $web['web.db.account.everyone.name'],
+                $web['web.db.account.everyone.password']
+            );
+            $found = $pdo->query("SHOW TABLES LIKE 'block'")->fetch();
+        } catch (\Throwable $e) {
+            $this->markTestSkipped('AppRunner potřebuje red DB: ' . $e->getMessage());
+        }
+        if ($found === false) {
+            $this->markTestSkipped('V red DB chybí tabulka block (CMS homepage).');
+        }
     }
 }
