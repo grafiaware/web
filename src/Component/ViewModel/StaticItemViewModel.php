@@ -115,6 +115,14 @@ class StaticItemViewModel extends ViewModelAbstract implements StaticItemViewMod
     public function getStaticItemId(): string {
         return (string) ($this->getStaticItem()->getId() ?? '');
     }
+
+    public function getStaticItemMenuItemId(): string {
+        $fromItem = $this->getStaticItem()->getMenuItemIdFk();
+        if ($fromItem !== null && $fromItem !== '') {
+            return (string) $fromItem;
+        }
+        return $this->menuItemId !== null ? (string) $this->menuItemId : '';
+    }
     
     public function getStaticItemPath(): string {
         return $this->getStaticItem()->getPath() ?? '';
