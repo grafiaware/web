@@ -74,6 +74,26 @@ final class SessionUnlockPolicyTest extends TestCase
         $this->assertFalse($this->policy->shouldRecordLastGet($this->request('POST', '/home', [])));
     }
 
+    /** F1: fetch events/v1/source (Accept: application/json) nesmí přepsat lastGet po loginu. */
+    public function testShouldNotRecordLastGetForJsonAcceptFetch(): void
+    {
+        $this->assertFalse(
+            $this->policy->shouldRecordLastGet(
+                $this->request('GET', '/events/v1/source', ['Accept' => 'application/json'])
+            )
+        );
+        // navigace prohlížeče (HTML) se stále ukládá
+        $this->assertTrue(
+            $this->policy->shouldRecordLastGet(
+                $this->request(
+                    'GET',
+                    '/events/v1/source',
+                    ['Accept' => 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8']
+                )
+            )
+        );
+    }
+
     public function testPresentedDriverUri(): void
     {
         $this->assertSame(
@@ -113,6 +133,9 @@ final class SessionUnlockPolicyTest extends TestCase
         $request->method('getUri')->willReturn($uri);
         $request->method('hasHeader')->willReturnCallback(
             static fn(string $name): bool => array_key_exists($name, $headers)
+        );
+        $request->method('getHeaderLine')->willReturnCallback(
+            static fn(string $name): string => isset($headers[$name]) ? (string) $headers[$name] : ''
         );
 
         return $request;
