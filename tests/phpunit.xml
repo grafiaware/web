@@ -3,6 +3,10 @@
         bootstrap="phpunit-bootstrap.php"
         colors="true"
     >
+    <php>
+        <!-- PES CheckPhpIni: session.gc_divisor / session.gc_probability; výchozí 0 → DivisionByZeroError (i @runInSeparateProcess). -->
+        <ini name="session.gc_probability" value="1"/>
+    </php>
     <testsuites>
         <testsuite name="unit">
             <directory suffix="Test.php">Unit</directory>
