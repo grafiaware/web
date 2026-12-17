@@ -37,7 +37,7 @@ final class AuthRouteCatalog implements ModuleRouteCatalogInterface {
             // #188: '/auth/v1/mailCompletRegistrationRepre' zrušena – bez přihlášení posílala e-mail na adresu libovolného loginu;
             // e-mail po přiřazení zástupce posílá Events\Service\Company\RepresentativeMailer
             // #170 (ADR 004): administrace – obsah šablonových stránek auth (kaskáda v layoutu web/v1/administrace/:page)
-            new RouteDefinition('GET', '/auth/v1/administrace/:page', AdminPageControler::class, 'page', null, 'vp.administrace'),
+            new RouteDefinition('GET', '/auth/v1/administrace/:page', AdminPageControler::class, 'page', null),
             new RouteDefinition('GET', '/auth/v1/static/registry', StaticRegistryControler::class, 'list', null),
             new RouteDefinition('GET', '/auth/v1/static/registry/:menuItemId', StaticRegistryControler::class, 'get', null),
             new RouteDefinition('GET', '/auth/v1/static/templates', StaticRegistryControler::class, 'templates', null),

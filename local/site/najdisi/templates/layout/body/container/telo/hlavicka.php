@@ -8,9 +8,9 @@ use Pes\Core\Text\Text;
 /** @var PaperAggregatePaperSectionInterface $paperAggregate */
 ?>
 
-<?php if (isset($adminMenu)): /* #170 (ADR 004): administrace – úzká hlavička bez banneru, s odkazem zpět na web */ ?>
+<?php if (isset($adminMenu)): /* #170 (ADR 004): administrace a profily – úzká hlavička bez banneru, nadpis oblasti, odkaz zpět na web */ ?>
             <div class="ui segment" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 1em;">
-                <span class="ui large header" style="margin: 0;">Administrace</span>
+                <span class="ui large header" style="margin: 0;"><?= $adminTitle ?? 'Administrace' ?></span>
                 <a class="ui button" href="index.php"><i class="arrow left icon"></i>Zpět na web</a>
             </div>
 <?php else: ?>
