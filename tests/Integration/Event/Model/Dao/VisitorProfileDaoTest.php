@@ -117,9 +117,10 @@ class VisitorProfileDaoTest extends AppRunner {
         $this->assertInstanceOf(RowDataInterface::class, $visitorProfileRow);
     }
 
-    public function test11Columns() {
+    public function test10Columns() {
         $visitorProfilelRow = $this->dao->get(['login_login_name' => self::$login_login_name_fk]);
-        $this->assertCount(11, $visitorProfilelRow);
+        // Dao čte atributy bez sloupce email (zůstal v visitor_data / visitor_job_request).
+        $this->assertCount(10, $visitorProfilelRow);
     }
 
 
