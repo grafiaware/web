@@ -236,3 +236,21 @@ převedou **po fázi 1** (samostatný krok).
 - **Návrat na web** (Petr, 16. 12. 2026): první položka menu administrace „Zpět na web“ (bez `data-red-content`, načte
   celou stránku); v administraci místo banneru úzká hlavička „Administrace“ s tlačítkem „Zpět na web“
   (`telo/hlavicka.php`, podmínka `isset($adminMenu)`).
+
+## 10. Profil návštěvníka a vystavovatele mimo menu Red (Petr, 17. 12. 2026)
+
+Menu Red zůstane jen pro redakční obsah. Stránky profilu návštěvníka (dosud `menu visitor`) a profilu vystavovatele
+(dosud `menu representative`) jdou do stejného systému jako administrace:
+
+- **Oblasti katalogu** (`areas` v `ConfigurationAdmin`): `administrace` (`vp.administrace`), `navstevnik` a
+  `vystavovatel` (`vp.profily`). Oblast = stránka webu `web/v1/{oblast}[/{klíč}]`, vlastní menu (sekce oblasti) a
+  **tlačítko v panelu přihlášeného** (Můj profil, Profil vystavovatele, Administrace – podle toho, kde má role stránky).
+- Rozcestník oblasti: obsah `events/v1/administrace/a__{oblast}`, menu `events/v1/administracemenu/a__{oblast}`.
+  Obsahové a menu routy modulů nemají přepínač na routě – hlídá katalog (vypnutá oblast = hláška místo obsahu).
+- **Profil návštěvníka** (visitor): Profil, dokumenty a souhlas (`events/profil-navstevnika`); Program, rezervace a
+  losování (`vp/vp-profil-navstevnika`); odkazy Moje vstupenka, Můj kód pro losování, Navštívené stánky.
+- **Profil vystavovatele** (representative): Profil firmy (`events/profil-firmy`), Prezentace a odkazy
+  (`vp/vp-profil-vystavovatele`), Adresa firmy, Kontakty firmy, Zástupci firmy, Pozice firmy, Zařazení pozic (tagy);
+  odkazy Skener na stánku, Kontakty ze stánku.
+- Úzká hlavička ukazuje nadpis oblasti (`$adminTitle`).
+- Po ověření se zapnutým `vp.profily` se smažou položky v menu Red `menu visitor` a `menu representative`.

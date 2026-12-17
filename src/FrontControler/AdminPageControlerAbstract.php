@@ -26,22 +26,32 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
         return AdminCatalog::fromConfiguration();
     }
 
-    /** GET events/v1/administrace – obsah rozcestníku. */
+    /** GET events/v1/administrace – obsah rozcestníku administrace (oblasti: page() s klíčem rozcestníku). */
     public function index(ServerRequestInterface $request): ResponseInterface {
-        $catalog = $this->catalog();
-        $role = $this->role();
-        if (!$catalog->hasAnyPage($role)) {
-            return $this->denied();
-        }
-        return $this->fragment('index.php', ['sections' => $catalog->sectionsFor($role)]);
+        return $this->areaIndex(AdminCatalog::DEFAULT_AREA);
     }
 
-    /** GET events/v1/administracemenu[/:page] – menu administrace (vzhled svislého menu webu). */
+    private function areaIndex(string $area): ResponseInterface {
+        $catalog = $this->catalog();
+        $role = $this->role();
+        if (!$catalog->hasAnyPage($role, $area)) {
+            return $this->denied();
+        }
+        return $this->fragment('index.php', ['sections' => $catalog->sectionsFor($role, $area)]);
+    }
+
+    /**
+     * GET events/v1/administracemenu[/:page] – menu oblasti (vzhled svislého menu webu); :page = stránka (aktivní)
+     * nebo rozcestník oblasti (AdminCatalog::areaNavKey()).
+     */
     public function menu(ServerRequestInterface $request, $page = null): ResponseInterface {
         $catalog = $this->catalog();
+        $key = $page !== null ? (string) $page : null;
+        $area = $key !== null ? $catalog->areaOf($key) : AdminCatalog::DEFAULT_AREA;
         return $this->fragment('menu.php', [
-            'sections' => $catalog->sectionsFor($this->role()),
-            'currentKey' => $page !== null ? (string) $page : null,
+            'sections' => $catalog->sectionsFor($this->role(), $area),
+            'currentKey' => $key !== null && $catalog->page($key) !== null ? $key : null,
+            'area' => $area,
         ]);
     }
 
@@ -53,19 +63,21 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
     /** GET events/v1/administracemenu/presenteddriver/:page – odkaz prezentované položky; nastaví last GET. */
     public function presentedDriver(ServerRequestInterface $request, $page): ResponseInterface {
         $key = (string) $page;
-        $definition = $this->catalog()->page($key);
-        $this->setPresentationLastGetPath($definition !== null && !isset($definition['url']) ? AdminCatalog::href($definition) : AdminCatalog::indexHref());
+        $catalog = $this->catalog();
+        $definition = $catalog->page($key);
+        $this->setPresentationLastGetPath($definition !== null && !isset($definition['url'])
+                ? AdminCatalog::href($definition) : AdminCatalog::indexHref($catalog->areaOf($key)));
         return $this->driverResponse($key, true);
     }
 
-    /** $key = klíč stránky z katalogu, nebo položky sekce/skupiny (AdminCatalog::sectionNavKey(), groupNavKey()). */
+    /** $key = klíč stránky z katalogu, nebo položky sekce/skupiny/rozcestníku (AdminCatalog::*NavKey()). */
     private function driverResponse(string $key, bool $presented): ResponseInterface {
         $catalog = $this->catalog();
         $definition = $catalog->page($key);
         if ($definition !== null) {
             $html = AdminMenuDriver::html($definition, (string) $definition['title'], $presented);
         } else {
-            $html = AdminMenuDriver::html(null, $catalog->navTitle($key) ?? 'Administrace', $presented, $key);
+            $html = AdminMenuDriver::html(null, $catalog->navTitle($key) ?? 'Administrace', $presented, $key, $catalog->areaOf($key));
         }
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
@@ -74,6 +86,10 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
     public function page(ServerRequestInterface $request, $page): ResponseInterface {
         $catalog = $this->catalog();
         $key = (string) $page;
+        $area = AdminCatalog::areaFromNavKey($key);
+        if ($area !== null) {
+            return $this->areaIndex($area);   // rozcestník oblasti (events/v1/administrace/a__{oblast})
+        }
         if (!$catalog->canOpen($key, $this->role(), $this->module())) {
             return $this->denied();
         }
@@ -91,8 +107,8 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
 
     private function denied(): ResponseInterface {
         $text = $this->role() === null
-            ? 'Administrace je jen pro přihlášené uživatele s oprávněním. Přihlaste se.'
-            : 'K této stránce administrace nemáte oprávnění.';
+            ? 'Tato stránka je jen pro přihlášené uživatele. Přihlaste se.'
+            : 'K této stránce nemáte oprávnění.';
         return $this->createStringOKResponse('<div class="ui orange segment">' . htmlspecialchars($text) . '</div>')
                 ->withHeader('Cache-Control', 'no-store');
     }

@@ -103,11 +103,23 @@ final class SessionUnlockPolicy {
     }
 
     /**
-     * Ukládat lastGet resource path (ne cascade fragmenty).
+     * Ukládat lastGet resource path (ne cascade fragmenty ani background JSON fetch).
+     *
+     * GET s Accept: application/json (bez text/html) je typicky fetch – např. F1 ping
+     * `events/v1/source` z vp-zdroj.js. Nesmí přepsat lastGet, jinak login/POST přes
+     * redirectSeeLastGet otevře JSON `{"ok":true}` místo stránky, ze které uživatel odešel.
      */
     public function shouldRecordLastGet(ServerRequestInterface $request): bool {
-        return $request->getMethod() === 'GET'
-            && !$request->hasHeader(self::CASCADE_HEADER);
+        if ($request->getMethod() !== 'GET' || $request->hasHeader(self::CASCADE_HEADER)) {
+            return false;
+        }
+        $accept = $request->getHeaderLine('Accept');
+        if ($accept !== ''
+                && str_contains($accept, 'application/json')
+                && !str_contains($accept, 'text/html')) {
+            return false;
+        }
+        return true;
     }
 
     public static function presentedDriverUri(string $uid): string {

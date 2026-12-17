@@ -6,8 +6,8 @@ use Auth\Middleware\Login\Controler\StaffAdminControler;
 use Events\Middleware\Events\Controler\Promo\PromoControlerAbstract;
 
 /**
- * #170 (ADR 004): katalog administrace – stránky mimo menu Red, v layoutu webu s menu administrace.
- * Zapíná se přepínačem vp.administrace (ConfigurationFeatures).
+ * #170 (ADR 004): katalog administrace a profilů – stránky mimo menu Red, v layoutu webu s menu oblasti.
+ * Oblasti: administrace (vp.administrace), profil návštěvníka a profil vystavovatele (vp.profily).
  *
  * Sekce = samostatné administrační menu podle role (odpovídá menu Red: MenuComponentRoleGrantor,
  * MenuComponentEventsAdmin, MenuComponentRedAdmin). Oprávnění plyne ze zařazení stránky do sekce – stránku vidí role
@@ -24,7 +24,27 @@ class ConfigurationAdmin {
 
     public static function admin(): array {
         return [
+            // oblasti – vlastní stránka webu web/v1/{oblast}, tlačítko v panelu přihlášeného, přepínač
+            'areas' => [
+                'administrace' => ['title' => 'Administrace', 'button' => 'Administrace', 'feature' => 'vp.administrace'],
+                'navstevnik' => ['title' => 'Můj profil', 'button' => 'Můj profil', 'feature' => 'vp.profily'],
+                'vystavovatel' => ['title' => 'Profil vystavovatele', 'button' => 'Profil vystavovatele', 'feature' => 'vp.profily'],
+            ],
             'sections' => [
+                // profil návštěvníka (místo položek menu Red „menu visitor“)
+                'navstevnik' => [
+                    'title' => 'Můj profil',
+                    'area' => 'navstevnik',
+                    'roles' => [RoleEnum::VISITOR],
+                    'groups' => ['profil' => 'Profil', 'veletrh' => 'Na veletrhu'],
+                ],
+                // profil vystavovatele (místo položek menu Red „menu representative“)
+                'vystavovatel' => [
+                    'title' => 'Profil vystavovatele',
+                    'area' => 'vystavovatel',
+                    'roles' => [RoleEnum::REPRESENTATIVE],
+                    'groups' => ['firma' => 'Firma', 'pozice' => 'Pracovní pozice', 'veletrh' => 'Na veletrhu'],
+                ],
                 // jako MenuComponentRoleGrantor
                 'role' => [
                     'title' => 'Přidělování rolí',
@@ -45,6 +65,22 @@ class ConfigurationAdmin {
                 ],
             ],
             'pages' => [
+                // Můj profil (návštěvník)
+                'profil' => ['title' => 'Profil, dokumenty a souhlas', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/profil-navstevnika'],
+                'program-a-losovani' => ['title' => 'Program, rezervace a losování', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'vp/vp-profil-navstevnika'],
+                'vstupenka' => ['title' => 'Moje vstupenka', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/ticket/page', 'feature' => 'vp.vstupenka'],
+                'muj-kod' => ['title' => 'Můj kód pro losování', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/mycode/page', 'feature' => 'vp.losovani'],
+                'navstivene-stanky' => ['title' => 'Navštívené stánky', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/visitor/stands', 'feature' => 'vp.stanek'],
+                // Profil vystavovatele (zástupce firmy)
+                'firma' => ['title' => 'Profil firmy', 'section' => 'vystavovatel', 'group' => 'firma', 'module' => 'events', 'template' => 'events/profil-firmy'],
+                'prezentace' => ['title' => 'Prezentace a odkazy', 'section' => 'vystavovatel', 'group' => 'firma', 'module' => 'events', 'template' => 'vp/vp-profil-vystavovatele'],
+                'adresa-firmy' => ['title' => 'Adresa firmy', 'section' => 'vystavovatel', 'group' => 'firma', 'module' => 'events', 'template' => 'events/company-address'],
+                'kontakty-firmy' => ['title' => 'Kontakty firmy', 'section' => 'vystavovatel', 'group' => 'firma', 'module' => 'events', 'template' => 'events/company-contacts'],
+                'zastupci-firmy' => ['title' => 'Zástupci firmy', 'section' => 'vystavovatel', 'group' => 'firma', 'module' => 'events', 'template' => 'events/admin/admin-representative'],
+                'pozice-firmy' => ['title' => 'Pozice firmy', 'section' => 'vystavovatel', 'group' => 'pozice', 'module' => 'events', 'template' => 'events/company-jobs'],
+                'zarazeni-pozic' => ['title' => 'Zařazení pozic (tagy)', 'section' => 'vystavovatel', 'group' => 'pozice', 'module' => 'events', 'template' => 'events/job-to-tag'],
+                'skener-stanku' => ['title' => 'Skener na stánku', 'section' => 'vystavovatel', 'group' => 'veletrh', 'url' => 'events/v1/scanner', 'feature' => 'vp.vstupenka'],
+                'kontakty-ze-stanku' => ['title' => 'Kontakty ze stánku', 'section' => 'vystavovatel', 'group' => 'veletrh', 'url' => 'events/v1/stand/contacts', 'feature' => 'vp.stanek'],
                 // Přidělování rolí (A9 – které role smí uživatel přidělit, rozhoduje formulář a kontrolér podle RoleGrantPolicy)
                 'ucty' => ['title' => 'Účty', 'section' => 'role', 'group' => 'ucty', 'module' => 'auth', 'template' => 'auth/admin/admin-credentials'],
                 'role' => ['title' => 'Role', 'section' => 'role', 'group' => 'ucty', 'module' => 'auth', 'template' => 'auth/admin/admin-role'],

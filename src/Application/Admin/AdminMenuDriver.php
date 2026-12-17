@@ -15,18 +15,20 @@ final class AdminMenuDriver {
 
     /**
      * @param array|null $page stránka z katalogu; null = položka sekce nebo skupiny (vede na rozcestník)
-     * @param string $navKey klíč položky sekce/skupiny (AdminCatalog::sectionNavKey(), groupNavKey())
+     * @param string $navKey klíč položky sekce/skupiny/rozcestníku (AdminCatalog::sectionNavKey(), groupNavKey(), areaNavKey())
+     * @param string $area oblast položky sekce/skupiny/rozcestníku (kam vede)
      */
-    public static function html(?array $page, string $title, bool $presented, string $navKey = ''): string {
+    public static function html(?array $page, string $title, bool $presented, string $navKey = '',
+            string $area = AdminCatalog::DEFAULT_AREA): string {
         $attributes = ['class' => $presented ? 'presented' : ''];
         if ($page !== null && isset($page['url'])) {
             $attributes['href'] = AdminCatalog::href($page);
         } else {
             $key = $page !== null ? (string) $page['key'] : $navKey;
-            $attributes['href'] = $page !== null ? AdminCatalog::href($page) : AdminCatalog::indexHref();
+            $attributes['href'] = $page !== null ? AdminCatalog::href($page) : AdminCatalog::indexHref($area);
             $attributes['data-red-content'] = $page !== null
                 ? AdminCatalog::contentHref((string) $page['module'], $key)
-                : AdminCatalog::indexContentHref();
+                : AdminCatalog::indexContentHref($area);
             $attributes['data-red-driver'] = AdminCatalog::menuHref('driver/' . $key);
             $attributes['data-red-presenteddriver'] = AdminCatalog::menuHref('presenteddriver/' . $key);
         }
