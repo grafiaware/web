@@ -23,6 +23,7 @@ interface StaticItemViewModelInterface extends ViewModelInterface {
     public function injectContainer(ContainerInterface $container): StaticItemViewModelInterface;
     
     public function getStaticItemId(): string;
+    public function getStaticItemMenuItemId(): string;
     public function getStaticItemPath(): string;
     public function getStaticItemTemplate(): string;
     public function isEditable(): bool;

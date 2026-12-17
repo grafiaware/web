@@ -80,12 +80,13 @@ class TemplateCompiler implements TemplateCompilerInterface {
     }
 
     private function compileContent($templateFilename, $compiledFileName, $context=[]) {
-        if(!is_readable($templateFilename)) {
+        $readableFilename = StaticTemplateFile::resolveReadable((string) $templateFilename);
+        if ($readableFilename === null) {
             $compiledContent = Message::t("Není čitelný soubor statické stránky {file}.", ['file'=>$templateFilename]);
         } else {
             $view = new View();
             $view->setRenderer(new PhpTemplateRenderer());
-            $view->setTemplate(new PhpTemplate($templateFilename));
+            $view->setTemplate(new PhpTemplate($readableFilename));
             if ($context) {
                 $view->setData($context);
             }
