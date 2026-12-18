@@ -4,7 +4,7 @@
  * Ke každému takovému GET přidá hlavičku X-Cascade.
  * Request s touto hlavičkou se neukládá jako poslední GET.
  */
-import {reinitEditableContent} from "../initLoadedElements/initElements.js";
+import {reinitEditableContent, initLoadedFomantic} from "../initLoadedElements/initElements.js";
 
 const conf = {
     cascadeClass: 'cascade',
@@ -140,6 +140,7 @@ export function fetchCascadeContent(parentElement) {
         }
         console.log(`cascade: Loaded content from ${apiUri}.`);
         if (!cascadeInitialLoadInProgress) {
+            initLoadedFomantic(parentElement);   // #170: při prvním loadu to dělá initElements()
             return reinitEditableContent();
         }
     }).catch(e => {

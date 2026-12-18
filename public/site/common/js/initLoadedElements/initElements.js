@@ -16,6 +16,22 @@ export function initElements() {
  * Reinicializace TinyMCE a editačních widgetů po dynamickém načtení obsahu (cascade).
  * Nevolá initLoadedElements/initJqueryEvents — ty se vážou jen při prvním loadu stránky v initElements().
  */
+/**
+ * #170: Fomantic prvky v obsahu načteném kaskádou po prvním loadu stránky (přepnutí obsahu z menu – menuSwap.js).
+ * initElements() je inicializuje jen při prvním loadu; nový obsah nahrazený v elementu je potřeba inicializovat zvlášť.
+ * Jen uvnitř $root – nic, co už na stránce běží, se znovu neinicializuje.
+ *
+ * @param {Element} root element s nově načteným obsahem
+ */
+export function initLoadedFomantic(root) {
+    const $root = $(root);
+    $root.find('.styled.accordion').accordion();
+    $root.find('.tabular.menu .item').tab();
+    $root.find('.popup.icon').popup();
+    $root.find('.ui.checkbox').checkbox();
+    $root.find('.ui.selection.dropdown').dropdown();
+}
+
 export async function reinitEditableContent() {
     if (!isTinyMCEDefined()) {
         return;
