@@ -181,13 +181,13 @@ class ConfigurationEvents extends ConfigurationConstants {
             'dbEvents.db.charset' => 'utf8',
             'dbEvents.db.collation' => 'utf8_general_ci',
             'dbEvents.db.connection.host' => PES_RUNNING_ON_PRODUCTION_HOST ? '127.0.0.1' : '127.0.0.1',            
-            'dbEvents.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz03' : 'events',
+            'dbEvents.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg02' : 'events',
             #
             ###################################
             # Runtime účet DB events (dříve natvrdo v EventsModelContainerConfigurator)
             #
-            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
-            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz004' : 'events_everyone',
+            'events.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'events_everyone',
+            'events.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'events_everyone',
             #
             ###################################
             # Konfigurace logu databáze

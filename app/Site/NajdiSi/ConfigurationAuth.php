@@ -109,7 +109,7 @@ class ConfigurationAuth extends ConfigurationConstants {
             'auth.db.charset' => 'utf8',
             'auth.db.collation' => 'utf8_general_ci',
             'auth.db.connection.host' => PES_RUNNING_ON_PRODUCTION_HOST ? '127.0.0.1' : '127.0.0.1' ,   // 'localhost' zbytečně překládá jméno,
-            'auth.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz02' : 'single_login',  // 'revoluceorg04' : 'single_login',
+            'auth.db.connection.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg' : 'single_login',  // 'revoluceorg04' : 'single_login',
             #
             ###################################
             # Konfigurace logu databáze

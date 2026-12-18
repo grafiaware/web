@@ -132,12 +132,12 @@ class ConfigurationRed extends ConfigurationConstants {
             # Konfigurace připojení k databázi je v delegate kontejneru.
             # Konfigurace připojení k databázi může být v aplikačním kontejneru nebo různá v jednotlivých middleware kontejnerech.
             #
-            'red.db.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_everyone',
-            'red.db.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_everyone',
-            'red.db.authenticated.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_auth',
-            'red.db.authenticated.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_auth',
-            'red.db.administrator.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_admin',
-            'red.db.administrator.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz002' : 'na_admin',
+            'red.db.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_everyone',
+            'red.db.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_everyone',
+            'red.db.authenticated.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_auth',
+            'red.db.authenticated.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_auth',
+            'red.db.administrator.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_admin',
+            'red.db.administrator.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_admin',
             #
             ###################################
             # Konfigurace logu databáze
