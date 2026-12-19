@@ -63,6 +63,7 @@
             "Status\\": "src/Module/Status",
             "Transformator\\": "src/Module/Transformator",
             "Web\\": "src/Module/Web",
+            "Deploy\\": "src/Deploy",
 
             "Test\\": "tests"
         }

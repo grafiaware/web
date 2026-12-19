@@ -1,0 +1,73 @@
+<?php
+
+/**
+ * Šablona konfigurace deploye. Zkopírujte na deploy.local.php (gitignore) a doplňte credentials.
+ * Credentials lze také dodat přes env — viz .env.deploy.example.
+ *
+ * @return array{
+ *   default_profile: string,
+ *   profiles: array<string, array<string, mixed>>
+ * }
+ */
+
+declare(strict_types=1);
+
+use Deploy\Config\DefaultPathSets;
+
+return [
+    // IDE Run / běh bez --profile=
+    'default_profile' => 'najdisi-test',
+
+    'profiles' => [
+        'najdisi-test' => [
+            'site' => 'najdisi',
+            'environment' => 'test',
+            'remote_root' => 'revoluce.org', // doménová složka na FTP, ne rodič
+            'transport' => 'ftp',
+            'include' => DefaultPathSets::commonIncludes('najdisi'),
+            'exclude' => DefaultPathSets::commonExcludes(),
+            'protect' => DefaultPathSets::commonProtect(),
+            'credentials' => [
+                'host' => '', // nebo DEPLOY_FTP_HOST
+                'user' => '',
+                'password' => '',
+                'port' => 21,
+                'ssl' => false,
+            ],
+        ],
+
+        'najdisi-production' => [
+            'site' => 'najdisi',
+            'environment' => 'production',
+            'remote_root' => 'TODO-domenova-slozka', // ověřit název na produkčním FTP
+            'transport' => 'ftp',
+            'include' => DefaultPathSets::commonIncludes('najdisi'),
+            'exclude' => DefaultPathSets::commonExcludes(),
+            'protect' => DefaultPathSets::commonProtect(),
+            'credentials' => [
+                'host' => '',
+                'user' => '',
+                'password' => '',
+                'port' => 21,
+                'ssl' => false,
+            ],
+        ],
+
+        // Stub druhého site — struktura multi-site od MVP (bez povinných credentials)
+        'grafia-test' => [
+            'site' => 'grafia',
+            'environment' => 'test',
+            'remote_root' => 'TODO-grafia-domena',
+            'transport' => 'ftp',
+            'include' => DefaultPathSets::commonIncludes('grafia'),
+            'exclude' => DefaultPathSets::commonExcludes(),
+            'protect' => DefaultPathSets::commonProtect(),
+            'credentials' => [
+                'host' => '',
+                'user' => '',
+                'password' => '',
+                'port' => 21,
+            ],
+        ],
+    ],
+];
