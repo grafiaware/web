@@ -1,0 +1,41 @@
+# Šablona deploy konfigurace (dokumentace).
+# Provozní načítání: zkopírujte deploy.example.php → deploy.local.php
+# (PHP config — bez závislosti na YAML parseru). Credentials: .env.deploy.example
+
+default_profile: najdisi-test
+
+profiles:
+  najdisi-test:
+    site: najdisi
+    environment: test
+    remote_root: revoluce.org   # doménová složka, ne FTP parent
+    transport: ftp              # provoz teď; sftp kód připraven, config odložena
+    # include/exclude/protect: výchozí sady z Deploy\Config\DefaultPathSets
+    credentials:
+      host: ""                  # nebo env DEPLOY_FTP_HOST
+      user: ""
+      password: ""
+      port: 21
+      ssl: false
+
+  najdisi-production:
+    site: najdisi
+    environment: production
+    remote_root: TODO-domenova-slozka
+    transport: ftp
+    credentials:
+      host: ""
+      user: ""
+      password: ""
+      port: 21
+
+  # Multi-site stub
+  grafia-test:
+    site: grafia
+    environment: test
+    remote_root: TODO-grafia-domena
+    transport: ftp
+    credentials:
+      host: ""
+      user: ""
+      password: ""

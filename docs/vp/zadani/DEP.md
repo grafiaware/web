@@ -161,31 +161,29 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 ## Stav a další krok
 
 **Stav (19. 12. 2026, Europe/Prague):**  
-- Záměr FTP deploye schválen uživatelem 19. 12. 2026.  
-- Zadání **schváleno** uživatelem 19. 12. 2026; zapsáno do repa jako `docs/vp/zadani/DEP.md`.  
-- Issue: [#311](https://github.com/grafiaware/web/issues/311).  
-- Tracked task: **DEP-2**.
+- Záměr i zadání schváleny; issue [#311](https://github.com/grafiaware/web/issues/311).  
+- Implementace MVP na větvi `vp/DEP-deploy`: `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
+- Tracked task: **DEP-3**.
 
 **Další krok:**  
-1. Větev implementace z `master-vp` (např. `vp/DEP-deploy`).  
-2. Implementace dle rozsahu MVP (bez DB).  
-3. Po ověření na `master-vp` → PR/sloučení do `master`.
+1. Revize a sloučení PR do `master-vp`.  
+2. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run, upload, sync-delete dry-run list.  
+3. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
+4. Po ověření na `master-vp` → sloučení do `master`.
 
 ## Otevřené otázky
 
-*(Volitelné před implementací — záměr i zadání jsou schváleny; doladění může být v PR, pokud uživatel nechá defaulty autorovi.)*
+1. ~~**Defaulty pro IDE Run**~~ — zvoleno: `najdisi-test` + `--dry-run` bez args.  
+2. ~~**CLI flagy**~~ — `--sync-delete`, `--execute` (alias `--force`), `--confirm`.  
+3. **Přesný protect list uvnitř app rootu** — doplnit po prvním ostrém běhu na testu.  
+4. **Produkční remote root** — ověřit název doménové složky na produkčním FTP.  
+5. **CRON manifest** — až bude CRON v projektu (mimo MVP app sync).
 
-1. **Defaulty pro IDE Run** — který profil bez args (`najdisi-test`?) a zda default bez args = `--dry-run` (doporučení: ano, bezpečnější).
-2. **Přesné názvy CLI flagů** — `--execute` vs `--force` vs `--confirm` / interaktivní prompt na produkci.
-3. **Přesný protect list uvnitř app rootu** — konkrétní upload/cache/log adresáře *uvnitř* `revoluce.org` nad rámec obecných vzorů (`_files/`, …), až bude známé layout.
-4. **Produkční remote root** — ověřit název doménové složky na produkčním FTP (obdoba `revoluce.org`).
-5. **CRON manifest** — cesty skriptů v repu a mapování na `CRON.*` až bude CRON v projektu (mimo MVP app sync).
-
-### Doporučené defaulty při schválení bez další diskuse
+### Doporučené defaulty (zapracováno v implementaci)
 
 - Vstupní bod: `scripts/deploy.php`
 - IDE Run bez args: profil `najdisi-test` + `--dry-run`
-- Ostré sync-delete: `--sync-delete --execute` (produkce navíc vyžaduje confirm / `--confirm`)
+- Ostré sync-delete: `--sync-delete --execute` (produkce navíc `--confirm`)
 - Protect list MVP: obecné vzory ze záměru + doplnění při prvním ostrém běhu na testu
 
 ## Shrnutí klíčových rozhodnutí (musí platit)

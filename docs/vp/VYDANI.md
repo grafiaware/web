@@ -112,7 +112,7 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
 - [ ] `master` → `published_najdisi`: produkční hodnoty z kroku 3 zachovat; po sloučení
       `git diff origin/master published_najdisi` = jen produkční hodnoty.
 - [ ] Přepínače podle kroku 2 – v `published_najdisi` (zatím jsou v `master` vypnuté).
-- [ ] Nasadit kód přes FTP (u testovacího nasazení do složky subdomény), `vendor/` podle kroku 3.
+- [ ] Nasadit kód přes deploy tool (`php scripts/deploy.php --profile=…`, viz [DEPLOY.md](DEPLOY.md); u testovacího nasazení do složky subdomény), `vendor/` podle kroku 3 (nástroj nahrává celý `vendor/`).
 
 ## 6. Migrace
 
