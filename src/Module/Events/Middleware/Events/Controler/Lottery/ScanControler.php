@@ -171,4 +171,9 @@ class ScanControler extends LotteryControlerAbstract {
         $this->addFlashMessage("Smazáno zkušebních skenů: $n.", FlashSeverityEnum::SUCCESS);
         return $this->createResponseRedirectSeeOther($request, 'events/v1/admin/scans?test=1');
     }
+
+    /** Nadpis v hlavičce stránek (místo „Losování“). */
+    protected function section(): string {
+        return 'Skener vstupenek';
+    }
 }

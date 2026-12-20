@@ -1,0 +1,170 @@
+# Deploy souborů na hosting (balík DEP)
+
+PHP CLI nástroj pro nahrání aplikace na hosting (FTP provoz teď; SFTP kód připraven).
+Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po uploadu.
+
+## Přehled souborů a návazností
+
+### Kořen repa (konfigurace)
+
+| Soubor | Účel |
+|---|---|
+| `deploy.example.php` | Šablona konfigurace (default profil, multi-site profily, remote root, include/exclude/protect, credentials placeholdery). Zkopírovat na **`deploy.local.php`** (gitignore) a doplnit credentials. |
+| `deploy.local.php` | Lokální provozní config (necommituje se). `ConfigLoader` načte nejdřív ji, jinak spadne na example. |
+| `.env.deploy.example` | Šablona credentials přes env (`DEPLOY_FTP_*`, volitelně `DEPLOY_SFTP_*`, per-profil `DEPLOY_NAJDISI_TEST_*`). Zkopírovat na **`.env.deploy`** (gitignore) a načíst do shellu, nebo credentials doplnit přímo do `deploy.local.php`. |
+| `deploy.example.yaml` | Dokumentační zrcadlo PHP configu (stejné profily). **Provozní načítání je jen z PHP** — bez závislosti na YAML parseru. |
+| `deploy.local.yaml` | V `.gitignore` jako alternativa pro secrets; tool ji nečte. Použijte `deploy.local.php`. |
+
+### Skript a kód
+
+| Cesta | Účel |
+|---|---|
+| `scripts/deploy.php` | CLI / IDE Run vstup: nasazení souborů (FTP/SFTP). Bez args = default profil + dry-run. Používá `deploy.local.php` (nebo example) + credentials; volá namespace `Deploy` ve `src/Deploy/`. |
+| `src/Deploy/` | Vrstvy nástroje: `ConfigLoader` / `DeployProfile` / `DefaultPathSets`, `DeployPlan` + `FileManifest`, `DeployRunner`, transporty (`FtpTransport` provoz teď; `SftpTransport` kód připraven, provozní config odložena), `DeployReport`. |
+| `src/Deploy/Cli/ProgressOutput.php` | Průběžný stdout (connecting…, nahráno N/M) s `fflush` — ostrý běh nevypadá jako hang po hlavičce. |
+| `src/Deploy/Config/DefaultPathSets.php` | Výchozí include + exclude/protect; mapování site slug → složky; exclude ostatních per-site adresářů. |
+| `src/Deploy/Plan/PathRules.php` | Rozhoduje include/exclude/protect vůči relativní cestě. |
+| `src/Deploy/Plan/FileManifest.php` | Sestaví seznam lokálních souborů k uploadu podle `PathRules`. |
+
+### Mapa site složek (profil = jedna site)
+
+| Strom | Společné (všechny profily) | Per-site (jen zvolený profil) |
+|---|---|---|
+| `app/` | soubory přímo v `app/` a `app/Site/`; `app/Site/Common/` | `app/Site/<PascalCase>/` (jako v `active-site.php`: `Grafia`, `NajdiSi`, …) |
+| `local/` | soubory přímo v `local/` a `local/site/`; `local/site/common/` | `local/site/<slug>/` (`grafia`, `najdisi`, …) |
+| `public/` | soubory přímo v `public/` a `public/site/`; `public/site/common/`; **`public/assets/`** | `public/site/<slug>/` (+ legacy `public/site/oa/` jen u `otevreneateliery`) |
+
+Ostatní per-site složky profil **nezahrnuje** (`DefaultPathSets::commonExcludes($site)`).
+
+### Kde je další info
+
+- **Zbytek tohoto dokumentu** — rychlý start, sync-delete, remote root, include/exclude/protect, transporty, IDE Run, kroky po uploadu.
+- **Zadání** [`zadani/DEP.md`](zadani/DEP.md) — rozsah, rozhodnutí, stav balíku (issue [#311](https://github.com/grafiaware/web/issues/311)).
+- **Docblocky** v `deploy.example.php`, `scripts/deploy.php` a třídách ve `src/Deploy/` — usage, chování loaderu a transportů.
+
+## Rychlý start (bez secrets)
+
+```bash
+# 1. Závislosti pro hosting (bez dev)
+composer install --no-dev
+
+# 2. Konfigurace (bez hesel stačí example — dry-run upload plánu credentials nepotřebuje)
+cp deploy.example.php deploy.local.php
+# credentials doplňte až pro ostrý běh / sync-delete listing
+
+# 3. Dry-run (i IDE Run File na scripts/deploy.php bez args)
+php scripts/deploy.php
+php scripts/deploy.php --profile=najdisi-test --dry-run
+```
+
+### Migrace starého `deploy.local.php` (po #315)
+
+`DefaultPathSets::commonExcludes($site)` **vyžaduje** slug site (stejný jako klíč `site` v profilu).
+Volání bez argumentu spadne (`Too few arguments…`).
+
+```php
+// špatně (šablona před #315):
+'exclude' => DefaultPathSets::commonExcludes(),
+// správně — slug z profilu, např. najdisi / grafia:
+'exclude' => DefaultPathSets::commonExcludes('najdisi'),
+```
+
+Nebo klíč `exclude` vynechte — `ConfigLoader` doplní `commonExcludes($site)` z profilu.
+
+Ověření site filtru v dry-run výstupu (profil `najdisi-test`):
+
+- **má být** v plánu: `app/Site/Common/…`, `app/Site/NajdiSi/…`, `local/site/common/…`, `local/site/najdisi/…`, `public/site/common/…`, `public/site/najdisi/…`, `public/assets/…`
+- **nemá být**: `app/Site/Grafia/…`, `local/site/grafia/…`, `public/site/otevreneateliery/…`, `public/site/oa/…`, …
+
+Ostrý upload (FTP credentials v `deploy.local.php` nebo env z `.env.deploy.example`):
+
+```bash
+php scripts/deploy.php --profile=najdisi-test
+```
+
+Po hlavičce profilu uvidíte `Připojuji se k FTP …`, pak `Nahráno N/M` (každých 25 souborů).
+Finální `=== Deploy report ===` přijde až po dokončení — do té doby je průběh v těchto řádcích.
+
+**Tip při „visí po počtu souborů“:** nejdřív `--dry-run` (ověří manifest bez FTP), nebo dočasně zúžit `include` v `deploy.local.php` (např. jen `app/` + `public/site/najdisi/`) — plný manifest včetně `vendor/` má tisíce souborů a první upload trvá dlouho i když běží.
+
+FTP timeout (default 90 s) nastavíte v credentials profilu klíčem `timeout`.
+
+## Sync-delete (opt-in)
+
+| Prostředí | Příkaz | Chování |
+|---|---|---|
+| test | `--sync-delete` | jen vypíše kandidáty na smazání |
+| test | `--sync-delete --execute` | skutečné mazání |
+| production | `--sync-delete` | vypíše kandidáty, status confirm-required |
+| production | `--sync-delete --execute --confirm` | skutečné mazání |
+
+Bez `--sync-delete` se na remote nic nemaže.
+
+## Remote root a hosting mapa
+
+**Remote root** profilu = **doménová složka** webu (test: `revoluce.org`), ne rodič FTP s `data` / `.ssh` / `bin` / …
+
+### Jak se `remote_root` vyhodnocuje (FTP)
+
+Po FTP loginu je CWD = login adresář serveru. `FtpTransport` z něj udělá `ftp_chdir` na remote root; další upload cesty jsou relativní k tomuto CWD (uvnitř doménové složky).
+
+| Situace po loginu (ověř `PWD` / listing, ne jen strom ve FileZille) | Hodnota `remote_root` v `deploy.local.php` |
+|---|---|
+| Login CWD **obsahuje** složku `revoluce.org` (sourozenec `data`, `.ssh`, …) | `'revoluce.org'` |
+| Relativní chdir selže, ale složka je od FTP rootu/chrootu | `'/revoluce.org'` (leading `/` se **zachová**) |
+| Login CWD **už je** app root (uvnitř doménové složky) | `'.'` (žádný chdir) |
+
+Tool zkouší kandidáty v tomto pořadí: jak je v configu (relativní nebo absolutní) → druhý tvar (`/` navíc nebo bez) → spojení s `PWD` po loginu. Při chybě vypíše CWD, zkoušené cesty a položky v login CWD.
+
+Špatně: nastavit rodiče FTP (`''`, `/`, `home`, …) — sync by sahal na systémové sourozence.  
+Správně pro běžný test hosting: `'remote_root' => 'revoluce.org'`.
+
+- Systémové sourozence FTP (`.ssh`, `bin`, `data`, `lib`, …) tool **neprochází**.
+- `CRON.*` = optional/later oddělený cíl (až bude CRON v projektu); app sync-delete je nepovažuje za orphan webu.
+
+## Include / exclude / protect
+
+### Include (výchozí)
+
+Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+
+### Exclude (výchozí + per site)
+
+V configu: `DefaultPathSets::commonExcludes($site)` — `$site` = slug z klíče `site` profilu (viz migrace výše).
+
+Obecné: `.git/`, `tests/`, `node_modules/`, secrets / `*.local.php`, `active-site.php`, logy, dumpy, `_files/`, …
+
+Lokální asset toolchain (jako Composer — běží jen na vývojářském stroji):
+
+| Vyloučeno | Proč | Co se nahrává místo toho |
+|---|---|---|
+| `**/semantic/**` a `local/site/<slug>/semantic/` (všechny site) | Gulp / Fomantic UI source (~desítky MB) | `public/site/<slug>/semantic-ui/` + `public/site/common/semantic-ui/` (zbuildované CSS/JS) |
+| `*.less` (včetně `site-name.less`, `site-definitions.less`, `local/site/*/less/…`) | LESS se kompiluje lokálně (`npm run less:build`) | výsledné `.css` v `public/` |
+| `node_modules/` | už excluded; gulpfile leží uvnitř `semantic/` | — |
+
+Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, `local/site/<jiná>/`, `public/site/<jiná>/`; `public/site/oa/` mimo profil `otevreneateliery`).
+
+### Protect (sync-delete)
+
+Mimo mazání i když lokálně chybí: `active-site.php`, `*.local.php`, secrets, `_files/`, logy, dumpy, `.htaccess`, …
+
+## Transporty
+
+| Transport | Stav |
+|---|---|
+| FTP | provoz teď (`ext-ftp`, passive) |
+| SFTP | kód `SftpTransport` ve stejné PR; vyžaduje `ext-ssh2`; **provozní config odložena** |
+| SSH | později |
+
+## IDE Run
+
+Bez argumentů: default profil z configu (`najdisi-test`) + `--dry-run`.
+V IDE nastavte Working directory na kořen repa a Run File na `scripts/deploy.php`.
+
+## Po uploadu
+
+1. Na hostingu diagnostika (`$deploy=true` → `deploy-diagnostics` → false).
+2. `/build` → migrace dle potřeby.
+3. Feature flags dle vydání.
+
+Zadání: [`zadani/DEP.md`](zadani/DEP.md). Issue: [#311](https://github.com/grafiaware/web/issues/311).

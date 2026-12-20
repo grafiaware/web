@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Deploy;
+
+use Deploy\Cli\ProgressOutput;
+use Deploy\Plan\DeployPlan;
+use Deploy\Plan\SyncDeleteMode;
+use Deploy\Report\DeployReport;
+use Deploy\Transport\TransportInterface;
+
+/**
+ * Provede upload a volitelný sync-delete podle plánu.
+ */
+final class DeployRunner
+{
+    public function __construct(
+        private readonly TransportInterface $transport,
+        private readonly ?ProgressOutput $progress = null,
+    ) {
+    }
+
+    public function run(DeployPlan $plan): DeployReport
+    {
+        $report = new DeployReport();
+        $manifest = $plan->manifest();
+        $needsRemote = !$plan->isDryRun() || $plan->syncDeleteMode() !== SyncDeleteMode::Off;
+
+        if ($plan->isDryRun()) {
+            foreach ($manifest->remotePaths() as $remote) {
+                $report->markWouldUpload($remote);
+            }
+        }
+
+        if (!$needsRemote) {
+            $report->setStatus('dry-run');
+            return $report;
+        }
+
+        try {
+            $this->transport->connect();
+            $this->progress?->connected();
+        } catch (\Throwable $e) {
+            $report->markError($e->getMessage());
+            return $report;
+        }
+
+        try {
+            if (!$plan->isDryRun()) {
+                $entries = $manifest->entries();
+                $this->progress?->uploadStart(count($entries));
+                foreach ($entries as $remote => $local) {
+                    try {
+                        $dir = dirname($remote);
+                        if ($dir !== '.' && $dir !== '') {
+                            $this->transport->mkdir($dir);
+                        }
+                        $this->transport->put($local, $remote);
+                        $report->markUploaded($remote);
+                        $this->progress?->uploadedOne($remote);
+                    } catch (\Throwable $e) {
+                        $report->markError("Upload {$remote}: " . $e->getMessage());
+                    }
+                }
+            }
+
+            $this->handleSyncDelete($plan, $report);
+        } finally {
+            $this->transport->disconnect();
+        }
+
+        if ($report->errors() !== []) {
+            $report->setStatus('error');
+        } elseif ($plan->isDryRun()) {
+            $report->setStatus('dry-run');
+        } elseif ($plan->syncDeleteMode() === SyncDeleteMode::ConfirmRequired && !$plan->isConfirmed()) {
+            $report->setStatus('confirm-required');
+        }
+
+        return $report;
+    }
+
+    private function handleSyncDelete(DeployPlan $plan, DeployReport $report): void
+    {
+        $mode = $plan->syncDeleteMode();
+        if ($mode === SyncDeleteMode::Off) {
+            return;
+        }
+
+        $this->progress?->syncDeleteListing();
+        $remoteFiles = $this->transport->listFiles('');
+        $orphans = $plan->orphanCandidates($remoteFiles);
+        $this->progress?->syncDeleteListed(count($remoteFiles), count($orphans));
+
+        foreach ($orphans as $orphan) {
+            if ($plan->profile()->pathRules()->isProtected($orphan)) {
+                $report->markProtected($orphan);
+                continue;
+            }
+            $report->markWouldDelete($orphan);
+        }
+
+        $shouldExecute = $mode === SyncDeleteMode::Execute
+            || ($mode === SyncDeleteMode::ConfirmRequired && $plan->isConfirmed());
+
+        // ConfirmRequired bez confirm: jen vypiš kandidáty
+        if ($mode === SyncDeleteMode::DryRun || ($mode === SyncDeleteMode::ConfirmRequired && !$plan->isConfirmed())) {
+            return;
+        }
+
+        if (!$shouldExecute || $plan->isDryRun()) {
+            return;
+        }
+
+        foreach ($report->wouldDelete() as $orphan) {
+            try {
+                $this->transport->delete($orphan);
+                $report->markDeleted($orphan);
+            } catch (\Throwable $e) {
+                $report->markError("Delete {$orphan}: " . $e->getMessage());
+            }
+        }
+    }
+}

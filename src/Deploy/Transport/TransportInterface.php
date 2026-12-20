@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Deploy\Transport;
+
+/**
+ * Přenos souborů na remote app root (doménová složka). Cesty jsou relativní k remote rootu.
+ */
+interface TransportInterface
+{
+    public function connect(): void;
+
+    public function disconnect(): void;
+
+    public function put(string $localAbsolutePath, string $remoteRelativePath): void;
+
+    public function mkdir(string $remoteRelativePath): void;
+
+    public function exists(string $remoteRelativePath): bool;
+
+    /**
+     * Rekurzivní výpis souborů pod danou relativní cestou (prázdná = celý app root).
+     * Vrací relativní cesty se `/` oddělovačem, bez úvodního lomítka.
+     *
+     * @return list<string>
+     */
+    public function listFiles(string $remoteRelativePath = ''): array;
+
+    public function delete(string $remoteRelativePath): void;
+}

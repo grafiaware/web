@@ -1,5 +1,9 @@
 /vendor/
 .env
+.env.deploy
+deploy.local.php
+deploy.local.yaml
+deploy.local.*
 /nbproject/private/
 /public/site/common/css/
 /node_modules/
