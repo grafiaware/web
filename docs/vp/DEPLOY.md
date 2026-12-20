@@ -3,6 +3,31 @@
 PHP CLI nástroj pro nahrání aplikace na hosting (FTP provoz teď; SFTP kód připraven).
 Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po uploadu.
 
+## Přehled souborů a návazností
+
+### Kořen repa (konfigurace)
+
+| Soubor | Účel |
+|---|---|
+| `deploy.example.php` | Šablona konfigurace (default profil, multi-site profily, remote root, include/exclude/protect, credentials placeholdery). Zkopírovat na **`deploy.local.php`** (gitignore) a doplnit credentials. |
+| `deploy.local.php` | Lokální provozní config (necommituje se). `ConfigLoader` načte nejdřív ji, jinak spadne na example. |
+| `.env.deploy.example` | Šablona credentials přes env (`DEPLOY_FTP_*`, volitelně `DEPLOY_SFTP_*`, per-profil `DEPLOY_NAJDISI_TEST_*`). Zkopírovat na **`.env.deploy`** (gitignore) a načíst do shellu, nebo credentials doplnit přímo do `deploy.local.php`. |
+| `deploy.example.yaml` | Dokumentační zrcadlo PHP configu (stejné profily). **Provozní načítání je jen z PHP** — bez závislosti na YAML parseru. |
+| `deploy.local.yaml` | V `.gitignore` jako alternativa pro secrets; tool ji nečte. Použijte `deploy.local.php`. |
+
+### Skript a kód
+
+| Cesta | Účel |
+|---|---|
+| `scripts/deploy.php` | CLI / IDE Run vstup: nasazení souborů (FTP/SFTP). Bez args = default profil + dry-run. Používá `deploy.local.php` (nebo example) + credentials; volá namespace `Deploy` ve `src/Deploy/`. |
+| `src/Deploy/` | Vrstvy nástroje: `ConfigLoader` / `DeployProfile` / `DefaultPathSets`, `DeployPlan` + `FileManifest`, `DeployRunner`, transporty (`FtpTransport` provoz teď; `SftpTransport` kód připraven, provozní config odložena), `DeployReport`. |
+
+### Kde je další info
+
+- **Zbytek tohoto dokumentu** — rychlý start, sync-delete, remote root, protected/exclude, transporty, IDE Run, kroky po uploadu.
+- **Zadání** [`zadani/DEP.md`](zadani/DEP.md) — rozsah, rozhodnutí, stav balíku (issue [#311](https://github.com/grafiaware/web/issues/311)).
+- **Docblocky** v `deploy.example.php`, `scripts/deploy.php` a třídách ve `src/Deploy/` — usage, chování loaderu a transportů.
+
 ## Rychlý start (bez secrets)
 
 ```bash
