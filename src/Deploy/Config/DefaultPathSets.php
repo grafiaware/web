@@ -42,7 +42,7 @@ final class DefaultPathSets
 
     /**
      * Společný include set pro všechny profily.
-     * Výběr jedné site je v {@see commonExcludes()} (ostatní per-site složky).
+     * Výběr jedné site je v {@see commonExcludes()} — předat slug site z profilu.
      *
      * @return list<string>
      */

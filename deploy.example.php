@@ -4,6 +4,9 @@
  * Šablona konfigurace deploye. Zkopírujte na deploy.local.php (gitignore) a doplňte credentials.
  * Credentials lze také dodat přes env — viz .env.deploy.example.
  *
+ * Po #315: commonExcludes($site) vyžaduje slug site (stejný jako klíč `site` v profilu).
+ * Klíč `exclude` lze i vynechat — ConfigLoader doplní commonExcludes($site) sám.
+ *
  * @return array{
  *   default_profile: string,
  *   profiles: array<string, array<string, mixed>>
@@ -14,18 +17,21 @@ declare(strict_types=1);
 
 use Deploy\Config\DefaultPathSets;
 
+$najdisi = 'najdisi';
+$grafia = 'grafia';
+
 return [
     // IDE Run / běh bez --profile=
     'default_profile' => 'najdisi-test',
 
     'profiles' => [
         'najdisi-test' => [
-            'site' => 'najdisi',
+            'site' => $najdisi,
             'environment' => 'test',
             'remote_root' => 'revoluce.org', // doménová složka na FTP, ne rodič
             'transport' => 'ftp',
             'include' => DefaultPathSets::commonIncludes(),
-            'exclude' => DefaultPathSets::commonExcludes('najdisi'),
+            'exclude' => DefaultPathSets::commonExcludes($najdisi),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '', // nebo DEPLOY_FTP_HOST
@@ -37,12 +43,12 @@ return [
         ],
 
         'najdisi-production' => [
-            'site' => 'najdisi',
+            'site' => $najdisi,
             'environment' => 'production',
             'remote_root' => 'TODO-domenova-slozka', // ověřit název na produkčním FTP
             'transport' => 'ftp',
             'include' => DefaultPathSets::commonIncludes(),
-            'exclude' => DefaultPathSets::commonExcludes('najdisi'),
+            'exclude' => DefaultPathSets::commonExcludes($najdisi),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '',
@@ -55,12 +61,12 @@ return [
 
         // Stub druhého site — struktura multi-site od MVP (bez povinných credentials)
         'grafia-test' => [
-            'site' => 'grafia',
+            'site' => $grafia,
             'environment' => 'test',
             'remote_root' => 'TODO-grafia-domena',
             'transport' => 'ftp',
             'include' => DefaultPathSets::commonIncludes(),
-            'exclude' => DefaultPathSets::commonExcludes('grafia'),
+            'exclude' => DefaultPathSets::commonExcludes($grafia),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '',

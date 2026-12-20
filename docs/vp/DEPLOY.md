@@ -56,6 +56,20 @@ php scripts/deploy.php
 php scripts/deploy.php --profile=najdisi-test --dry-run
 ```
 
+### Migrace starého `deploy.local.php` (po #315)
+
+`DefaultPathSets::commonExcludes($site)` **vyžaduje** slug site (stejný jako klíč `site` v profilu).
+Volání bez argumentu spadne (`Too few arguments…`).
+
+```php
+// špatně (šablona před #315):
+'exclude' => DefaultPathSets::commonExcludes(),
+// správně — slug z profilu, např. najdisi / grafia:
+'exclude' => DefaultPathSets::commonExcludes('najdisi'),
+```
+
+Nebo klíč `exclude` vynechte — `ConfigLoader` doplní `commonExcludes($site)` z profilu.
+
 Ověření site filtru v dry-run výstupu (profil `najdisi-test`):
 
 - **má být** v plánu: `app/Site/Common/…`, `app/Site/NajdiSi/…`, `local/site/common/…`, `local/site/najdisi/…`, `public/site/common/…`, `public/site/najdisi/…`, `public/assets/…`
@@ -91,6 +105,8 @@ Bez `--sync-delete` se na remote nic nemaže.
 Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
 
 ### Exclude (výchozí + per site)
+
+V configu: `DefaultPathSets::commonExcludes($site)` — `$site` = slug z klíče `site` profilu (viz migrace výše).
 
 Obecné: `.git/`, `tests/`, `node_modules/`, secrets / `*.local.php`, `active-site.php`, logy, dumpy, `_files/`, …
 
