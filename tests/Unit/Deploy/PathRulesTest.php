@@ -39,16 +39,42 @@ final class PathRulesTest extends TestCase
         $this->assertTrue($rules->isManagedRelative('app/Site/ConfigurationCache.php'));
         $this->assertTrue($rules->isManagedRelative('local/site/common/templates/x.phtml'));
         $this->assertTrue($rules->isManagedRelative('local/site/najdisi/static/vp/x.html'));
-        $this->assertTrue($rules->isManagedRelative('local/site/site-definitions.less'));
         $this->assertTrue($rules->isManagedRelative('public/assets/lib/README.md'));
         $this->assertTrue($rules->isManagedRelative('public/site/common/js/app.js'));
         $this->assertTrue($rules->isManagedRelative('public/site/najdisi/css/site.css'));
+        $this->assertTrue($rules->isManagedRelative('public/site/najdisi/semantic-ui/semantic.min.css'));
+        $this->assertTrue($rules->isManagedRelative('public/site/common/semantic-ui/themes/default/assets/fonts/icons.woff2'));
         $this->assertTrue($rules->isManagedRelative('vendor/autoload.php'));
         $this->assertTrue($rules->isManagedRelative('src/Deploy/DeployRunner.php'));
         $this->assertTrue($rules->isManagedRelative('index.php'));
         $this->assertFalse($rules->isManagedRelative('app/Site/active-site.php'));
         $this->assertFalse($rules->isManagedRelative('_files/x.txt'));
         $this->assertFalse($rules->isManagedRelative('CRON.den/job.php'));
+        $this->assertFalse($rules->isManagedRelative('local/site/site-definitions.less'));
+    }
+
+    public function testSemanticSourceAndLessExcludedButBuiltAssetsManaged(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertTrue($rules->isExcluded('local/site/najdisi/semantic/gulpfile.js'));
+        $this->assertTrue($rules->isExcluded('local/site/najdisi/semantic/src/theme.config'));
+        $this->assertTrue($rules->isExcluded('local/site/najdisi/semantic/dist/components/icon.min.css'));
+        $this->assertTrue($rules->isExcluded('local/site/grafia/semantic/tasks/build.js'));
+        $this->assertTrue($rules->isExcluded('local/site/najdisi/less/overrides-layout.less'));
+        $this->assertTrue($rules->isExcluded('local/site/common/less/author.less'));
+        $this->assertTrue($rules->isExcluded('local/site/site-definitions.less'));
+        $this->assertTrue($rules->isExcluded('local/site/site-name.less'));
+        $this->assertTrue($rules->isExcluded('local/site/najdisi/templates/red/paper/site-template.less'));
+
+        $this->assertFalse($rules->isManagedRelative('local/site/najdisi/semantic/gulpfile.js'));
+        $this->assertFalse($rules->isManagedRelative('local/site/najdisi/less/overrides-layout.less'));
+
+        // build výstup zůstává
+        $this->assertFalse($rules->isExcluded('public/site/najdisi/semantic-ui/semantic.min.css'));
+        $this->assertFalse($rules->isExcluded('public/site/najdisi/semantic-ui/semantic.min.js'));
+        $this->assertTrue($rules->isManagedRelative('public/site/najdisi/semantic-ui/semantic.min.css'));
+        $this->assertTrue($rules->isManagedRelative('public/site/common/semantic-ui/themes/default/assets/fonts/icons.woff2'));
     }
 
     public function testOtherSitesExcludedForProfile(): void

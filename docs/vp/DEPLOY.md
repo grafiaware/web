@@ -92,7 +92,15 @@ Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `loca
 
 ### Exclude (výchozí + per site)
 
-Obecné: `.git/`, `tests/`, `node_modules/`, secrets / `*.local.php`, `active-site.php`, `site-name.less`, logy, dumpy, `_files/`, …
+Obecné: `.git/`, `tests/`, `node_modules/`, secrets / `*.local.php`, `active-site.php`, logy, dumpy, `_files/`, …
+
+Lokální asset toolchain (jako Composer — běží jen na vývojářském stroji):
+
+| Vyloučeno | Proč | Co se nahrává místo toho |
+|---|---|---|
+| `**/semantic/**` a `local/site/<slug>/semantic/` (všechny site) | Gulp / Fomantic UI source (~desítky MB) | `public/site/<slug>/semantic-ui/` + `public/site/common/semantic-ui/` (zbuildované CSS/JS) |
+| `*.less` (včetně `site-name.less`, `site-definitions.less`, `local/site/*/less/…`) | LESS se kompiluje lokálně (`npm run less:build`) | výsledné `.css` v `public/` |
+| `node_modules/` | už excluded; gulpfile leží uvnitř `semantic/` | — |
 
 Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, `local/site/<jiná>/`, `public/site/<jiná>/`; `public/site/oa/` mimo profil `otevreneateliery`).
 

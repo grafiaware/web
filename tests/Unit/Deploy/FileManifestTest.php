@@ -85,13 +85,22 @@ final class FileManifestTest extends TestCase
         file_put_contents($this->root . '/app/Site/ConfigurationCache.php', 'cache');
         file_put_contents($this->root . '/app/Site/NajdiSi/Features.php', 'n');
         file_put_contents($this->root . '/app/Site/Grafia/Features.php', 'g');
+        mkdir($this->root . '/local/site/najdisi/semantic/src', 0777, true);
+        mkdir($this->root . '/local/site/najdisi/less', 0777, true);
+        mkdir($this->root . '/public/site/najdisi/semantic-ui', 0777, true);
+        mkdir($this->root . '/public/site/common/semantic-ui', 0777, true);
+
         file_put_contents($this->root . '/local/site/common/x.less', 'c');
         file_put_contents($this->root . '/local/site/site-definitions.less', 'def');
         file_put_contents($this->root . '/local/site/najdisi/a.phtml', 'n');
+        file_put_contents($this->root . '/local/site/najdisi/semantic/gulpfile.js', 'gulp');
+        file_put_contents($this->root . '/local/site/najdisi/less/overrides-layout.less', 'less');
         file_put_contents($this->root . '/local/site/grafia/a.phtml', 'g');
         file_put_contents($this->root . '/public/assets/lib/x.js', 'a');
         file_put_contents($this->root . '/public/site/common/c.js', 'c');
+        file_put_contents($this->root . '/public/site/common/semantic-ui/theme.css', 't');
         file_put_contents($this->root . '/public/site/najdisi/n.js', 'n');
+        file_put_contents($this->root . '/public/site/najdisi/semantic-ui/semantic.min.css', 'css');
         file_put_contents($this->root . '/public/site/grafia/g.js', 'g');
         file_put_contents($this->root . '/public/site/oa/o.js', 'o');
 
@@ -105,13 +114,17 @@ final class FileManifestTest extends TestCase
         $this->assertContains('app/Site/Common/Shared.php', $paths);
         $this->assertContains('app/Site/ConfigurationCache.php', $paths);
         $this->assertContains('app/Site/NajdiSi/Features.php', $paths);
-        $this->assertContains('local/site/common/x.less', $paths);
-        $this->assertContains('local/site/site-definitions.less', $paths);
         $this->assertContains('local/site/najdisi/a.phtml', $paths);
         $this->assertContains('public/assets/lib/x.js', $paths);
         $this->assertContains('public/site/common/c.js', $paths);
+        $this->assertContains('public/site/common/semantic-ui/theme.css', $paths);
         $this->assertContains('public/site/najdisi/n.js', $paths);
+        $this->assertContains('public/site/najdisi/semantic-ui/semantic.min.css', $paths);
 
+        $this->assertNotContains('local/site/common/x.less', $paths);
+        $this->assertNotContains('local/site/site-definitions.less', $paths);
+        $this->assertNotContains('local/site/najdisi/semantic/gulpfile.js', $paths);
+        $this->assertNotContains('local/site/najdisi/less/overrides-layout.less', $paths);
         $this->assertNotContains('app/Site/Grafia/Features.php', $paths);
         $this->assertNotContains('local/site/grafia/a.phtml', $paths);
         $this->assertNotContains('public/site/grafia/g.js', $paths);
