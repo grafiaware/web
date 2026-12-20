@@ -22,6 +22,8 @@ final class TransportFactory
             );
         }
 
+        $timeout = max(1, (int) ($creds['timeout'] ?? 90));
+
         return match ($type) {
             'ftp' => new FtpTransport(
                 host: $host,
@@ -30,6 +32,7 @@ final class TransportFactory
                 remoteRoot: $profile->remoteRoot(),
                 port: (int) ($creds['port'] ?? 21),
                 ssl: (bool) ($creds['ssl'] ?? false),
+                timeout: $timeout,
             ),
             'sftp' => new SftpTransport(
                 host: $host,
@@ -39,6 +42,7 @@ final class TransportFactory
                 port: (int) ($creds['port'] ?? 22),
                 privateKeyPath: isset($creds['private_key']) ? (string) $creds['private_key'] : null,
                 publicKeyPath: isset($creds['public_key']) ? (string) $creds['public_key'] : null,
+                timeout: $timeout,
             ),
             default => throw new DeployConfigException("Nepodporovaný transport: {$type}"),
         };

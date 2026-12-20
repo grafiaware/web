@@ -39,6 +39,25 @@ final class DeployRunnerTest extends TestCase
         $this->assertSame('ok', $report->status());
     }
 
+    public function testUploadEmitsProgress(): void
+    {
+        $transport = new RecordingTransport();
+        $stream = fopen('php://memory', 'r+');
+        self::assertNotFalse($stream);
+        $progress = new \Deploy\Cli\ProgressOutput($stream, uploadEvery: 1);
+        $plan = $this->plan(SyncDeleteMode::Off, dryRun: false, remote: []);
+        $report = (new DeployRunner($transport, $progress))->run($plan);
+
+        rewind($stream);
+        $out = stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertSame('ok', $report->status());
+        $this->assertStringContainsString('Připojeno.', (string) $out);
+        $this->assertStringContainsString('Nahrávám 1 souborů…', (string) $out);
+        $this->assertStringContainsString('Nahráno 1/1: app/ok.php', (string) $out);
+    }
+
     public function testSyncDeleteDryRunListsButDoesNotDelete(): void
     {
         $transport = new RecordingTransport(['app/ok.php', 'app/orphan.php', 'app/Site/active-site.php']);

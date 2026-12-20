@@ -41,6 +41,7 @@ return [
                 'password' => '',
                 'port' => 21,
                 'ssl' => false,
+                'timeout' => 90, // sekundy pro ftp_connect / FTP_TIMEOUT_SEC
             ],
         ],
 
@@ -58,6 +59,7 @@ return [
                 'password' => '',
                 'port' => 21,
                 'ssl' => false,
+                'timeout' => 90,
             ],
         ],
 
@@ -75,6 +77,7 @@ return [
                 'user' => '',
                 'password' => '',
                 'port' => 21,
+                'timeout' => 90,
             ],
         ],
     ],

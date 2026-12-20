@@ -15,6 +15,9 @@ final class FtpTransport implements TransportInterface
 {
     private Connection|false|null $connection = null;
 
+    /** @var array<string, true> Složky už ověřené / vytvořené v tomto spojení */
+    private array $knownDirs = [];
+
     public function __construct(
         private readonly string $host,
         private readonly string $user,
@@ -26,18 +29,41 @@ final class FtpTransport implements TransportInterface
     ) {
     }
 
+    public function host(): string
+    {
+        return $this->host;
+    }
+
+    public function port(): int
+    {
+        return $this->port;
+    }
+
+    public function timeout(): int
+    {
+        return $this->timeout;
+    }
+
     public function connect(): void
     {
         if (!function_exists('ftp_connect')) {
             throw new DeployTransportException('PHP rozšíření ftp není dostupné.');
         }
 
+        $this->knownDirs = [];
+
         $connection = $this->ssl
             ? @ftp_ssl_connect($this->host, $this->port, $this->timeout)
             : @ftp_connect($this->host, $this->port, $this->timeout);
 
         if ($connection === false) {
-            throw new DeployTransportException("FTP připojení k {$this->host}:{$this->port} selhalo.");
+            throw new DeployTransportException(
+                "FTP připojení k {$this->host}:{$this->port} selhalo (timeout {$this->timeout} s)."
+            );
+        }
+
+        if (defined('FTP_TIMEOUT_SEC')) {
+            @ftp_set_option($connection, FTP_TIMEOUT_SEC, $this->timeout);
         }
 
         if (!@ftp_login($connection, $this->user, $this->password)) {
@@ -113,7 +139,8 @@ final class FtpTransport implements TransportInterface
                 continue;
             }
             $current = $current === '' ? $part : $current . '/' . $part;
-            if ($this->isDirectory($current)) {
+            if (isset($this->knownDirs[$current]) || $this->isDirectory($current)) {
+                $this->knownDirs[$current] = true;
                 continue;
             }
             if (!@ftp_mkdir($connection, $current)) {
@@ -122,6 +149,7 @@ final class FtpTransport implements TransportInterface
                     throw new DeployTransportException("FTP mkdir selhal: {$current}");
                 }
             }
+            $this->knownDirs[$current] = true;
         }
     }
 
@@ -225,6 +253,10 @@ final class FtpTransport implements TransportInterface
 
     private function isDirectory(string $remoteRelativePath): bool
     {
+        if (isset($this->knownDirs[$remoteRelativePath])) {
+            return true;
+        }
+
         $connection = $this->requireConnection();
         $cwd = @ftp_pwd($connection);
         if ($cwd === false) {
@@ -232,6 +264,9 @@ final class FtpTransport implements TransportInterface
         }
         $ok = @ftp_chdir($connection, $remoteRelativePath);
         @ftp_chdir($connection, $cwd);
+        if ($ok) {
+            $this->knownDirs[$remoteRelativePath] = true;
+        }
 
         return $ok;
     }
