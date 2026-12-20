@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Test\Unit\Deploy;
 
+use Deploy\Config\DefaultPathSets;
 use Deploy\Plan\FileManifest;
 use Deploy\Plan\PathRules;
 use PHPUnit\Framework\TestCase;
@@ -64,6 +65,58 @@ final class FileManifestTest extends TestCase
 
         $this->assertArrayHasKey('src/Foo.php', $entries);
         $this->assertSame($this->root . '/src/Foo.php', $entries['src/Foo.php']);
+    }
+
+    public function testDefaultPathSetsKeepOnlySelectedSiteFolders(): void
+    {
+        mkdir($this->root . '/app/Site/Common', 0777, true);
+        mkdir($this->root . '/app/Site/NajdiSi', 0777, true);
+        mkdir($this->root . '/app/Site/Grafia', 0777, true);
+        mkdir($this->root . '/local/site/common', 0777, true);
+        mkdir($this->root . '/local/site/najdisi', 0777, true);
+        mkdir($this->root . '/local/site/grafia', 0777, true);
+        mkdir($this->root . '/public/assets/lib', 0777, true);
+        mkdir($this->root . '/public/site/common', 0777, true);
+        mkdir($this->root . '/public/site/najdisi', 0777, true);
+        mkdir($this->root . '/public/site/grafia', 0777, true);
+        mkdir($this->root . '/public/site/oa', 0777, true);
+
+        file_put_contents($this->root . '/app/Site/Common/Shared.php', 'c');
+        file_put_contents($this->root . '/app/Site/ConfigurationCache.php', 'cache');
+        file_put_contents($this->root . '/app/Site/NajdiSi/Features.php', 'n');
+        file_put_contents($this->root . '/app/Site/Grafia/Features.php', 'g');
+        file_put_contents($this->root . '/local/site/common/x.less', 'c');
+        file_put_contents($this->root . '/local/site/site-definitions.less', 'def');
+        file_put_contents($this->root . '/local/site/najdisi/a.phtml', 'n');
+        file_put_contents($this->root . '/local/site/grafia/a.phtml', 'g');
+        file_put_contents($this->root . '/public/assets/lib/x.js', 'a');
+        file_put_contents($this->root . '/public/site/common/c.js', 'c');
+        file_put_contents($this->root . '/public/site/najdisi/n.js', 'n');
+        file_put_contents($this->root . '/public/site/grafia/g.js', 'g');
+        file_put_contents($this->root . '/public/site/oa/o.js', 'o');
+
+        $rules = new PathRules(
+            DefaultPathSets::commonIncludes(),
+            DefaultPathSets::commonExcludes('najdisi'),
+            DefaultPathSets::commonProtect(),
+        );
+        $paths = FileManifest::buildFromProjectRoot($this->root, $rules)->remotePaths();
+
+        $this->assertContains('app/Site/Common/Shared.php', $paths);
+        $this->assertContains('app/Site/ConfigurationCache.php', $paths);
+        $this->assertContains('app/Site/NajdiSi/Features.php', $paths);
+        $this->assertContains('local/site/common/x.less', $paths);
+        $this->assertContains('local/site/site-definitions.less', $paths);
+        $this->assertContains('local/site/najdisi/a.phtml', $paths);
+        $this->assertContains('public/assets/lib/x.js', $paths);
+        $this->assertContains('public/site/common/c.js', $paths);
+        $this->assertContains('public/site/najdisi/n.js', $paths);
+
+        $this->assertNotContains('app/Site/Grafia/Features.php', $paths);
+        $this->assertNotContains('local/site/grafia/a.phtml', $paths);
+        $this->assertNotContains('public/site/grafia/g.js', $paths);
+        $this->assertNotContains('public/site/oa/o.js', $paths);
+        $this->assertNotContains('app/Site/active-site.php', $paths);
     }
 
     private function removeTree(string $dir): void

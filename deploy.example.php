@@ -24,8 +24,8 @@ return [
             'environment' => 'test',
             'remote_root' => 'revoluce.org', // doménová složka na FTP, ne rodič
             'transport' => 'ftp',
-            'include' => DefaultPathSets::commonIncludes('najdisi'),
-            'exclude' => DefaultPathSets::commonExcludes(),
+            'include' => DefaultPathSets::commonIncludes(),
+            'exclude' => DefaultPathSets::commonExcludes('najdisi'),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '', // nebo DEPLOY_FTP_HOST
@@ -41,8 +41,8 @@ return [
             'environment' => 'production',
             'remote_root' => 'TODO-domenova-slozka', // ověřit název na produkčním FTP
             'transport' => 'ftp',
-            'include' => DefaultPathSets::commonIncludes('najdisi'),
-            'exclude' => DefaultPathSets::commonExcludes(),
+            'include' => DefaultPathSets::commonIncludes(),
+            'exclude' => DefaultPathSets::commonExcludes('najdisi'),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '',
@@ -59,8 +59,8 @@ return [
             'environment' => 'test',
             'remote_root' => 'TODO-grafia-domena',
             'transport' => 'ftp',
-            'include' => DefaultPathSets::commonIncludes('grafia'),
-            'exclude' => DefaultPathSets::commonExcludes(),
+            'include' => DefaultPathSets::commonIncludes(),
+            'exclude' => DefaultPathSets::commonExcludes('grafia'),
             'protect' => DefaultPathSets::commonProtect(),
             'credentials' => [
                 'host' => '',
