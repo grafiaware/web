@@ -82,6 +82,9 @@ final class DefaultPathSets
             'ConfigurationRoot.local.php',
             'app/Site/active-site.php',
             'local/site/site-name.less',
+            // Gulp/Fomantic + LESS jen lokálně; na hostingu stačí build v public/…/semantic-ui/ a .css
+            '**/semantic/**',
+            '*.less',
             '_files/',
             '_db_dumps/',
             '_www_na_logs/',
@@ -96,6 +99,9 @@ final class DefaultPathSets
         ];
 
         foreach (self::siteDirectoryMap() as $slug => $appDir) {
+            // Source Semantic UI / gulp — i u zvolené site (výstup je public/site/<slug>/semantic-ui/)
+            $excludes[] = "local/site/{$slug}/semantic/";
+
             if ($slug === $siteSlug) {
                 continue;
             }

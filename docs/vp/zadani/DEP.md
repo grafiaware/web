@@ -107,6 +107,8 @@ IDE Run: skript musí běžet i bez ručně sestaveného dlouhého příkazu —
 
 - `.git/`, `.github/`, `tests/`, `node_modules/`, `docker/`, vývojářské docs dle potřeby
 - `.env`, `*.local.php`, `deploy.local.*`, `ConfigurationRoot.local.php`, `app/Site/active-site.php`
+- `**/semantic/**` / `local/site/<slug>/semantic/` — gulp/Fomantic source (build = `public/…/semantic-ui/`)
+- `*.less` — LESS source (build lokálně přes `npm run less:build`)
 - IDE / Cursor osobní experimenty; logy; dumpy DB; `_files/`; `_db_dumps/`; `_www_na_logs/`
 - Hostingové `.htaccess` specifické pro produkci (pokud nejsou v managed manifestu)
 - Systémové sourozence FTP — mimo scope toolu
@@ -160,10 +162,11 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 - Záměr i zadání schváleny; issue [#311](https://github.com/grafiaware/web/issues/311).  
 - Implementace MVP sloučena do `master-vp` (PR #313): `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
 - Doplněn přehled souborů a návazností na začátek `docs/vp/DEPLOY.md` (tracked **DEP-5**).  
-- **DEP-8:** opraven bug v `DefaultPathSets` — dry-run/upload už nebere všechny site složky najednou; exclude cizích site + docs mapa v `DEPLOY.md`.
+- **DEP-8:** opraven bug v `DefaultPathSets` — dry-run/upload už nebere všechny site složky najednou; exclude cizích site + docs mapa v `DEPLOY.md`.  
+- **DEP-9:** exclude `**/semantic/**` + `local/site/<slug>/semantic/` a `*.less` (gulp/LESS jen lokálně; na hostingu build v `public/…/semantic-ui/` a `.css`).
 
 **Další krok:**  
-1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run (kontrola site filtru), upload, sync-delete dry-run list.  
+1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run (kontrola site filtru + absence semantic/LESS), upload, sync-delete dry-run list.  
 2. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
 3. Po ověření na `master-vp` → sloučení do `master`.
 
