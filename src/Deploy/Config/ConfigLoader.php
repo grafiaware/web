@@ -109,8 +109,8 @@ final class ConfigLoader
             throw new DeployConfigException("Profil {$id}: transport musí být ftp nebo sftp.");
         }
 
-        $includes = $raw['include'] ?? DefaultPathSets::commonIncludes($site);
-        $excludes = $raw['exclude'] ?? DefaultPathSets::commonExcludes();
+        $includes = $raw['include'] ?? DefaultPathSets::commonIncludes();
+        $excludes = $raw['exclude'] ?? DefaultPathSets::commonExcludes($site);
         $protect = $raw['protect'] ?? DefaultPathSets::commonProtect();
         if (!is_array($includes) || !is_array($excludes) || !is_array($protect)) {
             throw new DeployConfigException("Profil {$id}: include/exclude/protect musí být seznamy.");

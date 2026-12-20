@@ -6,44 +6,68 @@ namespace Deploy\Config;
 
 /**
  * Výchozí include / exclude / protect pro multi-site deploy.
+ *
+ * Profil = jedna site: Common/common + soubory přímo v app|local|public (+ Site/site)
+ * + public/assets + jen složka zvolené site. Ostatní per-site složky jdou do exclude.
  */
 final class DefaultPathSets
 {
     /**
-     * @return list<string>
+     * Historické mapování: app/Site = PascalCase (jako active-site.php),
+     * local/site a public/site = lowercase.
+     *
+     * @return array<string, string> slug => PascalCase složka v app/Site
      */
-    public static function commonIncludes(string $siteSlug): array
+    public static function siteDirectoryMap(): array
     {
-        $siteSlug = strtolower($siteSlug);
-        $siteDir = match ($siteSlug) {
-            'najdisi' => 'NajdiSi',
+        return [
             'grafia' => 'Grafia',
+            'najdisi' => 'NajdiSi',
             'otevreneateliery' => 'OtevreneAteliery',
             'veletrhprace' => 'VeletrhPrace',
             'tydenzdravi' => 'TydenZdravi',
-            default => ucfirst($siteSlug),
-        };
+        ];
+    }
 
+    public static function siteAppDirectory(string $siteSlug): string
+    {
+        $siteSlug = strtolower($siteSlug);
+        $map = self::siteDirectoryMap();
+        if (!isset($map[$siteSlug])) {
+            return ucfirst($siteSlug);
+        }
+
+        return $map[$siteSlug];
+    }
+
+    /**
+     * Společný include set pro všechny profily.
+     * Výběr jedné site je v {@see commonExcludes()} (ostatní per-site složky).
+     *
+     * @return list<string>
+     */
+    public static function commonIncludes(): array
+    {
         return [
             'index.php',
             'robots.txt',
             'app/',
             'src/',
-            'local/site/common/',
-            "local/site/{$siteSlug}/",
+            'local/',
             'public/',
             'migrations/',
             'vendor/',
-            "app/Site/{$siteDir}/",
         ];
     }
 
     /**
      * @return list<string>
      */
-    public static function commonExcludes(): array
+    public static function commonExcludes(string $siteSlug): array
     {
-        return [
+        $siteSlug = strtolower($siteSlug);
+
+        $excludes = [
             '.git/',
             '.github/',
             'tests/',
@@ -70,6 +94,22 @@ final class DefaultPathSets
             'uri.log',
             '.phpunit.result.cache',
         ];
+
+        foreach (self::siteDirectoryMap() as $slug => $appDir) {
+            if ($slug === $siteSlug) {
+                continue;
+            }
+            $excludes[] = "app/Site/{$appDir}/";
+            $excludes[] = "local/site/{$slug}/";
+            $excludes[] = "public/site/{$slug}/";
+        }
+
+        // Legacy alias public/site/oa — jen s profilem otevreneateliery.
+        if ($siteSlug !== 'otevreneateliery') {
+            $excludes[] = 'public/site/oa/';
+        }
+
+        return $excludes;
     }
 
     /**

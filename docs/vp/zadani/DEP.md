@@ -100,12 +100,8 @@ IDE Run: skript musí běžet i bez ručně sestaveného dlouhého příkazu —
 ### Include (výchozí, přesný seznam v implementaci)
 
 - Kořenové entry potřebné na hostingu (`index.php`, `robots.txt`, …)
-- `app/` (bez `*.local.php` a necommitnutých lokálních přepínačů)
-- `src/`
-- `local/site/common/`, `local/site/<site>/` (+ společné assets dle AGENTS)
-- `public/` (project assets; ne `node_modules`)
-- `migrations/`
-- **`vendor/` celý** (po `composer install --no-dev`)
+- `app/`, `src/`, `local/`, `public/`, `migrations/`, **`vendor/` celý** (po `composer install --no-dev`)
+- **Profil = jedna site:** Common/common + soubory přímo v `app`/`app/Site`, `local`/`local/site`, `public`/`public/site` + `public/assets` na všechny site; per-site jen složka zvoleného profilu (`app/Site/<PascalCase>/`, `local/site/<slug>/`, `public/site/<slug>/`). Ostatní site složky jdou do exclude (`DefaultPathSets`).
 
 ### Exclude / protect (výchozí)
 
@@ -163,10 +159,11 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 **Stav (20. 12. 2026, Europe/Prague):**  
 - Záměr i zadání schváleny; issue [#311](https://github.com/grafiaware/web/issues/311).  
 - Implementace MVP sloučena do `master-vp` (PR #313): `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
-- Doplněn přehled souborů a návazností na začátek `docs/vp/DEPLOY.md` (tracked **DEP-5**).
+- Doplněn přehled souborů a návazností na začátek `docs/vp/DEPLOY.md` (tracked **DEP-5**).  
+- **DEP-8:** opraven bug v `DefaultPathSets` — dry-run/upload už nebere všechny site složky najednou; exclude cizích site + docs mapa v `DEPLOY.md`.
 
 **Další krok:**  
-1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run, upload, sync-delete dry-run list.  
+1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run (kontrola site filtru), upload, sync-delete dry-run list.  
 2. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
 3. Po ověření na `master-vp` → sloučení do `master`.
 

@@ -35,12 +35,54 @@ final class PathRulesTest extends TestCase
         $rules = $this->najdisiRules();
 
         $this->assertTrue($rules->isManagedRelative('app/Site/NajdiSi/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isManagedRelative('app/Site/Common/ActiveSite.php'));
+        $this->assertTrue($rules->isManagedRelative('app/Site/ConfigurationCache.php'));
+        $this->assertTrue($rules->isManagedRelative('local/site/common/templates/x.phtml'));
+        $this->assertTrue($rules->isManagedRelative('local/site/najdisi/static/vp/x.html'));
+        $this->assertTrue($rules->isManagedRelative('local/site/site-definitions.less'));
+        $this->assertTrue($rules->isManagedRelative('public/assets/lib/README.md'));
+        $this->assertTrue($rules->isManagedRelative('public/site/common/js/app.js'));
+        $this->assertTrue($rules->isManagedRelative('public/site/najdisi/css/site.css'));
         $this->assertTrue($rules->isManagedRelative('vendor/autoload.php'));
         $this->assertTrue($rules->isManagedRelative('src/Deploy/DeployRunner.php'));
         $this->assertTrue($rules->isManagedRelative('index.php'));
         $this->assertFalse($rules->isManagedRelative('app/Site/active-site.php'));
         $this->assertFalse($rules->isManagedRelative('_files/x.txt'));
         $this->assertFalse($rules->isManagedRelative('CRON.den/job.php'));
+    }
+
+    public function testOtherSitesExcludedForProfile(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertTrue($rules->isExcluded('app/Site/Grafia/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isExcluded('app/Site/OtevreneAteliery/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isExcluded('app/Site/VeletrhPrace/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isExcluded('app/Site/TydenZdravi/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isExcluded('local/site/grafia/templates/x.phtml'));
+        $this->assertTrue($rules->isExcluded('public/site/otevreneateliery/js/x.js'));
+        $this->assertTrue($rules->isExcluded('public/site/oa/img/logo.png'));
+
+        $this->assertFalse($rules->isManagedRelative('app/Site/Grafia/ConfigurationFeatures.php'));
+        $this->assertFalse($rules->isManagedRelative('local/site/veletrhprace/static/x.css'));
+        $this->assertFalse($rules->isManagedRelative('public/site/tydenzdravi/js/x.js'));
+        $this->assertFalse($rules->isManagedRelative('public/site/oa/img/logo.png'));
+
+        // zvolená site zůstává managed
+        $this->assertTrue($rules->isManagedRelative('app/Site/NajdiSi/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isManagedRelative('local/site/najdisi/static/vp/x.html'));
+        $this->assertTrue($rules->isManagedRelative('public/site/najdisi/css/site.css'));
+    }
+
+    public function testOtevreneAtelieryKeepsOaAlias(): void
+    {
+        $rules = $this->rulesFor('otevreneateliery');
+
+        $this->assertTrue($rules->isManagedRelative('app/Site/OtevreneAteliery/ConfigurationFeatures.php'));
+        $this->assertTrue($rules->isManagedRelative('public/site/otevreneateliery/js/x.js'));
+        $this->assertTrue($rules->isManagedRelative('public/site/oa/img/logo.png'));
+        $this->assertFalse($rules->isManagedRelative('app/Site/NajdiSi/ConfigurationFeatures.php'));
+        $this->assertFalse($rules->isManagedRelative('public/site/najdisi/css/site.css'));
     }
 
     public function testCronNotManagedAsAppOrphan(): void
@@ -52,11 +94,25 @@ final class PathRulesTest extends TestCase
         $this->assertFalse($rules->isManagedRelative('CRON.2hodiny/run.php'));
     }
 
+    public function testSiteDirectoryMapMatchesActiveSiteNames(): void
+    {
+        $map = DefaultPathSets::siteDirectoryMap();
+
+        $this->assertSame('NajdiSi', $map['najdisi']);
+        $this->assertSame('Grafia', DefaultPathSets::siteAppDirectory('grafia'));
+        $this->assertSame('OtevreneAteliery', DefaultPathSets::siteAppDirectory('otevreneateliery'));
+    }
+
     private function najdisiRules(): PathRules
     {
+        return $this->rulesFor('najdisi');
+    }
+
+    private function rulesFor(string $siteSlug): PathRules
+    {
         return new PathRules(
-            DefaultPathSets::commonIncludes('najdisi'),
-            DefaultPathSets::commonExcludes(),
+            DefaultPathSets::commonIncludes(),
+            DefaultPathSets::commonExcludes($siteSlug),
             DefaultPathSets::commonProtect(),
         );
     }

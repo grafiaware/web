@@ -21,10 +21,23 @@ Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po u
 |---|---|
 | `scripts/deploy.php` | CLI / IDE Run vstup: nasazení souborů (FTP/SFTP). Bez args = default profil + dry-run. Používá `deploy.local.php` (nebo example) + credentials; volá namespace `Deploy` ve `src/Deploy/`. |
 | `src/Deploy/` | Vrstvy nástroje: `ConfigLoader` / `DeployProfile` / `DefaultPathSets`, `DeployPlan` + `FileManifest`, `DeployRunner`, transporty (`FtpTransport` provoz teď; `SftpTransport` kód připraven, provozní config odložena), `DeployReport`. |
+| `src/Deploy/Config/DefaultPathSets.php` | Výchozí include + exclude/protect; mapování site slug → složky; exclude ostatních per-site adresářů. |
+| `src/Deploy/Plan/PathRules.php` | Rozhoduje include/exclude/protect vůči relativní cestě. |
+| `src/Deploy/Plan/FileManifest.php` | Sestaví seznam lokálních souborů k uploadu podle `PathRules`. |
+
+### Mapa site složek (profil = jedna site)
+
+| Strom | Společné (všechny profily) | Per-site (jen zvolený profil) |
+|---|---|---|
+| `app/` | soubory přímo v `app/` a `app/Site/`; `app/Site/Common/` | `app/Site/<PascalCase>/` (jako v `active-site.php`: `Grafia`, `NajdiSi`, …) |
+| `local/` | soubory přímo v `local/` a `local/site/`; `local/site/common/` | `local/site/<slug>/` (`grafia`, `najdisi`, …) |
+| `public/` | soubory přímo v `public/` a `public/site/`; `public/site/common/`; **`public/assets/`** | `public/site/<slug>/` (+ legacy `public/site/oa/` jen u `otevreneateliery`) |
+
+Ostatní per-site složky profil **nezahrnuje** (`DefaultPathSets::commonExcludes($site)`).
 
 ### Kde je další info
 
-- **Zbytek tohoto dokumentu** — rychlý start, sync-delete, remote root, protected/exclude, transporty, IDE Run, kroky po uploadu.
+- **Zbytek tohoto dokumentu** — rychlý start, sync-delete, remote root, include/exclude/protect, transporty, IDE Run, kroky po uploadu.
 - **Zadání** [`zadani/DEP.md`](zadani/DEP.md) — rozsah, rozhodnutí, stav balíku (issue [#311](https://github.com/grafiaware/web/issues/311)).
 - **Docblocky** v `deploy.example.php`, `scripts/deploy.php` a třídách ve `src/Deploy/` — usage, chování loaderu a transportů.
 
@@ -42,6 +55,11 @@ cp deploy.example.php deploy.local.php
 php scripts/deploy.php
 php scripts/deploy.php --profile=najdisi-test --dry-run
 ```
+
+Ověření site filtru v dry-run výstupu (profil `najdisi-test`):
+
+- **má být** v plánu: `app/Site/Common/…`, `app/Site/NajdiSi/…`, `local/site/common/…`, `local/site/najdisi/…`, `public/site/common/…`, `public/site/najdisi/…`, `public/assets/…`
+- **nemá být**: `app/Site/Grafia/…`, `local/site/grafia/…`, `public/site/otevreneateliery/…`, `public/site/oa/…`, …
 
 Ostrý upload (FTP credentials v `deploy.local.php` nebo env z `.env.deploy.example`):
 
@@ -66,9 +84,21 @@ Bez `--sync-delete` se na remote nic nemaže.
 - Systémové sourozence FTP (`.ssh`, `bin`, `data`, `lib`, …) tool **neprochází**.
 - `CRON.*` = optional/later oddělený cíl (až bude CRON v projektu); app sync-delete je nepovažuje za orphan webu.
 
-## Protected / exclude
+## Include / exclude / protect
 
-Mimo upload a proti sync-delete: `active-site.php`, `*.local.php`, secrets, `_files/`, logy, dumpy, `.htaccess`, …
+### Include (výchozí)
+
+Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+
+### Exclude (výchozí + per site)
+
+Obecné: `.git/`, `tests/`, `node_modules/`, secrets / `*.local.php`, `active-site.php`, `site-name.less`, logy, dumpy, `_files/`, …
+
+Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, `local/site/<jiná>/`, `public/site/<jiná>/`; `public/site/oa/` mimo profil `otevreneateliery`).
+
+### Protect (sync-delete)
+
+Mimo mazání i když lokálně chybí: `active-site.php`, `*.local.php`, secrets, `_files/`, logy, dumpy, `.htaccess`, …
 
 ## Transporty
 
