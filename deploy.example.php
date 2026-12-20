@@ -28,7 +28,9 @@ return [
         'najdisi-test' => [
             'site' => $najdisi,
             'environment' => 'test',
-            'remote_root' => 'revoluce.org', // doménová složka na FTP, ne rodič
+            // Doménová složka relativně k CWD po FTP loginu (ne rodič s data/.ssh/…).
+            // Alternativy: '/revoluce.org' (absolutní od FTP rootu), '.' (login CWD už je app root).
+            'remote_root' => 'revoluce.org',
             'transport' => 'ftp',
             'include' => DefaultPathSets::commonIncludes(),
             'exclude' => DefaultPathSets::commonExcludes($najdisi),
