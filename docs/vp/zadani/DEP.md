@@ -160,16 +160,15 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 
 ## Stav a další krok
 
-**Stav (19. 12. 2026, Europe/Prague):**  
+**Stav (20. 12. 2026, Europe/Prague):**  
 - Záměr i zadání schváleny; issue [#311](https://github.com/grafiaware/web/issues/311).  
-- Implementace MVP na větvi `vp/DEP-deploy`: `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
-- Tracked task: **DEP-3**.
+- Implementace MVP sloučena do `master-vp` (PR #313): `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
+- Doplněn přehled souborů a návazností na začátek `docs/vp/DEPLOY.md` (tracked **DEP-5**).
 
 **Další krok:**  
-1. Revize a sloučení PR do `master-vp`.  
-2. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run, upload, sync-delete dry-run list.  
-3. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
-4. Po ověření na `master-vp` → sloučení do `master`.
+1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run, upload, sync-delete dry-run list.  
+2. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
+3. Po ověření na `master-vp` → sloučení do `master`.
 
 ## Otevřené otázky
 
