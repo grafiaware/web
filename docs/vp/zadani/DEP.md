@@ -163,7 +163,8 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 - Implementace MVP sloučena do `master-vp` (PR #313): `scripts/deploy.php`, vrstvy DeployPlan/FileManifest/TransportInterface, FtpTransport + SftpTransport, multi-site profily, sync-delete opt-in, smazán orphan `Deploy/`, docs `docs/vp/DEPLOY.md`, unit testy.  
 - Doplněn přehled souborů a návazností na začátek `docs/vp/DEPLOY.md` (tracked **DEP-5**).  
 - **DEP-8:** opraven bug v `DefaultPathSets` — dry-run/upload už nebere všechny site složky najednou; exclude cizích site + docs mapa v `DEPLOY.md`.  
-- **DEP-9:** exclude `**/semantic/**` + `local/site/<slug>/semantic/` a `*.less` (gulp/LESS jen lokálně; na hostingu build v `public/…/semantic-ui/` a `.css`).
+- **DEP-9:** exclude `**/semantic/**` + `local/site/<slug>/semantic/` a `*.less` (gulp/LESS jen lokálně; na hostingu build v `public/…/semantic-ui/` a `.css`).  
+- **DEP-10:** šablona/docs — `commonExcludes($site)` bere slug z profilu; migrace starého `deploy.local.php` v `DEPLOY.md`.
 
 **Další krok:**  
 1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — dry-run (kontrola site filtru + absence semantic/LESS), upload, sync-delete dry-run list.  

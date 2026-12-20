@@ -11,7 +11,8 @@ profiles:
     remote_root: revoluce.org   # doménová složka, ne FTP parent
     transport: ftp              # provoz teď; sftp kód připraven, config odložena
     # include/exclude/protect: DefaultPathSets::commonIncludes() +
-    # commonExcludes(site) — Common/common + public/assets + jen zvolená site
+    # commonExcludes($site) se stejným slugem jako `site` výše
+    # (nebo klíč exclude vynechat — ConfigLoader doplní sám)
     credentials:
       host: ""                  # nebo env DEPLOY_FTP_HOST
       user: ""
