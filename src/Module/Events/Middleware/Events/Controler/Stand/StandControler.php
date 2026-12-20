@@ -265,4 +265,9 @@ class StandControler extends LotteryControlerAbstract {
         rewind($out);
         return "\xEF\xBB\xBF" . stream_get_contents($out);
     }
+
+    /** Nadpis v hlavičce stránek (místo „Losování“). */
+    protected function section(): string {
+        return 'Stánek';
+    }
 }

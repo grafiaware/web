@@ -1,6 +1,7 @@
 <?php
 /** D1 (#46): samostatná stránka losování pro telefon (bez layoutu webu). */
 /** @var string $title */
+/** @var string $section nadpis v hlavičce (sekce stránek: Losování, Stánek, Vstupenky…) */
 /** @var string $body */
 /** @var string $base */
 /** @var array $messages [['severity', 'message']] */
@@ -53,7 +54,7 @@
 </head>
 <body>
     <header>
-        <span class="t">Losování</span>
+        <span class="t"><?= htmlspecialchars($section ?? 'Losování') ?></span>
         <?php if ($isStaff): ?><a href="events/v1/lottery">Přehled</a><?php endif; ?>
         <a href="">Web</a>
     </header>

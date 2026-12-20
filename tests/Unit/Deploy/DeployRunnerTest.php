@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Test\Unit\Deploy;
+
+use Deploy\Config\DeployProfile;
+use Deploy\DeployRunner;
+use Deploy\Plan\DeployPlan;
+use Deploy\Plan\EnvironmentKind;
+use Deploy\Plan\FileManifest;
+use Deploy\Plan\PathRules;
+use Deploy\Plan\SyncDeleteMode;
+use Deploy\Transport\TransportInterface;
+use PHPUnit\Framework\TestCase;
+
+final class DeployRunnerTest extends TestCase
+{
+    public function testDryRunWithoutSyncDoesNotTouchTransport(): void
+    {
+        $transport = new RecordingTransport();
+        $plan = $this->plan(SyncDeleteMode::Off, dryRun: true, remote: []);
+        $report = (new DeployRunner($transport))->run($plan);
+
+        $this->assertSame('dry-run', $report->status());
+        $this->assertFalse($transport->connected);
+        $this->assertSame([], $transport->puts);
+        $this->assertSame([], $transport->deletes);
+    }
+
+    public function testUploadWithoutSyncDelete(): void
+    {
+        $transport = new RecordingTransport();
+        $plan = $this->plan(SyncDeleteMode::Off, dryRun: false, remote: ['app/orphan.php']);
+        $report = (new DeployRunner($transport))->run($plan);
+
+        $this->assertSame(['app/ok.php'], $transport->puts);
+        $this->assertSame([], $transport->deletes);
+        $this->assertSame('ok', $report->status());
+    }
+
+    public function testUploadEmitsProgress(): void
+    {
+        $transport = new RecordingTransport();
+        $stream = fopen('php://memory', 'r+');
+        self::assertNotFalse($stream);
+        $progress = new \Deploy\Cli\ProgressOutput($stream, uploadEvery: 1);
+        $plan = $this->plan(SyncDeleteMode::Off, dryRun: false, remote: []);
+        $report = (new DeployRunner($transport, $progress))->run($plan);
+
+        rewind($stream);
+        $out = stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertSame('ok', $report->status());
+        $this->assertStringContainsString('Připojeno.', (string) $out);
+        $this->assertStringContainsString('Nahrávám 1 souborů…', (string) $out);
+        $this->assertStringContainsString('Nahráno 1/1: app/ok.php', (string) $out);
+    }
+
+    public function testSyncDeleteDryRunListsButDoesNotDelete(): void
+    {
+        $transport = new RecordingTransport(['app/ok.php', 'app/orphan.php', 'app/Site/active-site.php']);
+        $plan = $this->plan(SyncDeleteMode::DryRun, dryRun: false, remote: $transport->files);
+        $report = (new DeployRunner($transport))->run($plan);
+
+        $this->assertContains('app/orphan.php', $report->wouldDelete());
+        $this->assertSame([], $transport->deletes);
+        $this->assertContains('app/Site/active-site.php', $report->protectedSkipped());
+    }
+
+    public function testSyncDeleteExecuteRemovesOrphans(): void
+    {
+        $transport = new RecordingTransport(['app/ok.php', 'app/orphan.php']);
+        $plan = $this->plan(SyncDeleteMode::Execute, dryRun: false, remote: $transport->files, confirmed: true);
+        $report = (new DeployRunner($transport))->run($plan);
+
+        $this->assertContains('app/orphan.php', $transport->deletes);
+        $this->assertNotContains('app/ok.php', $transport->deletes);
+        $this->assertSame('ok', $report->status());
+    }
+
+    public function testProductionConfirmRequiredWithoutConfirm(): void
+    {
+        $transport = new RecordingTransport(['app/ok.php', 'app/orphan.php']);
+        $plan = $this->plan(
+            SyncDeleteMode::ConfirmRequired,
+            dryRun: false,
+            remote: $transport->files,
+            confirmed: false,
+            environment: EnvironmentKind::Production,
+        );
+        $report = (new DeployRunner($transport))->run($plan);
+
+        $this->assertContains('app/orphan.php', $report->wouldDelete());
+        $this->assertSame([], $transport->deletes);
+        $this->assertSame('confirm-required', $report->status());
+    }
+
+    /**
+     * @param list<string> $remote
+     */
+    private function plan(
+        SyncDeleteMode $mode,
+        bool $dryRun,
+        array $remote,
+        bool $confirmed = false,
+        EnvironmentKind $environment = EnvironmentKind::Test,
+    ): DeployPlan {
+        unset($remote);
+        $rules = new PathRules(['app/'], ['*.local.php'], ['app/Site/active-site.php']);
+        $profile = new DeployProfile(
+            'najdisi-test',
+            'najdisi',
+            $environment,
+            'revoluce.org',
+            'ftp',
+            $rules,
+            ['host' => 'x', 'user' => 'u', 'password' => 'p'],
+        );
+        $tmp = sys_get_temp_dir() . '/deploy-ok-' . bin2hex(random_bytes(2)) . '.php';
+        file_put_contents($tmp, 'ok');
+        $manifest = new FileManifest(['app/ok.php' => $tmp]);
+
+        return new DeployPlan($profile, $manifest, $dryRun, $mode, $confirmed);
+    }
+
+}
+
+/**
+ * @internal
+ */
+final class RecordingTransport implements TransportInterface
+{
+    /** @var list<string> */
+    public array $puts = [];
+
+    /** @var list<string> */
+    public array $deletes = [];
+
+    public bool $connected = false;
+
+    /**
+     * @param list<string> $files
+     */
+    public function __construct(public array $files = [])
+    {
+    }
+
+    public function connect(): void
+    {
+        $this->connected = true;
+    }
+
+    public function disconnect(): void
+    {
+        $this->connected = false;
+    }
+
+    public function put(string $localAbsolutePath, string $remoteRelativePath): void
+    {
+        $this->puts[] = $remoteRelativePath;
+        if (!in_array($remoteRelativePath, $this->files, true)) {
+            $this->files[] = $remoteRelativePath;
+        }
+    }
+
+    public function mkdir(string $remoteRelativePath): void
+    {
+    }
+
+    public function exists(string $remoteRelativePath): bool
+    {
+        return in_array($remoteRelativePath, $this->files, true);
+    }
+
+    public function listFiles(string $remoteRelativePath = ''): array
+    {
+        return $this->files;
+    }
+
+    public function delete(string $remoteRelativePath): void
+    {
+        $this->deletes[] = $remoteRelativePath;
+        $this->files = array_values(array_filter(
+            $this->files,
+            static fn (string $f): bool => $f !== $remoteRelativePath
+        ));
+    }
+}

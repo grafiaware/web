@@ -290,4 +290,9 @@ JS;
             error_log('D1 lottery joined mail failed: ' . $e->getMessage());
         }
     }
+
+    /** Nadpis v hlavičce (vstupenka i kód pro losování návštěvníka). */
+    protected function section(): string {
+        return 'Veletrh práce a vzdělávání';
+    }
 }

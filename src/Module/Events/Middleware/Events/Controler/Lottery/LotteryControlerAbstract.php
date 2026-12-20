@@ -58,6 +58,11 @@ abstract class LotteryControlerAbstract extends FrontControlerAbstract {
     /**
      * Samostatná stránka (bez layoutu webu, pro telefon). $template je soubor v Pages/.
      */
+    /** Nadpis v hlavičce stránek kontroléru (přetěžují kontroléry, které nejsou losování). */
+    protected function section(): string {
+        return 'Losování';
+    }
+
     protected function page(ServerRequestInterface $request, string $title, string $template, array $data = [], int $status = 200): ResponseInterface {
         $base = $this->getBasePath($request);
         $render = fn(string $file, array $vars) => (string) (new ViewFactory())->phpTemplateView(__DIR__ . '/Pages/' . $file, $vars)
@@ -65,6 +70,7 @@ abstract class LotteryControlerAbstract extends FrontControlerAbstract {
         $body = $render($template, $data + ['base' => $base]);
         $html = $render('_layout.php', [
             'title' => $title,
+            'section' => $this->section(),
             'body' => $body,
             'base' => $base,
             'messages' => $this->flashMessages(),

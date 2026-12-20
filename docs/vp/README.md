@@ -12,6 +12,7 @@ Produkčně běží jako site **NajdiSi**.
 | [HTTP2.md](HTTP2.md) | HTTP/2 mimo Docker (WAMP + produkce); Docker → [DOCKER.md](DOCKER.md) (Caddy `proxy`) |
 | [MIGRACE.md](MIGRACE.md) | Pravidla pro migrace DB v balících VP |
 | [VYDANI.md](VYDANI.md) | Kontrolní seznam vydání do produkce (záloha, sloučení, migrace, přepínače, ověření, návrat) |
+| [DEPLOY.md](DEPLOY.md) | CLI deploy souborů na hosting (FTP/SFTP, balík DEP) |
 | [testy/](testy/) | Ruční testovací scénáře; [plán E2E](testy/E2E-PLAN.md) (Playwright) |
 | [zadani/](zadani/) | Zadání jednotlivých balíků (`<kód>.md`), šablona `_SABLONA.md` |
 | [../../AGENTS.md](../../AGENTS.md) | Pravidla pro lidi i agenty |
@@ -34,7 +35,7 @@ hotfix/<kód>  ← naléhavá oprava z master, sloučí se do master i master-vp
 5. **Pull request do `master-vp`:** šablona PR, rebase na aktuální `master-vp`, zelené testy.
 6. **Revize:** jiný člověk nebo agent než autor; lokální ověření podle postupu v PR.
 7. **Sloučení:** člověk, squash merge; větev se maže; issue se zavře.
-8. **Vydání:** `master-vp` → `master`, migrace na hostingu přes `/build`, deploy NajdiSi, zapnutí přepínače.
+8. **Vydání:** `master-vp` → `master`, migrace na hostingu přes `/build`, deploy NajdiSi (`php scripts/deploy.php` — viz [DEPLOY.md](DEPLOY.md)), zapnutí přepínače.
 
 ### Štítky a milníky na GitHubu
 

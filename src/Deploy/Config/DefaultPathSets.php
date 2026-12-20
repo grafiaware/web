@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Deploy\Config;
+
+/**
+ * Výchozí include / exclude / protect pro multi-site deploy.
+ *
+ * Profil = jedna site: Common/common + soubory přímo v app|local|public (+ Site/site)
+ * + public/assets + jen složka zvolené site. Ostatní per-site složky jdou do exclude.
+ */
+final class DefaultPathSets
+{
+    /**
+     * Historické mapování: app/Site = PascalCase (jako active-site.php),
+     * local/site a public/site = lowercase.
+     *
+     * @return array<string, string> slug => PascalCase složka v app/Site
+     */
+    public static function siteDirectoryMap(): array
+    {
+        return [
+            'grafia' => 'Grafia',
+            'najdisi' => 'NajdiSi',
+            'otevreneateliery' => 'OtevreneAteliery',
+            'veletrhprace' => 'VeletrhPrace',
+            'tydenzdravi' => 'TydenZdravi',
+        ];
+    }
+
+    public static function siteAppDirectory(string $siteSlug): string
+    {
+        $siteSlug = strtolower($siteSlug);
+        $map = self::siteDirectoryMap();
+        if (!isset($map[$siteSlug])) {
+            return ucfirst($siteSlug);
+        }
+
+        return $map[$siteSlug];
+    }
+
+    /**
+     * Společný include set pro všechny profily.
+     * Výběr jedné site je v {@see commonExcludes()} — předat slug site z profilu.
+     *
+     * @return list<string>
+     */
+    public static function commonIncludes(): array
+    {
+        return [
+            'index.php',
+            'robots.txt',
+            'app/',
+            'src/',
+            'local/',
+            'public/',
+            'migrations/',
+            'vendor/',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function commonExcludes(string $siteSlug): array
+    {
+        $siteSlug = strtolower($siteSlug);
+
+        $excludes = [
+            '.git/',
+            '.github/',
+            'tests/',
+            'node_modules/',
+            'docker/',
+            'docs/',
+            '.cursor/',
+            'piskoviste/',
+            '.env',
+            '*.local.php',
+            'deploy.local.*',
+            'ConfigurationRoot.local.php',
+            'app/Site/active-site.php',
+            'local/site/site-name.less',
+            // Gulp/Fomantic + LESS jen lokálně; na hostingu stačí build v public/…/semantic-ui/ a .css
+            '**/semantic/**',
+            '*.less',
+            '_files/',
+            '_db_dumps/',
+            '_www_na_logs/',
+            '_www_oa_logs/',
+            '_docs/',
+            'Sessions/',
+            'Logs/',
+            '*.log',
+            'panic.log',
+            'uri.log',
+            '.phpunit.result.cache',
+        ];
+
+        foreach (self::siteDirectoryMap() as $slug => $appDir) {
+            // Source Semantic UI / gulp — i u zvolené site (výstup je public/site/<slug>/semantic-ui/)
+            $excludes[] = "local/site/{$slug}/semantic/";
+
+            if ($slug === $siteSlug) {
+                continue;
+            }
+            $excludes[] = "app/Site/{$appDir}/";
+            $excludes[] = "local/site/{$slug}/";
+            $excludes[] = "public/site/{$slug}/";
+        }
+
+        // Legacy alias public/site/oa — jen s profilem otevreneateliery.
+        if ($siteSlug !== 'otevreneateliery') {
+            $excludes[] = 'public/site/oa/';
+        }
+
+        return $excludes;
+    }
+
+    /**
+     * Cesty, které sync-delete nikdy nesmaže (i když lokálně chybí).
+     *
+     * @return list<string>
+     */
+    public static function commonProtect(): array
+    {
+        return [
+            'app/Site/active-site.php',
+            '*.local.php',
+            'ConfigurationRoot.local.php',
+            '.env',
+            'deploy.local.*',
+            '_files/',
+            '_db_dumps/',
+            '_www_na_logs/',
+            '_www_oa_logs/',
+            'Sessions/',
+            'Logs/',
+            'sqlite/',
+            '*.log',
+            '.htaccess',
+            // CRON.* jsou sourozenci app rootu — sem jen pro jistotu, pokud by se objevily uvnitř listu
+            'CRON.*',
+        ];
+    }
+}
