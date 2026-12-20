@@ -19,11 +19,13 @@
 declare(strict_types=1);
 
 use Deploy\Cli\ArgvParser;
+use Deploy\Cli\ProgressOutput;
 use Deploy\Config\ConfigLoader;
 use Deploy\DeployRunner;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\FileManifest;
 use Deploy\Plan\SyncDeleteMode;
+use Deploy\Transport\FtpTransport;
 use Deploy\Transport\TransportFactory;
 
 $projectRoot = dirname(__DIR__);
@@ -79,20 +81,21 @@ try {
         confirmed: $opts['confirm'],
     );
 
-    echo sprintf(
-        "Profil: %s (site=%s, env=%s, transport=%s, remote_root=%s)\n",
+    $progress = new ProgressOutput();
+    $progress->line(sprintf(
+        'Profil: %s (site=%s, env=%s, transport=%s, remote_root=%s)',
         $profile->id(),
         $profile->site(),
         $profile->environment()->value,
         $opts['transport'] ?? $profile->transport(),
         $profile->remoteRoot(),
-    );
-    echo sprintf(
-        "Režim: dry-run=%s, sync-delete=%s, souborů v manifestu=%d\n",
+    ));
+    $progress->line(sprintf(
+        'Režim: dry-run=%s, sync-delete=%s, souborů v manifestu=%d',
         $plan->isDryRun() ? 'ano' : 'ne',
         $plan->syncDeleteMode()->value,
         $manifest->count(),
-    );
+    ));
 
     if ($manifest->count() === 0) {
         fwrite(STDERR, "Manifest je prázdný — zkontrolujte include cesty a composer install.\n");
@@ -101,19 +104,39 @@ try {
 
     // Dry-run bez sync-delete nepotřebuje credentials / transport
     if ($plan->isDryRun() && $plan->syncDeleteMode() === SyncDeleteMode::Off) {
-        $reportLines = ["=== Deploy report ===", 'Status: dry-run', sprintf('Upload: 0 nahráno, %d plánováno (dry-run), 0 přeskočeno', $manifest->count()), 'Delete: 0 smazáno, 0 kandidátů (dry-run/confirm), 0 protected', '', '-- Plán uploadu --'];
+        $progress->line('=== Deploy report ===');
+        $progress->line('Status: dry-run');
+        $progress->line(sprintf(
+            'Upload: 0 nahráno, %d plánováno (dry-run), 0 přeskočeno',
+            $manifest->count(),
+        ));
+        $progress->line('Delete: 0 smazáno, 0 kandidátů (dry-run/confirm), 0 protected');
+        $progress->line('');
+        $progress->line('-- Plán uploadu --');
+        $n = 0;
         foreach ($manifest->remotePaths() as $path) {
-            $reportLines[] = '  + ' . $path;
+            $n++;
+            // Streamovat — nebufferovat celý plán (~tisíce řádků) před prvním výpisem
+            echo '  + ' . $path . "\n";
+            if ($n % 500 === 0) {
+                fflush(STDOUT);
+            }
         }
-        echo implode("\n", $reportLines) . "\n";
+        fflush(STDOUT);
         exit(0);
     }
 
     $factory = new TransportFactory();
     $transport = $factory->create($profile, $opts['transport']);
-    $runner = new DeployRunner($transport);
+    if ($transport instanceof FtpTransport) {
+        $progress->connecting($transport->host(), $transport->port(), $transport->timeout());
+    } else {
+        $progress->line('Připojuji se…');
+    }
+    $runner = new DeployRunner($transport, $progress);
     $report = $runner->run($plan);
     echo $report->render();
+    fflush(STDOUT);
 
     if ($report->status() === 'confirm-required') {
         fwrite(STDERR, "Sync-delete čeká na --confirm (a --execute pro ostré mazání).\n");

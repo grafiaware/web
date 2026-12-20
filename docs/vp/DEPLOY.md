@@ -21,6 +21,7 @@ Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po u
 |---|---|
 | `scripts/deploy.php` | CLI / IDE Run vstup: nasazení souborů (FTP/SFTP). Bez args = default profil + dry-run. Používá `deploy.local.php` (nebo example) + credentials; volá namespace `Deploy` ve `src/Deploy/`. |
 | `src/Deploy/` | Vrstvy nástroje: `ConfigLoader` / `DeployProfile` / `DefaultPathSets`, `DeployPlan` + `FileManifest`, `DeployRunner`, transporty (`FtpTransport` provoz teď; `SftpTransport` kód připraven, provozní config odložena), `DeployReport`. |
+| `src/Deploy/Cli/ProgressOutput.php` | Průběžný stdout (connecting…, nahráno N/M) s `fflush` — ostrý běh nevypadá jako hang po hlavičce. |
 | `src/Deploy/Config/DefaultPathSets.php` | Výchozí include + exclude/protect; mapování site slug → složky; exclude ostatních per-site adresářů. |
 | `src/Deploy/Plan/PathRules.php` | Rozhoduje include/exclude/protect vůči relativní cestě. |
 | `src/Deploy/Plan/FileManifest.php` | Sestaví seznam lokálních souborů k uploadu podle `PathRules`. |
@@ -80,6 +81,13 @@ Ostrý upload (FTP credentials v `deploy.local.php` nebo env z `.env.deploy.exam
 ```bash
 php scripts/deploy.php --profile=najdisi-test
 ```
+
+Po hlavičce profilu uvidíte `Připojuji se k FTP …`, pak `Nahráno N/M` (každých 25 souborů).
+Finální `=== Deploy report ===` přijde až po dokončení — do té doby je průběh v těchto řádcích.
+
+**Tip při „visí po počtu souborů“:** nejdřív `--dry-run` (ověří manifest bez FTP), nebo dočasně zúžit `include` v `deploy.local.php` (např. jen `app/` + `public/site/najdisi/`) — plný manifest včetně `vendor/` má tisíce souborů a první upload trvá dlouho i když běží.
+
+FTP timeout (default 90 s) nastavíte v credentials profilu klíčem `timeout`.
 
 ## Sync-delete (opt-in)
 

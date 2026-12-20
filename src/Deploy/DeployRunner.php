@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Deploy;
 
+use Deploy\Cli\ProgressOutput;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\SyncDeleteMode;
 use Deploy\Report\DeployReport;
@@ -16,6 +17,7 @@ final class DeployRunner
 {
     public function __construct(
         private readonly TransportInterface $transport,
+        private readonly ?ProgressOutput $progress = null,
     ) {
     }
 
@@ -38,6 +40,7 @@ final class DeployRunner
 
         try {
             $this->transport->connect();
+            $this->progress?->connected();
         } catch (\Throwable $e) {
             $report->markError($e->getMessage());
             return $report;
@@ -45,7 +48,9 @@ final class DeployRunner
 
         try {
             if (!$plan->isDryRun()) {
-                foreach ($manifest->entries() as $remote => $local) {
+                $entries = $manifest->entries();
+                $this->progress?->uploadStart(count($entries));
+                foreach ($entries as $remote => $local) {
                     try {
                         $dir = dirname($remote);
                         if ($dir !== '.' && $dir !== '') {
@@ -53,6 +58,7 @@ final class DeployRunner
                         }
                         $this->transport->put($local, $remote);
                         $report->markUploaded($remote);
+                        $this->progress?->uploadedOne($remote);
                     } catch (\Throwable $e) {
                         $report->markError("Upload {$remote}: " . $e->getMessage());
                     }
@@ -82,8 +88,10 @@ final class DeployRunner
             return;
         }
 
+        $this->progress?->syncDeleteListing();
         $remoteFiles = $this->transport->listFiles('');
         $orphans = $plan->orphanCandidates($remoteFiles);
+        $this->progress?->syncDeleteListed(count($remoteFiles), count($orphans));
 
         foreach ($orphans as $orphan) {
             if ($plan->profile()->pathRules()->isProtected($orphan)) {
