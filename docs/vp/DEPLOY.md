@@ -94,7 +94,23 @@ Bez `--sync-delete` se na remote nic nemaže.
 
 ## Remote root a hosting mapa
 
-- **Remote root** profilu = **doménová složka** (test: `revoluce.org`), ne rodič FTP.
+**Remote root** profilu = **doménová složka** webu (test: `revoluce.org`), ne rodič FTP s `data` / `.ssh` / `bin` / …
+
+### Jak se `remote_root` vyhodnocuje (FTP)
+
+Po FTP loginu je CWD = login adresář serveru. `FtpTransport` z něj udělá `ftp_chdir` na remote root; další upload cesty jsou relativní k tomuto CWD (uvnitř doménové složky).
+
+| Situace po loginu (ověř `PWD` / listing, ne jen strom ve FileZille) | Hodnota `remote_root` v `deploy.local.php` |
+|---|---|
+| Login CWD **obsahuje** složku `revoluce.org` (sourozenec `data`, `.ssh`, …) | `'revoluce.org'` |
+| Relativní chdir selže, ale složka je od FTP rootu/chrootu | `'/revoluce.org'` (leading `/` se **zachová**) |
+| Login CWD **už je** app root (uvnitř doménové složky) | `'.'` (žádný chdir) |
+
+Tool zkouší kandidáty v tomto pořadí: jak je v configu (relativní nebo absolutní) → druhý tvar (`/` navíc nebo bez) → spojení s `PWD` po loginu. Při chybě vypíše CWD, zkoušené cesty a položky v login CWD.
+
+Špatně: nastavit rodiče FTP (`''`, `/`, `home`, …) — sync by sahal na systémové sourozence.  
+Správně pro běžný test hosting: `'remote_root' => 'revoluce.org'`.
+
 - Systémové sourozence FTP (`.ssh`, `bin`, `data`, `lib`, …) tool **neprochází**.
 - `CRON.*` = optional/later oddělený cíl (až bude CRON v projektu); app sync-delete je nepovažuje za orphan webu.
 

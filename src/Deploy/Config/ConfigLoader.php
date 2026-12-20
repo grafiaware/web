@@ -99,9 +99,14 @@ final class ConfigLoader
         }
 
         $environment = EnvironmentKind::fromString((string) ($raw['environment'] ?? 'test'));
+        // Doménová složka: 'revoluce.org' (relativně k login CWD), '/revoluce.org' (absolutní),
+        // nebo '.' (login CWD už je app root). Prázdný string zakázán.
         $remoteRoot = (string) ($raw['remote_root'] ?? '');
-        if ($remoteRoot === '') {
-            throw new DeployConfigException("Profil {$id}: chybí remote_root (doménová složka).");
+        if (trim($remoteRoot) === '') {
+            throw new DeployConfigException(
+                "Profil {$id}: chybí remote_root (doménová složka relativně k FTP login CWD,"
+                . " např. revoluce.org; nebo /revoluce.org; nebo .)."
+            );
         }
 
         $transport = strtolower((string) ($raw['transport'] ?? 'ftp'));

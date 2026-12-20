@@ -8,7 +8,8 @@ use Deploy\Exception\DeployTransportException;
 use FTP\Connection;
 
 /**
- * FTP transport (provozní MVP). Pasivní režim; remote root = doménová složka.
+ * FTP transport (provozní MVP). Pasivní režim.
+ * Po loginu chdir na remote root (doménová složka) — viz {@see FtpRemoteRootPath}.
  */
 final class FtpTransport implements TransportInterface
 {
@@ -49,12 +50,27 @@ final class FtpTransport implements TransportInterface
             throw new DeployTransportException('FTP pasivní režim se nepodařilo zapnout.');
         }
 
-        $root = $this->normalizeRemoteRoot($this->remoteRoot);
-        if ($root !== '' && !@ftp_chdir($connection, $root)) {
-            @ftp_close($connection);
-            throw new DeployTransportException(
-                "FTP remote root „{$root}“ neexistuje nebo není přístupný (očekává se doménová složka)."
-            );
+        $pwd = @ftp_pwd($connection);
+        $pwdForCandidates = is_string($pwd) ? $pwd : null;
+        $candidates = FtpRemoteRootPath::chdirCandidates($this->remoteRoot, $pwdForCandidates);
+        if ($candidates !== []) {
+            $changed = false;
+            foreach ($candidates as $candidate) {
+                if (@ftp_chdir($connection, $candidate)) {
+                    $changed = true;
+                    break;
+                }
+            }
+            if (!$changed) {
+                $hintNames = $this->listNamesForHint($connection);
+                @ftp_close($connection);
+                throw new DeployTransportException($this->remoteRootFailureMessage(
+                    FtpRemoteRootPath::displayName($this->remoteRoot),
+                    $pwdForCandidates,
+                    $candidates,
+                    $hintNames,
+                ));
+            }
         }
 
         $this->connection = $connection;
@@ -229,11 +245,6 @@ final class FtpTransport implements TransportInterface
         return $this->connection;
     }
 
-    private function normalizeRemoteRoot(string $root): string
-    {
-        return trim(str_replace('\\', '/', $root), '/');
-    }
-
     private function normalizeRelative(string $path): string
     {
         $path = str_replace('\\', '/', $path);
@@ -243,5 +254,54 @@ final class FtpTransport implements TransportInterface
         }
 
         return $path;
+    }
+
+    /**
+     * @param list<string> $candidates
+     * @param list<string> $hintNames
+     */
+    private function remoteRootFailureMessage(
+        string $displayRoot,
+        ?string $pwd,
+        array $candidates,
+        array $hintNames,
+    ): string {
+        $pwdLabel = $pwd ?? '(neznámé)';
+        $tried = implode(', ', array_map(
+            static fn (string $c): string => '„' . $c . '“',
+            $candidates,
+        ));
+        $available = $hintNames === []
+            ? '(listing CWD nedostupný)'
+            : implode(', ', $hintNames);
+
+        return "FTP remote root „{$displayRoot}“ neexistuje nebo není přístupný"
+            . " z CWD „{$pwdLabel}“ (očekává se doménová složka)."
+            . " Zkoušeno: {$tried}. Položky v login CWD: {$available}."
+            . ' Tip: remote_root = jméno složky relativně k CWD po loginu (např. revoluce.org),'
+            . ' nebo absolutní FTP cesta (/revoluce.org), nebo „.“ pokud login CWD už je app root.';
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listNamesForHint(Connection $connection): array
+    {
+        $listing = @ftp_nlist($connection, '.');
+        if ($listing === false) {
+            return [];
+        }
+
+        $names = [];
+        foreach ($listing as $entry) {
+            $name = basename(str_replace('\\', '/', (string) $entry));
+            if ($name === '.' || $name === '..' || $name === '') {
+                continue;
+            }
+            $names[] = $name;
+        }
+        sort($names);
+
+        return array_values(array_slice($names, 0, 30));
     }
 }

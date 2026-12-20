@@ -8,7 +8,8 @@ profiles:
   najdisi-test:
     site: najdisi
     environment: test
-    remote_root: revoluce.org   # doménová složka, ne FTP parent
+    # Doménová složka relativně k CWD po FTP loginu; alternativně /revoluce.org nebo "."
+    remote_root: revoluce.org
     transport: ftp              # provoz teď; sftp kód připraven, config odložena
     # include/exclude/protect: DefaultPathSets::commonIncludes() +
     # commonExcludes($site) se stejným slugem jako `site` výše
