@@ -70,9 +70,8 @@ use Component\ViewModel\StatusViewModel;
         //if (isset ($company)) {
             // pro company - $idCompany najit vsechny jeji joby
             $jobCompanyEntities = $jobRepo->find( " company_id = :idCompany ",  ['idCompany'=> $idCompany ] );
+            $jobToTagies = [];
             if ($jobCompanyEntities) {
-
-                $jobToTagies=[];
                 foreach ($jobCompanyEntities as $jobEntity) {
                     /** @var JobInterface $jobEntity */
                     $jobToTagEntities_proJob = $jobToTagRepo->findByJobId( $jobEntity->getId() );
@@ -105,7 +104,7 @@ use Component\ViewModel\StatusViewModel;
                  Přiřaďte typy k nabízeným pozicím firmy <?= $company->getName(); ?>
             </div>
             <div class="content">
-                <?= $this->repeat(__DIR__.'/content/job-to-tag.php',  $jobToTagies  )  ?>
+                <?= $this->repeat(__DIR__.'/content/job-to-tag.php',  $jobToTagies ?? []  )  ?>
             </div>                    
     </div>
     </div>
