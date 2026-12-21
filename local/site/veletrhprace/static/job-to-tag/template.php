@@ -67,9 +67,8 @@ use Events\Model\Entity\LoginInterface;
         if (isset ($company)) {
             // pro company - $idCompany najit vsechny jeji joby
             $jobCompanyEntities = $jobRepo->find( " company_id = :idCompany ",  ['idCompany'=> $idCompany ] );
+            $jobToTagies = [];
             if ($jobCompanyEntities) {
-
-                $jobToTagies=[];
                 foreach ($jobCompanyEntities as $jobEntity) {
                     /** @var JobInterface $jobEntity */
                     $jobToTagEntities_proJob = $jobToTagRepo->findByJobId( $jobEntity->getId() );
@@ -101,7 +100,7 @@ use Events\Model\Entity\LoginInterface;
         
             Přiřaďte typy k nabízeným pozicím
             <div class="content">
-                <?= $this->repeat(__DIR__.'/content/job-to-tag.php',  $jobToTagies  )  ?>
+                <?= $this->repeat(__DIR__.'/content/job-to-tag.php',  $jobToTagies ?? []  )  ?>
             </div>
             <p></p>
         
