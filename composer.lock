@@ -243,7 +243,7 @@
         },
         {
             "name": "pes/pes-application",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-application.git",
@@ -303,16 +303,16 @@
         },
         {
             "name": "pes/pes-bootstrap",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-bootstrap.git",
-                "reference": "c225e98b5fb1c78825958a57ad839448f957937f"
+                "reference": "ca71241b37b478ece2e3d1a9c2278599b67cf7c4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-bootstrap/zipball/c225e98b5fb1c78825958a57ad839448f957937f",
-                "reference": "c225e98b5fb1c78825958a57ad839448f957937f",
+                "url": "https://api.github.com/repos/box4pes/pes-bootstrap/zipball/ca71241b37b478ece2e3d1a9c2278599b67cf7c4",
+                "reference": "ca71241b37b478ece2e3d1a9c2278599b67cf7c4",
                 "shasum": ""
             },
             "require": {
@@ -352,11 +352,11 @@
                 "issues": "https://github.com/box4pes/pes-bootstrap/issues",
                 "source": "https://github.com/box4pes/pes-bootstrap"
             },
-            "time": "2026-12-15T15:00:44+00:00"
+            "time": "2026-12-15T15:02:53+00:00"
         },
         {
             "name": "pes/pes-core",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-core.git",
@@ -407,7 +407,7 @@
         },
         {
             "name": "pes/pes-database",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-database.git",
@@ -462,7 +462,7 @@
         },
         {
             "name": "pes/pes-di",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-di.git",
@@ -516,7 +516,7 @@
         },
         {
             "name": "pes/pes-http",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-http.git",
@@ -572,16 +572,16 @@
         },
         {
             "name": "pes/pes-logger",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-logger.git",
-                "reference": "1d8350d277f1353ccde1fc9247f0e559961cbaba"
+                "reference": "d99c8b02c04847ad67d850250bc549c599278fdf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-logger/zipball/1d8350d277f1353ccde1fc9247f0e559961cbaba",
-                "reference": "1d8350d277f1353ccde1fc9247f0e559961cbaba",
+                "url": "https://api.github.com/repos/box4pes/pes-logger/zipball/d99c8b02c04847ad67d850250bc549c599278fdf",
+                "reference": "d99c8b02c04847ad67d850250bc549c599278fdf",
                 "shasum": ""
             },
             "require": {
@@ -623,11 +623,11 @@
                 "issues": "https://github.com/box4pes/pes-logger/issues",
                 "source": "https://github.com/box4pes/pes-logger"
             },
-            "time": "2026-12-15T15:00:44+00:00"
+            "time": "2026-12-15T15:02:53+00:00"
         },
         {
             "name": "pes/pes-mail",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-mail.git",
@@ -681,7 +681,7 @@
         },
         {
             "name": "pes/pes-model",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-model.git",
@@ -736,7 +736,7 @@
         },
         {
             "name": "pes/pes-router",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-router.git",
@@ -794,7 +794,7 @@
         },
         {
             "name": "pes/pes-session",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-session.git",
@@ -851,16 +851,16 @@
         },
         {
             "name": "pes/pes-view",
-            "version": "v8.30.0",
+            "version": "v8.30.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-view.git",
-                "reference": "4ee6f8ba47aa91e834a624bd78afba37608c11e1"
+                "reference": "f643c3afda45b75151b0c9dfefe3ea779aa0b0c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-view/zipball/4ee6f8ba47aa91e834a624bd78afba37608c11e1",
-                "reference": "4ee6f8ba47aa91e834a624bd78afba37608c11e1",
+                "url": "https://api.github.com/repos/box4pes/pes-view/zipball/f643c3afda45b75151b0c9dfefe3ea779aa0b0c1",
+                "reference": "f643c3afda45b75151b0c9dfefe3ea779aa0b0c1",
                 "shasum": ""
             },
             "require": {
@@ -902,7 +902,7 @@
                 "issues": "https://github.com/box4pes/pes-view/issues",
                 "source": "https://github.com/box4pes/pes-view"
             },
-            "time": "2026-10-20T14:42:47+00:00"
+            "time": "2026-12-21T15:56:17+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
@@ -4064,16 +4064,16 @@
         },
         {
             "name": "staabm/side-effects-detector",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/staabm/side-effects-detector.git",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163"
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/d8334211a140ce329c13726d4a715adbddd0a163",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163",
+                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/8436dff88fffa0ad10c9cb00adc79d2ce258032f",
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f",
                 "shasum": ""
             },
             "require": {
@@ -4082,11 +4082,10 @@
             },
             "require-dev": {
                 "phpstan/extension-installer": "^1.4.3",
-                "phpstan/phpstan": "^1.12.6",
+                "phpstan/phpstan": "^2",
                 "phpunit/phpunit": "^9.6.21",
-                "symfony/var-dumper": "^5.4.43",
-                "tomasvotruba/type-coverage": "1.0.0",
-                "tomasvotruba/unused-public": "1.0.0"
+                "symfony/var-dumper": "^5.4.43|| ^6.0 || ^7.0 || ^8.0",
+                "tomasvotruba/unused-public": "^2"
             },
             "type": "library",
             "autoload": {
@@ -4104,7 +4103,7 @@
             ],
             "support": {
                 "issues": "https://github.com/staabm/side-effects-detector/issues",
-                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.5"
+                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.6"
             },
             "funding": [
                 {
@@ -4112,7 +4111,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-20T05:08:20+00:00"
+            "time": "2026-12-21T06:49:43+00:00"
         },
         {
             "name": "symfony/console",
