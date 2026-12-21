@@ -135,8 +135,8 @@ class ConfigurationAuth extends ConfigurationConstants {
             # - uživatelé musí mít právo select k databázi s tabulkou uživatelských oprávnění
             # MySQL 5.6: délka jména max 16 znaků
 
-            'auth.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'single_login',  // nelze použít jméno uživatele použité pro db upgrade - došlo by k duplicitě jmen v build create
-            'auth.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'najdisicz003' : 'single_login',
+           'auth.db.account.everyone.name' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'single_login',  // nelze použít jméno uživatele použité pro db upgrade - došlo by k duplicitě jmen v build create
+            'auth.db.account.everyone.password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'single_login',
 
             'auth.logs.database.directory' => 'Logs/Auth',
             'auth.logs.database.file' => 'Database.log',

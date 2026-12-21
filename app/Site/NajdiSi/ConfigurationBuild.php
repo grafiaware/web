@@ -53,16 +53,16 @@ class ConfigurationBuild {
             #
             'build.config.users.everyone' =>
                 [
-                    'everyone_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_everyone',
-                    'everyone_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_everyone',
+                    'everyone_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_everyone',
+                    'everyone_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_everyone',
                 ],
             'build.config.users.granted' =>
                 [
-                    'authenticated_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_auth',
-                    'authenticated_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_auth',
-                    'administrator_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_admin',
-                    'administrator_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'XXXXXXXXXXX' : 'na_admin',
-                ],
+                    'authenticated_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_auth',
+                    'authenticated_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_auth',
+                    'administrator_user' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_admin',
+                    'administrator_password' => PES_RUNNING_ON_PRODUCTION_HOST ? 'revoluceorg001' : 'na_admin',
+               ],
             #
             ###################################
 
