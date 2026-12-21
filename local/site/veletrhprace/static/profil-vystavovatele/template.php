@@ -116,7 +116,9 @@ if (isset($loginAggregate)) {
         }
 
         //-------------- jobsy pro company tohoto representative
-        //TODO: odstranit předávání kontejneru - potřebuje ho vypis-pozic\pozice_2.php   
+        //TODO: odstranit předávání kontejneru - potřebuje ho vypis-pozic\pozice_2.php
+        // Prázdný seznam: $jobs musí existovat (job-list.php → repeat() nepřijme null).
+        $jobs = [];
         foreach ($jobModel->getCompanyJobList($idCompanyZPresenterPerson) as $job) {
             $jobs[] = array_merge( $job, ['container' => ${TemplateCompilerInterface::VARNAME_CONTAINER} /*, 
                                           'nameCompanyZPrezentera' => $companyNameZPresenterPerson */ ] ); 
