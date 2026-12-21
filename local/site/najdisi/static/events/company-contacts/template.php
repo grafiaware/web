@@ -56,10 +56,6 @@ use Component\ViewModel\StatusViewModel;
 
     <div>
     <div class="ui styled fluid accordion">   
-            
-        Vyžaduje přihlášení.    <?= isset($loginName)? " - přihlášen $loginName " : "" ; ?>   <br/>        
-        Firma (company): |*     <?= isset($company)? $company->getName() : "" ; ?> *|       
-            
             <div class="active title">
                 <i class="dropdown icon"></i>
                 Kontakty firmy <?= $company->getName(); ?>
