@@ -15,8 +15,8 @@ use Events\Middleware\Events\Controler\RepresentationControler;
 $hasRepreCompany = (bool) ($companyName ?? false);
 $mustSelectCompany = !$isAdministrator && (count($idCompanyArray) > 1);
 ?>
-<div class="ucet-nadpis">Firma</div>
-<div class="ucet-sekce">
+<div class="ui basic segment">
+    <div class="ui tiny header">Firma</div>
     <form class="ui form" method="POST" action="events/v1/representation">
         <?php if ($mustSelectCompany): ?>
             <?= Html::select(
@@ -27,7 +27,7 @@ $mustSelectCompany = !$isAdministrator && (count($idCompanyArray) > 1);
                     ['required' => true, 'onchange' => 'this.form.submit()'],
                     $placeholderValue) ?>
         <?php elseif ($hasRepreCompany): ?>
-            <p><i class="briefcase icon"></i><?= htmlspecialchars((string) $companyName) ?></p>
+            <div class="field"><i class="briefcase icon"></i><?= htmlspecialchars((string) $companyName) ?></div>
         <?php endif; ?>
         <?php if (!$mustSelectCompany || $hasRepreCompany): ?>
             <div class="ui toggle checkbox">

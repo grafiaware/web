@@ -25,65 +25,50 @@ $role = (string) ($userRole ?? '');
 $label = 'Můj účet – ' . (string) $userName;
 $adminCatalog = AdminCatalog::fromConfiguration();
 ?>
-<style>
-    .ucet-panel .ucet-spoustec { position: relative; padding: 4px !important; background: none !important; }
-    .ucet-panel .ucet-avatar { width: 34px; height: 34px; line-height: 34px; padding: 0 !important; margin: 0 !important;
-        font-size: 13px; text-align: center; letter-spacing: 0; }
-    .ucet-panel .ucet-avatar .icon { margin: 0; }
-    .ucet-panel .ucet-edit { position: absolute; right: -3px; bottom: -3px; margin: 0 !important; font-size: 11px;
-        background: #fff; border-radius: 50%; width: 17px; height: 17px; line-height: 17px; box-shadow: 0 0 0 1px #21ba45; }
-    .ucet-panel .menu { min-width: 260px; max-height: 80vh; overflow-y: auto; }
-    .ucet-panel .ucet-hlavicka { padding: 10px 12px 4px; }
-    .ucet-panel .ucet-hlavicka .jmeno { font-weight: bold; }
-    .ucet-panel .ucet-hlavicka .login { font-size: 12px; color: #767676; }
-    .ucet-panel .ucet-sekce { padding: 6px 12px; }
-    .ucet-panel .ucet-sekce > .button, .ucet-panel .ucet-sekce > form, .ucet-panel .ucet-sekce > p { margin-bottom: 6px; }
-    .ucet-panel .ucet-nadpis { font-size: 12px; color: #767676; text-transform: uppercase; padding: 6px 12px 0; }
-</style>
-<div class="logout ucet-panel">
-    <?php /* bez tabindex: Fomantic dropdown s tabindex otevře menu už při fokusu (mousedown) a následný klik ho hned zavře */ ?>
-    <div class="ui icon top left pointing dropdown button item ucet-spoustec"
-         aria-label="<?= $h($label) ?>" title="<?= $h($label) ?>">
-        <?php /* kolečko v obalu: Fomantic dropdown zachytí klik na přímého potomka .label (štítky vícenásobného výběru)
-                 a zastaví ho – panel by se neotevřel */ ?>
-        <span><span class="ui circular <?= $h($avatarColor) ?> label ucet-avatar" aria-hidden="true"><?= $initials !== '' ? $h($initials) : '<i class="user icon"></i>' ?></span></span>
-        <?php if ($editActive): ?>
-            <i class="green pencil alternate icon ucet-edit" title="Editace zapnutá" aria-label="Editace zapnutá"></i>
-        <?php endif; ?>
+<?php /* Vzhled jen třídami Fomantic: kolečko ui circular label, ukazatel editace ui floating label, záhlaví ui header,
+         bloky .message (odsazení položek menu dropdownu), komponenty editace v ui basic segment (vlastní šablony). */ ?>
+<div class="logout">
+    <?php /* bez tabindex a title: Fomantic dropdown s tabindex otevře menu už při fokusu a klik ho hned zavře;
+             title na celém dropdownu by se ukazoval jako nápověda u všech tlačítek v panelu */ ?>
+    <div class="ui icon top left pointing dropdown button item" aria-label="<?= $h($label) ?>">
+        <?php /* kolečko v obalu: Fomantic dropdown obsluhuje klik na přímé potomky .label (štítky výběru) */ ?>
+        <span>
+            <span class="ui circular <?= $h($avatarColor) ?> label" title="<?= $h($label) ?>" aria-hidden="true"><?= $initials !== '' ? $h($initials) : '<i class="fitted user icon"></i>' ?></span>
+            <?php if ($editActive): ?>
+                <span class="ui floating mini circular green label" title="Editace je zapnutá" aria-label="Editace je zapnutá"><i class="fitted pencil alternate icon"></i></span>
+            <?php endif; ?>
+        </span>
         <div class="menu">
-            <?php /* Fomantic dropdown menu otevře, jen když v něm je aspoň jedna .item (module.can.show → has.items);
-                     panel položky výběru nemá – prázdná skrytá .item jako ve staré nabídce (logout.php) */ ?>
+            <?php /* Fomantic dropdown otevře menu, jen když v něm je .item (nebo .message) – module.can.show(); skrytá
+                     prázdná .item jako ve staré nabídce pro jistotu */ ?>
             <span class="item" hidden aria-hidden="true"></span>
-            <div class="ucet-hlavicka">
-                <div class="jmeno"><?= $h($userName) ?></div>
+            <div class="ui small header">
+                <?= $h($userName) ?>
                 <?php if ((string) $displayName !== '' && (string) $loginName !== (string) $userName): ?>
-                    <div class="login"><?= $h($loginName) ?></div>
+                    <div class="sub header"><?= $h($loginName) ?></div>
                 <?php endif; ?>
             </div>
 
             <?php $areas = $adminCatalog->areasFor($role); /* #170 (ADR 004): Můj profil, Profil vystavovatele, Administrace */ ?>
-            <?php if ($areas): ?>
-            <div class="ucet-sekce">
-                <?php foreach ($areas as $area): ?>
-                    <a class="ui fluid black button" href="<?= $h(AdminCatalog::indexHref($area)) ?>"><?= $h($adminCatalog->areaButton($area)) ?></a>
-                <?php endforeach; ?>
-            </div>
-            <?php endif; ?>
+            <?php foreach ($areas as $area): ?>
+                <div class="message"><a class="ui fluid black button" href="<?= $h(AdminCatalog::indexHref($area)) ?>"><?= $h($adminCatalog->areaButton($area)) ?></a></div>
+            <?php endforeach; ?>
 
             <?php /* B1 (#234): den veletrhu */ ?>
             <?php if ($role === RoleEnum::VISITOR && $flags->isEnabled('vp.vstupenka')): ?>
-                <div class="ucet-sekce"><a class="ui fluid primary button" href="events/v1/ticket/page">Moje vstupenka</a></div>
+                <div class="message"><a class="ui fluid primary button" href="events/v1/ticket/page">Moje vstupenka</a></div>
             <?php elseif ($role === RoleEnum::STAFF && $flags->isEnabled('vp.obsluha')): ?>
-                <div class="ucet-sekce"><a class="ui fluid primary button" href="auth/v1/staff">Obsluha</a></div>
+                <div class="message"><a class="ui fluid primary button" href="auth/v1/staff">Obsluha</a></div>
             <?php elseif (in_array($role, [RoleEnum::REPRESENTATIVE, RoleEnum::EVENTS_ADMINISTRATOR], true) && $flags->isEnabled('vp.vstupenka')): ?>
-                <div class="ucet-sekce"><a class="ui fluid primary button" href="events/v1/scanner">Skener vstupenek</a></div>
+                <div class="message"><a class="ui fluid primary button" href="events/v1/scanner">Skener vstupenek</a></div>
             <?php endif; ?>
 
             <?php /* Editace – komponenty red a events (prázdné, když uživatel oprávnění nemá) */ ?>
             <?= Html::tag('div', ['class' => 'cascade', 'data-red-apiuri' => 'events/v1/component/representativeAction']) ?>
             <?= Html::tag('div', ['class' => 'cascade', 'data-red-apiuri' => 'red/v1/component/presentationAction']) ?>
 
-            <div class="ucet-sekce">
+            <div class="divider"></div>
+            <div class="message">
                 <?php include __DIR__ . '/ucet.php'; ?>
                 <form class="ui form" method="POST" action="">
                     <button class="ui fluid button" type="submit" name="logout" value="1" formtarget="_self" formaction="auth/v1/logout">
