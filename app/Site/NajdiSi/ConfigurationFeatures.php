@@ -39,6 +39,7 @@ class ConfigurationFeatures {
             'vp.zajem-email' => false,          // #173 – e-mail zástupcům firmy a potvrzení návštěvníkovi při odeslání zájmu o pozici
             'vp.administrace' => false,         // #170 (ADR 004) – administrace mimo menu Red: rozcestník events/v1/administrace, katalog v ConfigurationAdmin
             'vp.profily' => false,              // #170 (ADR 004) – profil návštěvníka a vystavovatele mimo menu Red: web/v1/navstevnik, web/v1/vystavovatel, tlačítka v panelu přihlášeného
+            'vp.panel-uzivatele' => false,      // A11 (#107) – panel „Můj účet“: kolečko s iniciálami, editační akce v panelu místo tlačítek v bloku přihlášení
         ];
     }
 }

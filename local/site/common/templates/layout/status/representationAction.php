@@ -1,6 +1,10 @@
 <?php
 use Pes\Core\Text\Html;
 use Events\Middleware\Events\Controler\RepresentationControler;
+if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.panel-uzivatele')) {
+    include __DIR__ . '/panel/representationAction.php';   // A11 (#107): v panelu „Můj účet“
+    return;
+}
 
 $hasRepreCompany = (bool) $companyName ?? false;
 $mustSelectCompany = !$isAdministrator && (count($idCompanyArray)>1);
