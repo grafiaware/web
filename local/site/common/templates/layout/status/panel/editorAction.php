@@ -7,8 +7,8 @@ use Red\Middleware\Redactor\Controler\PresentationActionControler;
 
 /** @var bool $editContent */
 ?>
-<div class="ucet-nadpis">Editace</div>
-<div class="ucet-sekce">
+<div class="ui basic segment">
+    <div class="ui tiny header">Editace</div>
     <form class="ui form" method="POST" action="red/v1/presentation/editoraction">
         <input type="hidden" name="hidden" value="hidden" />
         <div class="ui toggle checkbox">
