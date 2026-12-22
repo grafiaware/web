@@ -41,7 +41,8 @@ $adminCatalog = AdminCatalog::fromConfiguration();
     .ucet-panel .ucet-nadpis { font-size: 12px; color: #767676; text-transform: uppercase; padding: 6px 12px 0; }
 </style>
 <div class="logout ucet-panel">
-    <div class="ui icon top left pointing dropdown button item ucet-spoustec" role="button" tabindex="0"
+    <?php /* bez tabindex: Fomantic dropdown s tabindex otevře menu už při fokusu (mousedown) a následný klik ho hned zavře */ ?>
+    <div class="ui icon top left pointing dropdown button item ucet-spoustec"
          aria-label="<?= $h($label) ?>" title="<?= $h($label) ?>">
         <?php /* kolečko v obalu: Fomantic dropdown zachytí klik na přímého potomka .label (štítky vícenásobného výběru)
                  a zastaví ho – panel by se neotevřel */ ?>
@@ -50,6 +51,9 @@ $adminCatalog = AdminCatalog::fromConfiguration();
             <i class="green pencil alternate icon ucet-edit" title="Editace zapnutá" aria-label="Editace zapnutá"></i>
         <?php endif; ?>
         <div class="menu">
+            <?php /* Fomantic dropdown menu otevře, jen když v něm je aspoň jedna .item (module.can.show → has.items);
+                     panel položky výběru nemá – prázdná skrytá .item jako ve staré nabídce (logout.php) */ ?>
+            <span class="item" hidden aria-hidden="true"></span>
             <div class="ucet-hlavicka">
                 <div class="jmeno"><?= $h($userName) ?></div>
                 <?php if ((string) $displayName !== '' && (string) $loginName !== (string) $userName): ?>
