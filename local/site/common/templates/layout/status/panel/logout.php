@@ -41,7 +41,8 @@ $adminCatalog = AdminCatalog::fromConfiguration();
     .ucet-panel .ucet-nadpis { font-size: 12px; color: #767676; text-transform: uppercase; padding: 6px 12px 0; }
 </style>
 <div class="logout ucet-panel">
-    <div class="ui icon top left pointing dropdown button item ucet-spoustec" role="button" tabindex="0"
+    <?php /* bez tabindex: Fomantic dropdown s tabindex otevře menu už při fokusu (mousedown) a následný klik ho hned zavře */ ?>
+    <div class="ui icon top left pointing dropdown button item ucet-spoustec"
          aria-label="<?= $h($label) ?>" title="<?= $h($label) ?>">
         <?php /* kolečko v obalu: Fomantic dropdown zachytí klik na přímého potomka .label (štítky vícenásobného výběru)
                  a zastaví ho – panel by se neotevřel */ ?>
