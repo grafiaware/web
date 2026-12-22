@@ -66,8 +66,9 @@ class ConfigurationAdmin {
             ],
             'pages' => [
                 // Můj profil (návštěvník)
-                'profil' => ['title' => 'Profil, dokumenty a souhlas', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/profil-navstevnika'],
-                'program-a-losovani' => ['title' => 'Program, rezervace a losování', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'vp/vp-profil-navstevnika'],
+                'pracovni-udaje' => ['title' => 'Pracovní údaje a dokumenty', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/pracovni-udaje-navstevnika'],
+                'profil' => ['title' => 'Souhlas, stánky a losování', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/profil-navstevnika'],
+                'program-a-losovani' => ['title' => 'Program a rezervace', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'vp/vp-profil-navstevnika'],
                 'vstupenka' => ['title' => 'Moje vstupenka', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/ticket/page', 'feature' => 'vp.vstupenka'],
                 'muj-kod' => ['title' => 'Můj kód pro losování', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/mycode/page', 'feature' => 'vp.losovani'],
                 'navstivene-stanky' => ['title' => 'Navštívené stánky', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/visitor/stands', 'feature' => 'vp.stanek'],

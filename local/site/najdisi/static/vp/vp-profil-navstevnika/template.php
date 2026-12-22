@@ -80,7 +80,14 @@ if ($isVisitor) {
     }
     ?>
 
+    <?php
+    // Oblast Můj profil ($adminArea, ADR 004): návštěvník je vždy přihlášený – bez úvodních textů pro web (ty jsou pro
+    // stránku v menu Red); losování je na stránce „Souhlas, stánky a losování“, balíček údajů a dokumenty na stránce
+    // „Pracovní údaje a dokumenty“.
+    $vOblasti = isset($adminArea);
+    ?>
     <article class="paper">
+        <?php if (!$vOblasti): ?>
         <section>
             <headline>
                 <?php include "headline.php" ?>
@@ -89,11 +96,14 @@ if ($isVisitor) {
                 <?php include "perex.php" ?>
             </perex>
         </section>
+        <?php endif; ?>
         <section>
+            <?php if (!$vOblasti): ?>
             <content>
                 <?= $this->insert(ConfigurationCache::commonTemplates()['templates']."layout/info/zpravy.php", $zpravy) ?>
             </content>
-            <?php if ($losovaniZapnuto): ?>
+            <?php endif; ?>
+            <?php if ($losovaniZapnuto && !$vOblasti): ?>
             <content>
                 <?php include "content/losovani.php" ?>
             </content>

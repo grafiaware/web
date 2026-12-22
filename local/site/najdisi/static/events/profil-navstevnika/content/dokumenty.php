@@ -35,6 +35,10 @@ $documentTypes = [
             <?php if (isset($document)): ?>
                 <p>Uloženo: <b><?= htmlspecialchars((string) $document->getDocumentFilename()) ?></b>
                     (<?= number_format(strlen((string) $document->getContent()) / 1024, 0, ',', ' ') ?> kB)</p>
+                <p>
+                    <a class="ui basic button" href="<?= htmlspecialchars($baseAction . $type . '/file') ?>" target="_blank" rel="noopener"><i class="eye icon"></i>Zobrazit</a>
+                    <a class="ui basic button" href="<?= htmlspecialchars($baseAction . $type . '/file?stahnout=1') ?>"><i class="download icon"></i>Stáhnout</a>
+                </p>
             <?php else: ?>
                 <p>Zatím nenahráno.</p>
             <?php endif; ?>

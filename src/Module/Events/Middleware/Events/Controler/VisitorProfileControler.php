@@ -440,6 +440,34 @@ class VisitorProfileControler extends FrontControlerAbstract {
         return $this->redirectSeeLastGet($request);
     }
 
+    /** Přípony, které se smí zobrazit v prohlížeči (inline); ostatní se vždy stáhnou. */
+    private const INLINE_MIMETYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+    /**
+     * GET events/v1/visitorprofile/:parentId/doctype/:type/file[?stahnout=1] – zobrazení (PDF, obrázek) nebo stažení
+     * souboru z profilu. Smí jen vlastník profilu nebo administrátor (stejně jako výměna a smazání).
+     */
+    public function download(ServerRequestInterface $request, $parentId, $type) {
+        if (!$this->canEditProfileDocuments($parentId)) {
+            return (new ResponseFactory())->createResponse()->withStatus(403);
+        }
+        $visitorProfile = $this->visitorProfileRepo->get($parentId);
+        $document = isset($visitorProfile) ? $this->getRightDocument($visitorProfile, $type) : null;
+        if (!isset($document)) {
+            return (new ResponseFactory())->createResponse()->withStatus(404);
+        }
+        $mimetype = (string) ($document->getDocumentMimetype() ?: 'application/octet-stream');
+        $download = ($request->getQueryParams()['stahnout'] ?? null) !== null || !in_array($mimetype, self::INLINE_MIMETYPES, true);
+        $filename = (string) ($document->getDocumentFilename() ?: 'soubor');
+        $ascii = preg_replace('/[^A-Za-z0-9._-]+/', '_', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $filename) ?: 'soubor');
+        return $this->createStringOKResponse((string) $document->getContent())
+            ->withHeader('Content-Type', $mimetype)
+            ->withHeader('Content-Disposition', ($download ? 'attachment' : 'inline')
+                    . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($filename))
+            ->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader('Cache-Control', 'private, no-store');
+    }
+
     public function remove(ServerRequestInterface $request, $parentId, $type) {
         if (!$this->canEditProfileDocuments($parentId)) {
             $this->addFlashMessage("Chyba oprávnění. Soubor nesmazán.", FlashSeverityEnum::WARNING);
