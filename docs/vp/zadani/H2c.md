@@ -18,8 +18,9 @@ Tři části (Petr, 22. 12. 2026: samostatný balík pro práci s dokumenty):
 
 Návštěvník může mít v profilu až 5 souborů (každý nejvýše 10 MB), ne jen jeden životopis a jeden motivační dopis.
 Každý soubor má typ (životopis, motivační dopis, certifikát, reference, portfolio, jiný). Typ určuje, kde v profilu se
-nahrání nabízí: obvyklé typy mají vždy své místo (životopis, dopis), další typy si návštěvník vybere, nebo se nabízejí
-u části profilu, ke které patří (např. certifikát u vzdělání).
+nahrání nabízí: obvyklé typy mají vždy své místo (životopis, dopis), další typy si návštěvník vybere v „Přidat dokument“.
+Vazba dokumentu na část profilu (např. certifikát u vzdělání) se řeší až se strukturovaným profilem H2 (rozhodl Petr
+23. 12. 2026, varianta C).
 
 ## Rozsah
 
@@ -52,21 +53,20 @@ Tabulka `document` má sloupce `id`, `content` (mediumblob), `document_filename`
 | `title` | varchar(100) | název pro návštěvníka („Životopis“, „Certifikát“…) |
 | `offer_always` | tinyint(1) | 1 = profil vždy ukáže místo pro nahrání tohoto typu (životopis, dopis) |
 | `selectable` | tinyint(1) | 1 = typ jde vybrat v obecném „Přidat další dokument“ |
-| `profile_part` | varchar(30) NULL | část profilu, u které se nahrání nabízí: `education` (vzdělání), `skills` (dovednosti); NULL = jen sekce Dokumenty |
 | `max_count` | tinyint NULL | nejvýše souborů tohoto typu (cv 1, letter 1); NULL = bez omezení typu, platí jen celkový limit |
 | `job_request` | tinyint(1) | 1 = přikládá se k zájmu o pozici (dnes jen cv, letter) |
 | `sort` | smallint | pořadí v profilu |
 
 Navržené hodnoty:
 
-| code | title | offer_always | selectable | profile_part | max_count | job_request |
-|---|---|---|---|---|---|---|
-| cv | Životopis | 1 | 0 | NULL | 1 | 1 |
-| letter | Motivační dopis | 1 | 0 | NULL | 1 | 1 |
-| certificate | Certifikát, osvědčení | 0 | 1 | education | NULL | 0 |
-| reference | Reference, doporučení | 0 | 1 | NULL | NULL | 0 |
-| portfolio | Portfolio, ukázka práce | 0 | 1 | skills | NULL | 0 |
-| other | Jiný dokument | 0 | 1 | NULL | NULL | 0 |
+| code | title | offer_always | selectable | max_count | job_request |
+|---|---|---|---|---|---|
+| cv | Životopis | 1 | 0 | 1 | 1 |
+| letter | Motivační dopis | 1 | 0 | 1 | 1 |
+| certificate | Certifikát, osvědčení | 0 | 1 | NULL | 0 |
+| reference | Reference, doporučení | 0 | 1 | NULL | 0 |
+| portfolio | Portfolio, ukázka práce | 0 | 1 | NULL | 0 |
+| other | Jiný dokument | 0 | 1 | NULL | 0 |
 
 Číselník a jeho hodnoty se mění migrací (žádná administrace typů v tomto balíku).
 
@@ -164,9 +164,8 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
   zápis jen s udělenými souhlasy (C1).
 - Šablony:
   - stránka Můj profil → „Pracovní údaje a dokumenty“: místa pro typy s `offer_always`, pod nimi seznam dalších
-    dokumentů a „Přidat dokument“ s výběrem typů `selectable` (skryté, je-li dosaženo limitu 5),
-  - v balíčku pracovních údajů u části `profile_part` (vzdělání, dovednosti) odkaz „Přiložit certifikát / ukázku práce“
-    a seznam souborů toho typu s tlačítky Zobrazit, Stáhnout, Vyměnit, Odstranit.
+    dokumentů a „Přidat dokument“ s výběrem typů `selectable` (skryté, je-li dosaženo limitu 5); u každého souboru
+    tlačítka Zobrazit, Stáhnout, Vyměnit, Odstranit.
 - Zájem o pozici: beze změny (přikládá cv a letter, tj. typy s `job_request = 1`).
 
 ## Přepínač
@@ -179,14 +178,15 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
 
 1. Když návštěvník nahraje 5 souborů, pak volba „Přidat dokument“ zmizí a pokus o další nahrání skončí hláškou o limitu.
 2. Když nahraje druhý životopis, pak nahradí první (max_count 1).
-3. Když nahraje certifikát u vzdělání, pak se zobrazí u vzdělání i v seznamu dokumentů.
+3. Když nahraje certifikát (typ vybraný v „Přidat dokument“), pak se zobrazí v seznamu dalších dokumentů s typem a popisem.
 4. Když soubor smaže, pak zmizí z profilu i z `document`; zájmů o pozici, které už odeslal, se to netýká.
-5. Životopis a dopis nahrané před migrací jsou po migraci v profilu beze změny.
+5. Životopis a dopis nahrané před migrací jsou po migraci v profilu beze změny: migrace přidá do `visitor_profile_document`
+   odkaz na tentýž záznam v `document` (soubor se nekopíruje) a profil je ukáže jako Životopis a Motivační dopis.
 6. Cizí návštěvník ani firma soubor neotevře (403).
 
 ## Testy
 
-- Unit: kontrola limitů (celkem, `max_count`), výběr nabízených typů podle `offer_always` / `selectable` / `profile_part`.
+- Unit: kontrola limitů (celkem, `max_count`), výběr nabízených typů podle `offer_always` / `selectable`.
 - Integrační: `DocumentTypeRepo`, `VisitorProfileDocumentRepo`, migrace 3 spuštěná dvakrát.
 - Ruční postup: nahrát 5 souborů různých typů, výměna, smazání, zobrazení a stažení, test cizího přihlášení.
 
@@ -195,6 +195,7 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
 - 22. 12. 2026: návrh zadání (části 1–3). Kód zatím žádný; stránka „Pracovní údaje a dokumenty“ je v PR #331.
   První verze zobrazení a stažení (`GET …/doctype/:type/file`) byla v #331 a vrátila se do tohoto balíku – použije se
   podle schváleného tvaru API.
+- 23. 12. 2026: Petr zvolil variantu C – vazba na část profilu (dříve sloupec typu) vypuštěna, řeší se až s H2 (otázka 6).
 - Další krok: Petr rozhodne o API (kapitola *Revize API*) a o otázkách níže; pak část 1 a 3, po schválení DB část 2.
 
 ## Otevřené otázky
@@ -205,3 +206,5 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
 3. `max_allowed_packet` na produkčním MariaDB (≥ 16 MB)? Zjistí Petr / ověří Build panel.
 4. Limit 5 pro všechny, nebo počítat cv a dopis zvlášť (5 dalších + cv + dopis)?
 5. API: souhlas s tvarem `…/document/:documentId` a s tím, že zájem o pozici dostane jen routu pro čtení souboru?
+6. Vazba dokumentu na část profilu (certifikát ke konkrétnímu vzdělání) – až se strukturovaným profilem H2; pak spíš
+   vazba na záznam části profilu než atribut typu.
