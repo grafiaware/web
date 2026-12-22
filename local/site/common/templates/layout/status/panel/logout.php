@@ -51,6 +51,9 @@ $adminCatalog = AdminCatalog::fromConfiguration();
             <i class="green pencil alternate icon ucet-edit" title="Editace zapnutá" aria-label="Editace zapnutá"></i>
         <?php endif; ?>
         <div class="menu">
+            <?php /* Fomantic dropdown menu otevře, jen když v něm je aspoň jedna .item (module.can.show → has.items);
+                     panel položky výběru nemá – prázdná skrytá .item jako ve staré nabídce (logout.php) */ ?>
+            <span class="item" hidden aria-hidden="true"></span>
             <div class="ucet-hlavicka">
                 <div class="jmeno"><?= $h($userName) ?></div>
                 <?php if ((string) $displayName !== '' && (string) $loginName !== (string) $userName): ?>
