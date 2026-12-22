@@ -1,5 +1,9 @@
 <?php
 use Red\Middleware\Redactor\Controler\PresentationActionControler;
+if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.panel-uzivatele')) {
+    include __DIR__ . '/panel/editorAction.php';   // A11 (#107): v panelu „Můj účet“
+    return;
+}
 ?>
 
     <input type="hidden" name="hidden" value="hidden" /> 
