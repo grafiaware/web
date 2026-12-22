@@ -18,7 +18,8 @@ final class ArgvParser
      *   sync_delete: bool,
      *   execute: bool,
      *   confirm: bool,
-     *   transport: ?string
+     *   transport: ?string,
+     *   force_vendor: bool
      * }
      */
     public static function parse(array $argv): array
@@ -31,6 +32,7 @@ final class ArgvParser
             'execute' => false,
             'confirm' => false,
             'transport' => null,
+            'force_vendor' => false,
         ];
 
         // Bez args (IDE Run): bezpečný default = dry-run
@@ -70,6 +72,10 @@ final class ArgvParser
             }
             if (str_starts_with($arg, '--transport=')) {
                 $opts['transport'] = strtolower(substr($arg, strlen('--transport=')));
+                continue;
+            }
+            if ($arg === '--force-vendor') {
+                $opts['force_vendor'] = true;
                 continue;
             }
         }

@@ -247,8 +247,11 @@ Menu Red zůstane jen pro redakční obsah. Stránky profilu návštěvníka (do
   **tlačítko v panelu přihlášeného** (Můj profil, Profil vystavovatele, Administrace – podle toho, kde má role stránky).
 - Rozcestník oblasti: obsah `events/v1/administrace/a__{oblast}`, menu `events/v1/administracemenu/a__{oblast}`.
   Obsahové a menu routy modulů nemají přepínač na routě – hlídá katalog (vypnutá oblast = hláška místo obsahu).
-- **Profil návštěvníka** (visitor): Profil, dokumenty a souhlas (`events/profil-navstevnika`); Program, rezervace a
-  losování (`vp/vp-profil-navstevnika`); odkazy Moje vstupenka, Můj kód pro losování, Navštívené stánky.
+- **Profil návštěvníka** (visitor): Pracovní údaje a dokumenty (`events/pracovni-udaje-navstevnika` – balíček pracovních
+  údajů, životopis a dopis); Souhlas, stánky a losování (`events/profil-navstevnika`); Program a rezervace
+  (`vp/vp-profil-navstevnika`); odkazy Moje vstupenka, Můj kód pro losování, Navštívené stánky.
+- Šablona ze static dostane v oblasti proměnné `$adminArea` a `$adminPage`. Podle nich vynechá obsah, který patří jen
+  do menu Red (úvodní texty pro nepřihlášené) nebo který je v oblasti na jiné stránce. V menu Red se šablona nemění.
 - **Profil vystavovatele** (representative): Profil firmy (`events/profil-firmy`), Prezentace a odkazy
   (`vp/vp-profil-vystavovatele`), Adresa firmy, Kontakty firmy, Zástupci firmy, Pozice firmy, Zařazení pozic (tagy);
   odkazy Skener na stánku, Kontakty ze stánku.

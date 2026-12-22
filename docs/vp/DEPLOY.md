@@ -14,6 +14,7 @@ Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po u
 | `.env.deploy.example` | Šablona credentials přes env (`DEPLOY_FTP_*`, volitelně `DEPLOY_SFTP_*`, per-profil `DEPLOY_NAJDISI_TEST_*`). Zkopírovat na **`.env.deploy`** (gitignore) a načíst do shellu, nebo credentials doplnit přímo do `deploy.local.php`. |
 | `deploy.example.yaml` | Dokumentační zrcadlo PHP configu (stejné profily). **Provozní načítání je jen z PHP** — bez závislosti na YAML parseru. |
 | `deploy.local.yaml` | V `.gitignore` jako alternativa pro secrets; tool ji nečte. Použijte `deploy.local.php`. |
+| `deploy.vendor-lock.json` | Lokální stav hashe `composer.lock` po úspěšném nahrání `vendor/` na testovací cíl. Vedle `deploy.local.php`, v `.gitignore`, na hosting se neposílá. |
 
 ### Skript a kód
 
@@ -24,7 +25,9 @@ Mimo webový runtime a mimo Build panel — Build zůstává pro migrace DB po u
 | `src/Deploy/Cli/ProgressOutput.php` | Průběžný stdout (connecting…, nahráno N/M) s `fflush` — ostrý běh nevypadá jako hang po hlavičce. |
 | `src/Deploy/Config/DefaultPathSets.php` | Výchozí include + exclude/protect; mapování site slug → složky; exclude ostatních per-site adresářů. |
 | `src/Deploy/Plan/PathRules.php` | Rozhoduje include/exclude/protect vůči relativní cestě. |
-| `src/Deploy/Plan/FileManifest.php` | Sestaví seznam lokálních souborů k uploadu podle `PathRules`. |
+| `src/Deploy/Plan/FileManifest.php` | Sestaví seznam lokálních souborů k uploadu podle `PathRules`. Manifest zůstává celý i když se `vendor/` v tomto běhu přeskakuje. |
+| `src/Deploy/Plan/VendorUploadPlanner.php` | Na testu rozhodne, zda nahrát `vendor/`, podle hashe `composer.lock` a uloženého stavu cíle. Produkce `vendor/` vždy nahrává celý. |
+| `src/Deploy/Plan/VendorLockStore.php` | Čte a zapisuje `deploy.vendor-lock.json` (profil, host, port, `remote_root`, hash). |
 
 ### Mapa site složek (profil = jedna site)
 
@@ -82,12 +85,30 @@ Ostrý upload (FTP credentials v `deploy.local.php` nebo env z `.env.deploy.exam
 php scripts/deploy.php --profile=najdisi-test
 ```
 
-Po hlavičce profilu uvidíte `Připojuji se k FTP …`, pak `Nahráno N/M` (každých 25 souborů).
+Po hlavičce profilu uvidíte řádek `Vendor: nahraje se` nebo `Vendor: přeskočí se` a důvod, pak `Připojuji se k FTP …` a `Nahráno N/M` (každých 25 souborů). `N` je počet souborů, které se v tomto běhu opravdu nahrávají.
 Finální `=== Deploy report ===` přijde až po dokončení — do té doby je průběh v těchto řádcích.
 
-**Tip při „visí po počtu souborů“:** nejdřív `--dry-run` (ověří manifest bez FTP), nebo dočasně zúžit `include` v `deploy.local.php` (např. jen `app/` + `public/site/najdisi/`) — plný manifest včetně `vendor/` má tisíce souborů a první upload trvá dlouho i když běží.
+**Tip při „visí po počtu souborů“:** nejdřív `--dry-run` (ověří manifest bez FTP). První ostrý běh a běh po změně `composer.lock` pořád nahrává celý `vendor/` a trvá dlouho. Další testovací běh se stejným hashem locku `vendor/` přeskočí.
 
 FTP timeout (default 90 s) nastavíte v credentials profilu klíčem `timeout`.
+
+## Vendor na testu (hash composer.lock)
+
+Jen profil s `environment` = `test` (například `najdisi-test`). Produkční profil včetně `najdisi-production` nahrává `vendor/` celý jako dřív.
+
+1. Spočítá se SHA-256 souboru `composer.lock`. Obsah `vendor/` se nehashuje.
+2. Cíl je profil, host, port a `remote_root`. Jiný cíl znamená žádný minulý přenos a `vendor/` se nahraje celý.
+3. `vendor/` se na testu přeskočí jen když v `deploy.vendor-lock.json` je hash pro tento cíl a shoduje se s aktuálním `composer.lock`.
+4. Hash se zapíše až po ostrém běhu bez chyby `put`, ve kterém se `vendor/` opravdu nahrál. Dry-run stav nezapisuje. Po chybě nebo přerušení další běh `vendor/` nahraje znovu celý.
+5. Zbytek manifestu se nahrává celý. Sync-delete porovnává remote s celým manifestem, takže přeskočený `vendor/` není orphan.
+
+Vynucení plného nahrání vendoru na testu (oprava `vendor/` bez změny locku, nebo po zásahu na hostingu):
+
+```bash
+php scripts/deploy.php --profile=najdisi-test --force-vendor
+```
+
+Bez `vendor/autoload.php` skript skončí před uploadem. Shodu nainstalovaného `vendor/` s `composer.lock` tool zvlášť neověřuje: před deployem spusťte `composer install --no-dev`. Když se lock změní a vendor ne, nahraje se to, co ve `vendor/` leží.
 
 ## Sync-delete (opt-in)
 
@@ -159,7 +180,9 @@ Mimo mazání i když lokálně chybí: `active-site.php`, `*.local.php`, secret
 ## IDE Run
 
 Bez argumentů: default profil z configu (`najdisi-test`) + `--dry-run`.
+Dry-run spočítá hash `composer.lock` a vypíše, zda by se `vendor/` nahrál. Stav `deploy.vendor-lock.json` nezapisuje.
 V IDE nastavte Working directory na kořen repa a Run File na `scripts/deploy.php`.
+Plné nahrání vendoru na testu: argument `--force-vendor`.
 
 ## Po uploadu
 

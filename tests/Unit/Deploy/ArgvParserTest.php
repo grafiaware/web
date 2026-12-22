@@ -18,6 +18,18 @@ final class ArgvParserTest extends TestCase
         $this->assertTrue($opts['dry_run']);
         $this->assertNull($opts['profile']);
         $this->assertFalse($opts['sync_delete']);
+        $this->assertFalse($opts['force_vendor']);
+    }
+
+    public function testParsesForceVendor(): void
+    {
+        $opts = ArgvParser::parse([
+            'scripts/deploy.php',
+            '--profile=najdisi-test',
+            '--force-vendor',
+        ]);
+        $this->assertTrue($opts['force_vendor']);
+        $this->assertFalse($opts['dry_run']);
     }
 
     public function testParsesFlags(): void

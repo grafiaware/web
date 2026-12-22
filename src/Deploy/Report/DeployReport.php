@@ -124,6 +124,13 @@ final class DeployReport
                 $lines[] = '  ↑ ' . $path;
             }
         }
+        if ($this->skipped !== []) {
+            $lines[] = '';
+            $lines[] = '-- Přeskočeno --';
+            foreach ($this->skipped as $path) {
+                $lines[] = '  · ' . $path;
+            }
+        }
         if ($this->wouldDelete !== []) {
             $lines[] = '';
             $lines[] = '-- Kandidáti na smazání --';

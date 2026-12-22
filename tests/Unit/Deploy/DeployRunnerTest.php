@@ -80,6 +80,55 @@ final class DeployRunnerTest extends TestCase
         $this->assertSame('ok', $report->status());
     }
 
+    public function testSkippedVendorIsNotUploadedAndNotOrphan(): void
+    {
+        $transport = new RecordingTransport(['app/ok.php', 'vendor/autoload.php', 'app/orphan.php']);
+        $rules = new PathRules(['app/', 'vendor/'], [], []);
+        $profile = new DeployProfile(
+            'najdisi-test',
+            'najdisi',
+            EnvironmentKind::Test,
+            'revoluce.org',
+            'ftp',
+            $rules,
+            ['host' => 'x', 'user' => 'u', 'password' => 'p'],
+        );
+        $tmpApp = sys_get_temp_dir() . '/deploy-ok-' . bin2hex(random_bytes(2)) . '.php';
+        $tmpVendor = sys_get_temp_dir() . '/deploy-vendor-' . bin2hex(random_bytes(2)) . '.php';
+        file_put_contents($tmpApp, 'ok');
+        file_put_contents($tmpVendor, 'vendor');
+        $manifest = new FileManifest([
+            'app/ok.php' => $tmpApp,
+            'vendor/autoload.php' => $tmpVendor,
+        ]);
+        $plan = new DeployPlan(
+            $profile,
+            $manifest,
+            false,
+            SyncDeleteMode::Execute,
+            true,
+            false,
+            'hash composer.lock se shoduje s minulým úspěšným přenosem na tento cíl',
+        );
+
+        $stream = fopen('php://memory', 'r+');
+        self::assertNotFalse($stream);
+        $progress = new \Deploy\Cli\ProgressOutput($stream, uploadEvery: 1);
+        $report = (new DeployRunner($transport, $progress))->run($plan);
+        rewind($stream);
+        $out = (string) stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertSame(['app/ok.php'], $transport->puts);
+        $this->assertNotContains('vendor/autoload.php', $transport->puts);
+        $this->assertContains('app/orphan.php', $transport->deletes);
+        $this->assertNotContains('vendor/autoload.php', $transport->deletes);
+        $this->assertNotContains('vendor/autoload.php', $report->wouldDelete());
+        $this->assertStringContainsString('Nahrávám 1 souborů…', $out);
+        $this->assertStringContainsString('Přeskočeno', $report->render());
+        $this->assertSame('ok', $report->status());
+    }
+
     public function testProductionConfirmRequiredWithoutConfirm(): void
     {
         $transport = new RecordingTransport(['app/ok.php', 'app/orphan.php']);
