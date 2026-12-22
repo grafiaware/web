@@ -43,7 +43,9 @@ $adminCatalog = AdminCatalog::fromConfiguration();
 <div class="logout ucet-panel">
     <div class="ui icon top left pointing dropdown button item ucet-spoustec" role="button" tabindex="0"
          aria-label="<?= $h($label) ?>" title="<?= $h($label) ?>">
-        <span class="ui circular <?= $h($avatarColor) ?> label ucet-avatar" aria-hidden="true"><?= $initials !== '' ? $h($initials) : '<i class="user icon"></i>' ?></span>
+        <?php /* kolečko v obalu: Fomantic dropdown zachytí klik na přímého potomka .label (štítky vícenásobného výběru)
+                 a zastaví ho – panel by se neotevřel */ ?>
+        <span><span class="ui circular <?= $h($avatarColor) ?> label ucet-avatar" aria-hidden="true"><?= $initials !== '' ? $h($initials) : '<i class="user icon"></i>' ?></span></span>
         <?php if ($editActive): ?>
             <i class="green pencil alternate icon ucet-edit" title="Editace zapnutá" aria-label="Editace zapnutá"></i>
         <?php endif; ?>
