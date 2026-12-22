@@ -167,11 +167,13 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 - **DEP-10:** šablona/docs — `commonExcludes($site)` bere slug z profilu; migrace starého `deploy.local.php` v `DEPLOY.md`.  
 - **DEP-11:** FTP `remote_root` — chdir kandidáti (relativní + absolutní + PWD), zachování leading `/`, lepší chybová hláška (CWD + listing); docs v `DEPLOY.md`.  
 - **DEP-12:** ostrý běh po hlavičce vypadal jako hang — chyběl progress (`Připojuji se…`, `Nahráno N/M` + flush), report až na konci; FTP timeout konfigurovatelný (`credentials.timeout`, default 90); cache známých FTP složek při mkdir.
+- **Vendor na testu:** `vendor/` se na testovacím profilu nahraje jen když chybí uložený hash `composer.lock`, nebo se hash liší od minulého úspěšného přenosu na tentýž cíl (profil, host, port, `remote_root`) z tohoto stroje. Hash se ukládá lokálně do `deploy.vendor-lock.json` až po úspěšném nahrání. Produkce nahrává `vendor/` dál celý. Vynucení: `--force-vendor`.
 
 **Další krok:**  
 1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — po DEP-11/12 zkusit `remote_root` = `revoluce.org` (případně `/revoluce.org`); dry-run, upload (sledovat progress), sync-delete dry-run list.  
-2. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
-3. Po ověření na `master-vp` → sloučení do `master`.
+2. Na testu ověřit druhý běh se stejným `composer.lock` (vendor se přeskočí) a `--force-vendor` (vendor se nahraje znovu). Produkční profil musí vendor nahrát celý.  
+3. Provozní SFTP config (až po vývojové horečce); CRON.* oddělený cíl later.  
+4. Po ověření na `master-vp` → sloučení do `master`.
 
 ## Otevřené otázky
 

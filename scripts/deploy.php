@@ -8,6 +8,7 @@
  *       # IDE Run default: profil z configu (najdisi-test) + --dry-run
  *   php scripts/deploy.php --profile=najdisi-test --dry-run
  *   php scripts/deploy.php --profile=najdisi-test
+ *   php scripts/deploy.php --profile=najdisi-test --force-vendor
  *   php scripts/deploy.php --profile=najdisi-test --sync-delete
  *   php scripts/deploy.php --profile=najdisi-test --sync-delete --execute
  *   php scripts/deploy.php --profile=najdisi-production --sync-delete --execute --confirm
@@ -24,7 +25,10 @@ use Deploy\Config\ConfigLoader;
 use Deploy\DeployRunner;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\FileManifest;
+use Deploy\Plan\EnvironmentKind;
 use Deploy\Plan\SyncDeleteMode;
+use Deploy\Plan\VendorLockStore;
+use Deploy\Plan\VendorUploadPlanner;
 use Deploy\Transport\FtpTransport;
 use Deploy\Transport\TransportFactory;
 
@@ -44,9 +48,12 @@ if ($opts['help']) {
     echo <<<HELP
 Deploy souborů na hosting (FTP provoz teď; SFTP kód připraven).
 
-  php scripts/deploy.php [--profile=ID] [--dry-run] [--sync-delete] [--execute] [--confirm] [--transport=ftp|sftp]
+  php scripts/deploy.php [--profile=ID] [--dry-run] [--sync-delete] [--execute] [--confirm] [--transport=ftp|sftp] [--force-vendor]
 
 Bez argumentů (IDE Run): default profil z konfigurace + dry-run.
+
+Na testu se vendor/ nahraje jen při změně hashe composer.lock (nebo s --force-vendor).
+Produkční profil nahrává vendor/ vždy celý.
 
 Před deployem: composer install --no-dev
 Konfigurace: zkopírujte deploy.example.php → deploy.local.php (nebo nastavte env).
@@ -73,12 +80,25 @@ try {
     }
 
     $manifest = FileManifest::buildFromProjectRoot($projectRoot, $profile->pathRules());
+    $composerLockHash = '';
+    if ($profile->environment() === EnvironmentKind::Test) {
+        $composerLockHash = VendorUploadPlanner::hashComposerLock($projectRoot);
+    }
+    $vendorPlanner = new VendorUploadPlanner(VendorLockStore::inProjectRoot($projectRoot));
+    $vendorDecision = $vendorPlanner->decide(
+        profile: $profile,
+        composerLockSha256: $composerLockHash,
+        forceVendor: $opts['force_vendor'],
+        transportOverride: $opts['transport'],
+    );
     $plan = new DeployPlan(
         profile: $profile,
         manifest: $manifest,
         dryRun: $opts['dry_run'],
         syncDeleteMode: $syncMode,
         confirmed: $opts['confirm'],
+        uploadVendor: $vendorDecision->uploadVendor(),
+        vendorSkipReason: $vendorDecision->uploadVendor() ? '' : $vendorDecision->reason(),
     );
 
     $progress = new ProgressOutput();
@@ -90,12 +110,15 @@ try {
         $opts['transport'] ?? $profile->transport(),
         $profile->remoteRoot(),
     ));
+    $uploadCount = count($plan->uploadEntries());
     $progress->line(sprintf(
-        'Režim: dry-run=%s, sync-delete=%s, souborů v manifestu=%d',
+        'Režim: dry-run=%s, sync-delete=%s, souborů v manifestu=%d, k nahrání=%d',
         $plan->isDryRun() ? 'ano' : 'ne',
         $plan->syncDeleteMode()->value,
         $manifest->count(),
+        $uploadCount,
     ));
+    $progress->line($vendorDecision->summaryLine());
 
     if ($manifest->count() === 0) {
         fwrite(STDERR, "Manifest je prázdný — zkontrolujte include cesty a composer install.\n");
@@ -106,15 +129,22 @@ try {
     if ($plan->isDryRun() && $plan->syncDeleteMode() === SyncDeleteMode::Off) {
         $progress->line('=== Deploy report ===');
         $progress->line('Status: dry-run');
+        $skipped = $manifest->count() - $uploadCount;
         $progress->line(sprintf(
-            'Upload: 0 nahráno, %d plánováno (dry-run), 0 přeskočeno',
-            $manifest->count(),
+            'Upload: 0 nahráno, %d plánováno (dry-run), %d přeskočeno',
+            $uploadCount,
+            $skipped,
         ));
         $progress->line('Delete: 0 smazáno, 0 kandidátů (dry-run/confirm), 0 protected');
+        if (!$vendorDecision->uploadVendor()) {
+            $progress->line('');
+            $progress->line('-- Přeskočeno --');
+            $progress->line('  · vendor/ (' . $vendorDecision->reason() . ', souborů ' . $skipped . ')');
+        }
         $progress->line('');
         $progress->line('-- Plán uploadu --');
         $n = 0;
-        foreach ($manifest->remotePaths() as $path) {
+        foreach (array_keys($plan->uploadEntries()) as $path) {
             $n++;
             // Streamovat — nebufferovat celý plán (~tisíce řádků) před prvním výpisem
             echo '  + ' . $path . "\n";
@@ -137,6 +167,17 @@ try {
     $report = $runner->run($plan);
     echo $report->render();
     fflush(STDOUT);
+
+    // Hash jen po ostrém testovacím běhu bez chyby put. Přerušení sem nedojde a stav nezapíše.
+    if (
+        $vendorDecision->rememberHashAfterSuccess()
+        && !$plan->isDryRun()
+        && $report->errors() === []
+        && VendorUploadPlanner::vendorFileCount($manifest) > 0
+    ) {
+        $vendorPlanner->rememberSuccessfulUpload($profile, $composerLockHash, $opts['transport']);
+        $progress->line('Vendor: hash composer.lock uložen po úspěšném nahrání vendoru.');
+    }
 
     if ($report->status() === 'confirm-required') {
         fwrite(STDERR, "Sync-delete čeká na --confirm (a --execute pro ostré mazání).\n");
