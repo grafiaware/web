@@ -9,9 +9,9 @@ use Pes\Core\Text\Text;
 ?>
 
 <?php if (isset($adminMenu)): /* #170 (ADR 004): administrace a profily – úzká hlavička bez banneru, nadpis oblasti, odkaz zpět na web */ ?>
-            <div class="ui segment" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 1em;">
-                <span class="ui large header" style="margin: 0;"><?= $adminTitle ?? 'Administrace' ?></span>
-                <a class="ui button" href="index.php"><i class="arrow left icon"></i>Zpět na web</a>
+            <div class="ui clearing segment">
+                <a class="ui right floated button" href="index.php"><i class="arrow left icon"></i>Zpět na web</a>
+                <h2 class="ui left floated header"><?= $adminTitle ?? 'Administrace' ?></h2>
             </div>
 <?php else: ?>
             <a href="index.php" class="header-pc"><img class="logo-najdisi" src="layout-images/VPV_2025_webovy_banner2.jpg" width="100%" height="370"/></a>
