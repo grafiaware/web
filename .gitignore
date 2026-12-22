@@ -4,6 +4,8 @@
 deploy.local.php
 deploy.local.yaml
 deploy.local.*
+deploy.vendor-lock.json
+deploy.vendor-lock.json.tmp
 /nbproject/private/
 /public/site/common/css/
 /node_modules/

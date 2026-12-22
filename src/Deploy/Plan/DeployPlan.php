@@ -17,6 +17,8 @@ final class DeployPlan
         private readonly bool $dryRun,
         private readonly SyncDeleteMode $syncDeleteMode,
         private readonly bool $confirmed,
+        private readonly bool $uploadVendor = true,
+        private readonly string $vendorSkipReason = '',
     ) {
     }
 
@@ -43,6 +45,27 @@ final class DeployPlan
     public function isConfirmed(): bool
     {
         return $this->confirmed;
+    }
+
+    public function uploadVendor(): bool
+    {
+        return $this->uploadVendor;
+    }
+
+    public function vendorSkipReason(): string
+    {
+        return $this->vendorSkipReason;
+    }
+
+    /**
+     * Soubory, které se v tomto běhu opravdu nahrávají.
+     * Manifest zůstává celý, aby sync-delete nepovažoval přeskočený vendor za orphan.
+     *
+     * @return array<string, string> remoteRelative => localAbsolute
+     */
+    public function uploadEntries(): array
+    {
+        return VendorUploadPlanner::uploadEntries($this->manifest, $this->uploadVendor);
     }
 
     /**
