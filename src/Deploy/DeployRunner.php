@@ -7,6 +7,7 @@ namespace Deploy;
 use Deploy\Cli\ProgressOutput;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\SyncDeleteMode;
+use Deploy\Plan\VendorUploadPlanner;
 use Deploy\Report\DeployReport;
 use Deploy\Transport\TransportInterface;
 
@@ -28,8 +29,17 @@ final class DeployRunner
         $needsRemote = !$plan->isDryRun() || $plan->syncDeleteMode() !== SyncDeleteMode::Off;
 
         if ($plan->isDryRun()) {
-            foreach ($manifest->remotePaths() as $remote) {
+            foreach ($plan->uploadEntries() as $remote => $_local) {
                 $report->markWouldUpload($remote);
+            }
+            if (!$plan->uploadVendor()) {
+                $skipped = VendorUploadPlanner::vendorFileCount($manifest);
+                $report->markSkipped(
+                    'vendor/',
+                    $plan->vendorSkipReason() !== ''
+                        ? $plan->vendorSkipReason() . ', souborů ' . $skipped
+                        : 'souborů ' . $skipped,
+                );
             }
         }
 
@@ -48,7 +58,15 @@ final class DeployRunner
 
         try {
             if (!$plan->isDryRun()) {
-                $entries = $manifest->entries();
+                $entries = $plan->uploadEntries();
+                if (!$plan->uploadVendor()) {
+                    $report->markSkipped(
+                        'vendor/',
+                        $plan->vendorSkipReason() !== ''
+                            ? $plan->vendorSkipReason()
+                            : 'přeskočeno',
+                    );
+                }
                 $this->progress?->uploadStart(count($entries));
                 foreach ($entries as $remote => $local) {
                     try {

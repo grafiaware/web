@@ -37,6 +37,9 @@ if ($isVisitor) {
     if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.losovani')) {
         include __DIR__ . '/../../vp/vp-profil-navstevnika/content/losovani.php';
     }
+    // Balíček pracovních údajů a životopis s dopisem: v oblasti Můj profil samostatná stránka
+    // (static/events/pracovni-udaje-navstevnika); v menu Red zůstávají tady
+    if (!isset($adminArea)) {
 echo Html::tag('div',
         [
             'class'=>'cascade',
@@ -46,6 +49,7 @@ echo Html::tag('div',
     // #180 (příprava): životopis a motivační dopis – jednoduchý formulář do rozhodnutí o UI (#170, Z15)
     if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty')) {
         include __DIR__ . '/content/dokumenty.php';
+    }
     }
 } else {
     echo Html::tag('div', ["class"=>"ui blue segment"],

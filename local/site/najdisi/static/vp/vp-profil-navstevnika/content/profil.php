@@ -15,7 +15,7 @@ use Pes\Core\Text\Html;
         <div class="ui stackable centered grid">
             <div class="column">
                 <div class="ui styled fluid accordion">
-                    <?php if( $role!== RoleEnum::REPRESENTATIVE)
+                    <?php if( $role!== RoleEnum::REPRESENTATIVE && !isset($adminArea))   // v oblasti Můj profil: stránka Pracovní údaje a dokumenty
                         {include ConfigurationCache::eventTemplates()['templates'].'visitor-data/osobni-udaje-profil.php';} ?>
                     
                     <?= '';//$this->insert(__DIR__.'/profil/igelitka.php', $igelitka); ?>

@@ -96,7 +96,9 @@ abstract class AdminPageControlerAbstract extends PresentationFrontControlerAbst
         $definition = $catalog->page($key);
         $templateFile = rtrim(ConfigurationCache::componentControler()['static'] ?? '', '/') . '/'
                 . trim((string) $definition['template'], '/') . '/template.php';
-        return $this->createStringOKResponse($this->render($templateFile, ['container' => $this->container]))
+        // $adminArea / $adminPage: šablona ze static pozná, že je v oblasti (administrace, Můj profil…), ne v menu Red
+        return $this->createStringOKResponse($this->render($templateFile,
+                ['container' => $this->container, 'adminArea' => (string) $definition['area'], 'adminPage' => $key]))
                 ->withHeader('Cache-Control', 'no-store');
     }
 
