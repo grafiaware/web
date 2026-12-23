@@ -103,7 +103,12 @@ final class SessionUnlockPolicy {
     }
 
     /**
-     * Ukládat lastGet resource path (ne cascade fragmenty ani background JSON fetch).
+     * Konce cest GET, které vracejí soubor (dokument H2c/H2d, CSV exporty), ne stránku – neukládají se jako lastGet.
+     */
+    public const NO_LAST_GET_PATH_SUFFIXES = ['/file', '/csv', '-csv'];
+
+    /**
+     * Ukládat lastGet resource path (ne cascade fragmenty, background JSON fetch ani stažení souboru).
      *
      * GET s Accept: application/json (bez text/html) je typicky fetch – např. F1 ping
      * `events/v1/source` z vp-zdroj.js. Nesmí přepsat lastGet, jinak login/POST přes
@@ -112,6 +117,12 @@ final class SessionUnlockPolicy {
     public function shouldRecordLastGet(ServerRequestInterface $request): bool {
         if ($request->getMethod() !== 'GET' || $request->hasHeader(self::CASCADE_HEADER)) {
             return false;
+        }
+        $path = rtrim($request->getUri()->getPath(), '/');
+        foreach (self::NO_LAST_GET_PATH_SUFFIXES as $suffix) {
+            if (str_ends_with($path, $suffix)) {
+                return false;   // stažení souboru není stránka – redirectSeeLastGet by vedl na soubor (po smazání 404)
+            }
         }
         $accept = $request->getHeaderLine('Accept');
         if ($accept !== ''
