@@ -74,6 +74,17 @@ final class SessionUnlockPolicyTest extends TestCase
         $this->assertFalse($this->policy->shouldRecordLastGet($this->request('POST', '/home', [])));
     }
 
+    /** H2c: zobrazení / stažení dokumentu a CSV export nesmí přepsat lastGet (po smazání dokumentu redirect na 404). */
+    public function testShouldNotRecordLastGetForFileDownloads(): void
+    {
+        foreach (['/events/v1/visitorprofile/visitor/document/164/file', '/events/v1/job/5/jobrequest/visitor/document/7/file',
+                  '/events/v1/admin/scans/csv', '/events/v1/promo-csv'] as $path) {
+            $this->assertFalse($this->policy->shouldRecordLastGet($this->request('GET', $path, [])), $path);
+        }
+        $this->assertTrue($this->policy->shouldRecordLastGet($this->request('GET', '/web/v1/navstevnik/pracovni-udaje', [])));
+        $this->assertTrue($this->policy->shouldRecordLastGet($this->request('GET', '/web/v1/page/profile', [])));
+    }
+
     /** F1: fetch events/v1/source (Accept: application/json) nesmí přepsat lastGet po loginu. */
     public function testShouldNotRecordLastGetForJsonAcceptFetch(): void
     {
