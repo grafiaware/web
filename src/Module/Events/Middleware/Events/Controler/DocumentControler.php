@@ -14,6 +14,12 @@ use Events\Model\Repository\VisitorProfileRepoInterface;
 use Events\Model\Repository\VisitorJobRequestRepoInterface;
 use Events\Component\ViewModel\Data\JobRequestAccessTrait;
 use Events\Service\Document\DocumentFile;
+use Events\Service\Document\ProfileDocumentService;
+use Events\Model\Entity\VisitorProfileInterface;
+use Application\Feature\FeatureFlags;
+use Access\Consent\ConsentState;
+use Status\Model\Enum\FlashSeverityEnum;
+use Pes\Http\Request\RequestParams;
 
 use Access\Enum\RoleEnum;
 use Component\ViewModel\StatusViewModel;
@@ -24,7 +30,8 @@ use Psr\Http\Message\ResponseInterface;
 use Pes\Http\Factory\ResponseFactory;
 
 /**
- * H2c (#332): čtení souborů dokumentů – z profilu návštěvníka a ze zájmu o pozici.
+ * H2c (#332): soubory dokumentů – čtení z profilu návštěvníka a ze zájmu o pozici, nahrání, výměna a smazání
+ * v profilu (více dokumentů s typem, přepínač vp.profil-dokumenty-vice).
  * Routy jsou vnořené pod vlastníka dokumentu; kontroluje se oprávnění k vlastníkovi i to, že dokument k němu patří.
  *
  * @author vlse2610
@@ -43,7 +50,8 @@ class DocumentControler extends FrontControlerAbstract {
             private VisitorProfileRepoInterface $visitorProfileRepo,
             private VisitorJobRequestRepoInterface $visitorJobRequestRepo,
             protected JobRepoInterface $jobRepo,
-            protected RepresentativeRepoInterface $representativeRepo
+            protected RepresentativeRepoInterface $representativeRepo,
+            private ?ProfileDocumentService $profileDocuments = null
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);        
         $this->documentRepo = $documentRepo;
@@ -66,6 +74,9 @@ class DocumentControler extends FrontControlerAbstract {
         }
         $profile = $this->visitorProfileRepo->get($loginname);
         $ids = isset($profile) ? [$profile->getCvDocument(), $profile->getLetterDocument()] : [];
+        if ($this->moreDocuments() && $this->profileDocuments->ownsDocument((string) $loginname, $documentId)) {
+            $ids[] = $documentId;
+        }
         return $this->fileResponse($request, $ids, $documentId);
     }
 
@@ -81,6 +92,97 @@ class DocumentControler extends FrontControlerAbstract {
         $jobRequest = $this->visitorJobRequestRepo->get($loginname, $jobId);
         $ids = isset($jobRequest) ? [$jobRequest->getCvDocument(), $jobRequest->getLetterDocument()] : [];
         return $this->fileResponse($request, $ids, $documentId);
+    }
+
+    /**
+     * POST events/v1/visitorprofile/:loginname/document – nahrání dokumentu (pole type, label a soubor).
+     * Typ s max_count 1 (životopis, dopis) vymění dosavadní soubor.
+     */
+    public function addProfileDocument(ServerRequestInterface $request, $loginname): ResponseInterface {
+        $profile = $this->editableProfile($request, (string) $loginname);
+        if (!$profile instanceof VisitorProfileInterface) {
+            return $profile;
+        }
+        $params = new RequestParams();
+        $type = (string) $params->getParsedBodyParam($request, 'type');
+        $file = $this->uploadedFile($request);
+        if ($file === null) {
+            return $this->flashRedirect($request, 'Nebyl vybrán žádný soubor. Soubor neuložen.', FlashSeverityEnum::WARNING);
+        }
+        $error = $this->profileDocuments->add($profile, $type, $file, $params->getParsedBodyParam($request, 'label'));
+        if ($error !== null) {
+            return $this->flashRedirect($request, $error . ' Soubor neuložen.', FlashSeverityEnum::WARNING);
+        }
+        $title = (string) ($this->profileDocuments->type($type)['title'] ?? 'Dokument');
+        return $this->flashRedirect($request, "Uloženo: $title – " . basename((string) $file->getClientFilename()) . '.', FlashSeverityEnum::SUCCESS);
+    }
+
+    /** POST events/v1/visitorprofile/:loginname/document/:documentId – výměna souboru (typ a popis zůstávají). */
+    public function replaceProfileDocument(ServerRequestInterface $request, $loginname, $documentId): ResponseInterface {
+        $profile = $this->editableProfile($request, (string) $loginname);
+        if (!$profile instanceof VisitorProfileInterface) {
+            return $profile;
+        }
+        $file = $this->uploadedFile($request);
+        if ($file === null) {
+            return $this->flashRedirect($request, 'Nebyl vybrán žádný soubor. Soubor neuložen.', FlashSeverityEnum::WARNING);
+        }
+        $error = $this->profileDocuments->replace($profile, (int) $documentId, $file);
+        if ($error !== null) {
+            return $this->flashRedirect($request, $error . ' Soubor neuložen.', FlashSeverityEnum::WARNING);
+        }
+        return $this->flashRedirect($request, 'Soubor vyměněn: ' . basename((string) $file->getClientFilename()) . '.', FlashSeverityEnum::SUCCESS);
+    }
+
+    /** POST events/v1/visitorprofile/:loginname/document/:documentId/remove */
+    public function removeProfileDocument(ServerRequestInterface $request, $loginname, $documentId): ResponseInterface {
+        $profile = $this->editableProfile($request, (string) $loginname, false);
+        if (!$profile instanceof VisitorProfileInterface) {
+            return $profile;
+        }
+        if (!$this->profileDocuments->remove($profile, (int) $documentId)) {
+            return $this->flashRedirect($request, 'Soubor nenalezen.', FlashSeverityEnum::WARNING);
+        }
+        return $this->flashRedirect($request, 'Soubor smazán. Zájmů o pozici, které jste už odeslali, se to netýká.', FlashSeverityEnum::SUCCESS);
+    }
+
+    /**
+     * Profil, do kterého smí přihlášený zapisovat (vlastník – visitor, nebo events administrátor), jinak odpověď.
+     * $needConsent: nahrání vyžaduje souhlas (C1), smazání ne.
+     */
+    private function editableProfile(ServerRequestInterface $request, string $loginname, bool $needConsent = true): VisitorProfileInterface|ResponseInterface {
+        $status = $this->status();
+        $role = $status->getUserRole();
+        if (!isset($role)) {
+            return $this->statusResponse(401);
+        }
+        if (!(($role === RoleEnum::VISITOR && $status->getUserLoginName() === $loginname) || $role === RoleEnum::EVENTS_ADMINISTRATOR)) {
+            return $this->flashRedirect($request, 'Chyba oprávnění. Nic nebylo změněno.', FlashSeverityEnum::WARNING);
+        }
+        if ($needConsent && $role === RoleEnum::VISITOR && !ConsentState::mayUsePersonalData($this->statusSecurityRepo->get())) {
+            return $this->flashRedirect($request, 'Údaje do profilu lze ukládat až po udělení souhlasu se zpracováním osobních údajů – '
+                . 'stránka „Souhlas se zpracováním osobních údajů“ (auth/v1/consent). Nic nebylo uloženo.', FlashSeverityEnum::WARNING);
+        }
+        $profile = $this->visitorProfileRepo->get($loginname);
+        if (!isset($profile)) {
+            return $this->flashRedirect($request, 'Nejdříve uložte údaje profilu. Soubor neuložen.', FlashSeverityEnum::WARNING);
+        }
+        return $profile;
+    }
+
+    private function uploadedFile(ServerRequestInterface $request): ?\Psr\Http\Message\UploadedFileInterface {
+        $key = VisitorProfileControler::UPLOADED_KEY . $this->status()->getUserLoginHash();
+        $file = ($request->getUploadedFiles() ?? [])[$key] ?? null;
+        return ($file instanceof \Psr\Http\Message\UploadedFileInterface && $file->getError() !== UPLOAD_ERR_NO_FILE) ? $file : null;
+    }
+
+    private function flashRedirect(ServerRequestInterface $request, string $message, $severity): ResponseInterface {
+        $this->addFlashMessage($message, $severity);
+        return $this->redirectSeeLastGet($request);
+    }
+
+    private function moreDocuments(): bool {
+        return isset($this->profileDocuments) && FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty-vice');
     }
 
     /** Dokument $documentId musí být mezi dokumenty vlastníka ($ownerDocumentIds), jinak 404. */

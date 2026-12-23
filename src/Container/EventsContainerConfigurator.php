@@ -854,6 +854,13 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             DocumentUpload::class => function(ContainerInterface $c) {
                 return DocumentUpload::fromConfiguration();
             },
+            \Events\Service\Document\ProfileDocumentService::class => function(ContainerInterface $c) {   // H2c
+                return new \Events\Service\Document\ProfileDocumentService(
+                        $c->get(\Events\Model\Dao\Document\VisitorProfileDocumentDao::class),
+                        $c->get(\Events\Model\Dao\Document\DocumentTypeDao::class),
+                        $c->get(DocumentRepo::class), $c->get(DocumentUpload::class),
+                        \Events\Service\Document\ProfileDocumentService::maxDocumentsFromConfiguration());
+            },
             JobRequestDocuments::class => function(ContainerInterface $c) {
                 return new JobRequestDocuments($c->get(DocumentRepo::class), $c->get(DocumentUpload::class));
             },
@@ -924,7 +931,8 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(VisitorProfileRepo::class),
                         $c->get(VisitorJobRequestRepo::class),
                         $c->get(JobRepo::class),
-                        $c->get(RepresentativeRepo::class)
+                        $c->get(RepresentativeRepo::class),
+                        $c->get(\Events\Service\Document\ProfileDocumentService::class)
                         )
                        )->injectContainer($c);
             },

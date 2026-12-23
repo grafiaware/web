@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil – rozšíření H2 strukturovaný profil (viz [ROADMAP.md](../ROADMAP.md)); navazuje na #180
 - **Issue:** #332 (navazuje na #180)
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** návrh s odpověďmi Petra (23. 12. 2026, otázky 1–6) – před migracemi části 2 čeká na výslovné schválení
+- **Stav zadání:** schváleno (Petr, 23. 12. 2026)
 
 ## Cíl
 
@@ -214,7 +214,21 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
   - `DocumentControler`: smazán zakomentovaný kód, nepoužívané konstanty a importy.
   - Routa `uploadvisitorfile` a `uploadVisitorFile` zůstávají – používají je staré stránky v Red a sites VeletrhPrace,
     OtevreneAteliery. Odstranění: nejdřív ručně odebrat stránky z menu Red, pak smazat routu – zapsáno do #163.
-- Další krok: část 2 (migrace a více souborů) po výslovném schválení zadání.
+- 23. 12. 2026: Petr schválil zadání H2c i H2d. **Část 2 hotová** (větev `vp/H2c-dokumenty`):
+  - migrace `20261223000001_h2c_document_type`, `…02_h2c_visitor_profile_document`, `…03_h2c_copy_visitor_profile_documents`
+    – ověřeno na MariaDB 10.11 i MySQL 8.0 (baseline 2025 + všechny migrace, převod spuštěný dvakrát),
+  - `ProfileDocumentService` + `DocumentLimits` (limit `upload.events.maxdocuments` = 5, `max_count` typu),
+  - `DocumentControler`: `addProfileDocument`, `replaceProfileDocument`, `removeProfileDocument`; čtení souboru i z vazby,
+  - šablona `content/dokumenty-vice.php` (přepínač `vp.profil-dokumenty-vice`), jinak dosavadní formulář,
+  - C1: smazání a export údajů návštěvníka zahrnují i další dokumenty (`VisitorConsentService`),
+  - testy: unit `DocumentLimitsTest`, integrační `DocumentServicesTest` (MariaDB i MySQL 8).
+- **Odchylky od zadání:**
+  - model podle ADR 001 (Dao + služba s poli: `DocumentTypeDao`, `VisitorProfileDocumentDao`, `ProfileDocumentService`)
+    místo navrženého Repository – stejně jako B1, B3, D1; obsah souboru dál přes `DocumentRepo`, převoditelné,
+  - životopis nebo dopis nahraný starým formulářem (přepínač vypnutý) doplní do vazeb `list()` – kód tak funguje
+    i při přepínání přepínače tam a zpět.
+- Další krok: nasazení – migrace z Build panelu, pak zapnout `vp.profil-dokumenty-vice`. Po ověření na produkci
+  samostatnou verzí odebrat `visitor_profile.cv_document` a `letter_document` (krok 4) a staré routy `…/doctype/:type`.
 
 ## Otevřené otázky
 
