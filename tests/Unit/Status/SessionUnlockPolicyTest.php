@@ -74,15 +74,22 @@ final class SessionUnlockPolicyTest extends TestCase
         $this->assertFalse($this->policy->shouldRecordLastGet($this->request('POST', '/home', [])));
     }
 
-    /** H2c: zobrazení / stažení dokumentu a CSV export nesmí přepsat lastGet (po smazání dokumentu redirect na 404). */
-    public function testShouldNotRecordLastGetForFileDownloads(): void
+    /** lastGet jen pro stránky: soubory, obrázky, JSON, JS, přesměrování a chyby ne (rozhoduje odpověď, ne routa). */
+    public function testIsPageResponse(): void
     {
-        foreach (['/events/v1/visitorprofile/visitor/document/164/file', '/events/v1/job/5/jobrequest/visitor/document/7/file',
-                  '/events/v1/admin/scans/csv', '/events/v1/promo-csv'] as $path) {
-            $this->assertFalse($this->policy->shouldRecordLastGet($this->request('GET', $path, [])), $path);
-        }
-        $this->assertTrue($this->policy->shouldRecordLastGet($this->request('GET', '/web/v1/navstevnik/pracovni-udaje', [])));
-        $this->assertTrue($this->policy->shouldRecordLastGet($this->request('GET', '/web/v1/page/profile', [])));
+        $r = new \Pes\Http\Response();
+        $this->assertTrue($this->policy->isPageResponse($r->withHeader('Content-Type', 'text/html; charset=utf-8')));
+        $this->assertTrue($this->policy->isPageResponse($r), 'bez Content-Type = HTML výstup PHP');
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'application/pdf')
+                ->withHeader('Content-Disposition', 'inline; filename="cv.pdf"')), 'dokument (H2c)');
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'text/csv; charset=utf-8')), 'CSV export');
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'image/png')), 'QR kód, ikona');
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'application/json')));
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'application/javascript')), 'service worker');
+        $this->assertFalse($this->policy->isPageResponse($r->withHeader('Content-Type', 'text/html')
+                ->withHeader('Content-Disposition', 'attachment; filename="export.html"')), 'stažení HTML');
+        $this->assertFalse($this->policy->isPageResponse($r->withStatus(303)), 'přesměrování');
+        $this->assertFalse($this->policy->isPageResponse($r->withStatus(404)->withHeader('Content-Type', 'text/html')), 'chybová stránka');
     }
 
     /** F1: fetch events/v1/source (Accept: application/json) nesmí přepsat lastGet po loginu. */
