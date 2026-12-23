@@ -47,8 +47,8 @@ dočasné doplňování vazeb (`syncLegacy`), přepínače a starý formulář.
 | `VisitorProfileSingleItemViewModel` (ř. 216–220) | dokument podle typu ze sloupců | z vazby, nebo odebrat, pokud se komponenta nepoužívá (ověřit) |
 | `DocumentSingleViewModel` | jen zakomentovaný kód | úklid zakomentovaného kódu |
 | šablona `vp/vp-profil-navstevnika/template.php` (NajdiSi, ř. 40–41) | id dokumentů ze sloupců | ověřit, zda se ještě používají; odebrat |
-| šablony `presenter-job/content/vypis-pozic/job.php` (NajdiSi, VeletrhPrace, OtevreneAteliery) | dokumenty zájmu a profilu u pozice | NajdiSi: z vazby nebo odebrat (zájem řeší komponenta zájmu); ostatní sites: otázka 1 |
-| `static/profil-navstevnika/template.php` (VeletrhPrace) | profil návštěvníka | otázka 1 |
+| šablony `presenter-job/content/vypis-pozic/job.php` (NajdiSi, VeletrhPrace, OtevreneAteliery) | dokumenty zájmu a profilu u pozice | NajdiSi: z vazby nebo odebrat (zájem řeší komponenta zájmu); VeletrhPrace, OtevreneAteliery: smazat (otázka 1) |
+| `static/profil-navstevnika/template.php` (VeletrhPrace) | profil návštěvníka | smazat (otázka 1) |
 | entity, Dao, hydrátory `VisitorProfile`, `VisitorJobRequest` | atributy `cv_document`, `letter_document` | odebrat atributy, gettery a settery |
 
 Seznam se před začátkem ověří znovu (`grep cv_document|letter_document|CvDocument|LetterDocument`).
@@ -88,7 +88,7 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2
 2. Profil, zájem o pozici, e-maily firmě, karta u stánku a export / smazání C1 fungují jako před H2e.
 3. Po migraci verze B sloupce v `visitor_profile` a `visitor_job_request` nejsou; žádný dokument se neztratil
    (počet vazeb ≥ počet dokumentů dříve ve sloupcích).
-4. Ostatní sites podle rozhodnutí v otázce 1.
+4. V šablonách VeletrhPrace a OtevreneAteliery nezůstane nic, co čte staré sloupce (otázka 1).
 
 ## Testy
 
@@ -99,10 +99,17 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2
 ## Stav a další krok
 
 - 23. 12. 2026: návrh zadání (Petr: založit balík). Začít až po ověření H2c a H2d na produkci a po #163.
+- 23. 12. 2026: Petr odpověděl na otázku 1 (sites VeletrhPrace a OtevreneAteliery).
 
 ## Otevřené otázky
 
 1. Sites VeletrhPrace a OtevreneAteliery mají vlastní šablony, které čtou sloupce (`job.php`, profil návštěvníka).
    Používají se ještě (vlastní DB, nasazení)? Převést je na nové služby, nebo je vyřadit?
+   **Petr 23. 12. 2026:** VeletrhPrace se už nepoužívá (nahrazuje ji VP v NajdiSi). OtevreneAteliery se používá, ale
+   bez modulu events a bez events DB (modul je v plánu do budoucna); šablony events v ní jsou omylem zkopírované.
+   → V H2e se šablony těchto sites nepřevádějí. Šablony, které čtou staré sloupce (VeletrhPrace: `job.php`,
+   `static/profil-navstevnika/template.php`; OtevreneAteliery: `job.php`), se odstraní – seznam souborů ke smazání
+   se při implementaci předloží Petrovi k potvrzení. Pravidlo „sdílené `src` nesmí změnit chování ostatních sites“
+   se tu netýká funkcí events (žádná jiná site je nepoužívá).
 2. Karta návštěvníka u stánku (B3): ukazovat firmě jen životopis a dopis jako dnes, nebo všechny dokumenty profilu?
 3. Má se odebrat i přepínač `vp.profil-dokumenty` (#180) – je mimo NajdiSi k něčemu?
