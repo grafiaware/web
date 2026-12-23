@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil (viz [ROADMAP.md](../ROADMAP.md)); dokončení H2c (#332) a H2d (#333)
 - **Issue:** #336
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** návrh (23. 12. 2026)
+- **Stav zadání:** návrh s odpověďmi Petra (23. 12. 2026, otázky 1–3); verze B připravená
 
 ## Cíl
 
@@ -17,8 +17,8 @@ dočasné doplňování vazeb (`syncLegacy`), přepínače a starý formulář.
 - Patří sem:
   - přepnutí všech čtenářů starých sloupců na služby `ProfileDocumentService` / `JobRequestDocumentService`,
   - odebrání souběžného zápisu, `syncLegacy()` a starých cest,
-  - přepínače `vp.profil-dokumenty-vice` a `vp.zajem-dokumenty` natrvalo zapnuté → odebrat (i `vp.profil-dokumenty`, pokud
-    nebude potřeba pro jiné sites),
+  - přepínače `vp.profil-dokumenty`, `vp.profil-dokumenty-vice` a `vp.zajem-dokumenty` natrvalo zapnuté → odebrat,
+  - volba „přikládat k zájmu o pozici“ u dokumentu v profilu (otázka 2),
   - migrace odebírající sloupce a jejich cizí klíče.
 - Nepatří sem:
   - nové funkce dokumentů,
@@ -42,7 +42,7 @@ dočasné doplňování vazeb (`syncLegacy`), přepínače a starý formulář.
 | `JobRequestMailer::documents()` / `documentList()` | přílohy ze sloupců zájmu | jen dokumenty z vazby |
 | `VisitorJobRequestControler` (větev bez `vp.zajem-dokumenty`) | uložení zájmu postaru | odebrat |
 | `DocumentControler::visitorProfileFile`, `jobRequestFile` | čtení souboru i podle sloupců | jen podle vazby |
-| `StandContactService` (B3, karta návštěvníka u stánku) | životopis a dopis ze sloupců profilu | z vazby; rozhodnout, zda firma u stánku vidí i další dokumenty (otázka 2) |
+| `StandContactService` (B3, karta návštěvníka u stánku) | životopis a dopis ze sloupců profilu | z vazby: dokumenty profilu, které návštěvník označil „přikládat k zájmu o pozici“ (otázka 2) |
 | `VisitorConsentService` (C1 export, smazání) | sloupce + vazby | jen vazby |
 | `VisitorProfileSingleItemViewModel` (ř. 216–220) | dokument podle typu ze sloupců | z vazby, nebo odebrat, pokud se komponenta nepoužívá (ověřit) |
 | `DocumentSingleViewModel` | jen zakomentovaný kód | úklid zakomentovaného kódu |
@@ -55,7 +55,20 @@ Seznam se před začátkem ověří znovu (`grep cv_document|letter_document|CvD
 
 ## Databáze
 
-Migrace (`migrations/events/`), každá samostatný soubor, až po nasazení kódu, který sloupce nečte (dvě verze):
+### Verze A – nový sloupec (otázka 2)
+
+`…_h2e_visitor_profile_document_job_request.sql`: `ALTER TABLE visitor_profile_document ADD COLUMN job_request TINYINT(1)
+NOT NULL DEFAULT 0` a naplnění z typu (`UPDATE … JOIN document_type t … SET l.job_request = t.job_request`).
+Návštěvník u každého dokumentu v profilu zaškrtne „Přikládat k zájmu o pozici“ (výchozí podle typu: životopis
+a dopis ano). Použití:
+- předvýběr ve formuláři zájmu (`JobRequestDocumentService::defaultSelection()` – místo typu podle sloupce),
+- karta návštěvníka u stánku (B3) – firma vidí jen tyto dokumenty.
+
+`document_type.job_request` zůstává jako výchozí hodnota pro nově nahraný dokument.
+
+### Verze B – odebrání sloupců (připraveno)
+
+Migrace (`migrations/events/`), až po nasazení kódu, který sloupce nečte (dvě verze):
 
 1. Verze A – kód bez čtení a zápisu sloupců, bez migrace. Nasadit a ověřit.
 2. Verze B – migrace:
@@ -70,8 +83,8 @@ Migrace (`migrations/events/`), každá samostatný soubor, až po nasazení kó
      - `visitor_job_request`: cizí klíče `document_id_fk_cvpost`, `document_id_fk_letterpost`; indexy
        `document_id_fk_cvpost_idx`, `document_id_fk_letterpost_idx`.
 
-Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2c/H2d by vyžadoval zpětnou migraci
-(přidat sloupce a naplnit z vazeb) – připravit jako skript mimo `migrations/`, nespouštět automaticky.
+Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Pro návrat kódu na H2c/H2d je ruční zpětný skript
+`scripts/h2e-zpet.sql` (přidá sloupce a naplní je z vazeb; u více souborů téhož typu nejnovější) – mimo `migrations/`.
 
 ## Rozhraní
 
@@ -80,7 +93,7 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2
 
 ## Přepínač
 
-Žádný nový. Odebírají se `vp.profil-dokumenty-vice`, `vp.zajem-dokumenty` (a podle otázky 1 `vp.profil-dokumenty`).
+Žádný nový. Odebírají se `vp.profil-dokumenty`, `vp.profil-dokumenty-vice` a `vp.zajem-dokumenty`.
 
 ## Akceptační kritéria
 
@@ -100,6 +113,17 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2
 
 - 23. 12. 2026: návrh zadání (Petr: založit balík). Začít až po ověření H2c a H2d na produkci a po #163.
 - 23. 12. 2026: Petr odpověděl na otázku 1 (sites VeletrhPrace a OtevreneAteliery).
+- 23. 12. 2026: Petr odpověděl na otázky 2 a 3 a požádal o přípravu verze B. **Verze B připravená** (větev
+  `vp/H2e-odebrani-starych-sloupcu`):
+  - `migrations/events/20261223000011_h2e_drop_visitor_profile_documents.sql`,
+  - `migrations/events/20261223000012_h2e_drop_visitor_job_request_documents.sql`
+    – každá nejdřív poslední převod do vazby (`INSERT … NOT EXISTS`), pak `DROP FOREIGN KEY`, `DROP COLUMN`,
+  - `scripts/h2e-zpet.sql` – ruční zpětný skript (sloupce, indexy, cizí klíče podle baseline, naplnění z vazeb).
+  - Ověřeno na MariaDB 10.11 i MySQL 8.0: baseline 2025 + všechny migrace + data ve starých sloupcích (i bez vazby)
+    → B → zpětný skript → B znovu.
+  - **Větev zatím neslučovat:** po sloučení by Build panel nabídl migrace B ke spuštění, ale kód (verze A) sloupce
+    ještě čte. Verze A se doplní do téže větve; nasazení: kód A+B, pak teprve migrace z Build panelu.
+- Další krok: po otestování H2c a H2d na produkci verze A (kód, migrace nového sloupce), pak PR.
 
 ## Otevřené otázky
 
@@ -112,4 +136,6 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Návrat kódu na H2
    se při implementaci předloží Petrovi k potvrzení. Pravidlo „sdílené `src` nesmí změnit chování ostatních sites“
    se tu netýká funkcí events (žádná jiná site je nepoužívá).
 2. Karta návštěvníka u stánku (B3): ukazovat firmě jen životopis a dopis jako dnes, nebo všechny dokumenty profilu?
-3. Má se odebrat i přepínač `vp.profil-dokumenty` (#180) – je mimo NajdiSi k něčemu?
+   **Petr 23. 12.:** jen dokumenty z profilu, u kterých návštěvník zvolil, že se mají připojovat k zájmu o pozici
+   → nový sloupec `visitor_profile_document.job_request` (Databáze, verze A).
+3. Má se odebrat i přepínač `vp.profil-dokumenty` (#180) – je mimo NajdiSi k něčemu? **Petr 23. 12.:** odebrat.
