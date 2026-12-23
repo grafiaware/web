@@ -5,9 +5,12 @@ namespace Test\Integration\Event\Service;
 
 use Container\EventsModelContainerConfigurator;
 use Events\Model\Dao\Document\DocumentTypeDao;
+use Events\Model\Dao\Document\VisitorJobRequestDocumentDao;
 use Events\Model\Dao\Document\VisitorProfileDocumentDao;
+use Events\Model\Entity\VisitorJobRequest;
 use Events\Model\Entity\VisitorProfile;
 use Events\Model\Repository\DocumentRepo;
+use Events\Service\Document\JobRequestDocumentService;
 use Events\Service\Document\ProfileDocumentService;
 use Events\Service\JobRequest\DocumentUpload;
 use Pes\Container\Container;
@@ -17,8 +20,8 @@ use Test\AppRunner\AppRunner;
 use Test\Integration\Event\Container\TestDbEventsContainerConfigurator;
 
 /**
- * H2c (#332): dokumenty profilu s typem.
- * Vyžaduje testovací DB events s migracemi 20261223000001–20261223000003.
+ * H2c (#332), H2d (#333): dokumenty profilu s typem a dokumenty zájmu o pozici.
+ * Vyžaduje testovací DB events s migracemi 20261223000001–20261223000005.
  */
 final class DocumentServicesTest extends AppRunner {
 
@@ -51,8 +54,9 @@ final class DocumentServicesTest extends AppRunner {
     }
 
     private static function cleanup(): void {
-        $docs = self::$dao->rows("SELECT document_id AS id FROM visitor_profile_document WHERE visitor_profile_login_login_name LIKE :n",
-            ['n' => self::PREFIX . '%']);
+        $docs = self::$dao->rows("SELECT document_id AS id FROM visitor_profile_document WHERE visitor_profile_login_login_name LIKE :n
+            UNION SELECT document_id FROM visitor_job_request_document WHERE visitor_job_request_login_login_name LIKE :m",
+            ['n' => self::PREFIX . '%', 'm' => self::PREFIX . '%']);
         self::$dao->exec("DELETE FROM visitor_job_request WHERE login_login_name LIKE :n", ['n' => self::PREFIX . '%']);
         self::$dao->exec("DELETE FROM visitor_profile WHERE login_login_name LIKE :n", ['n' => self::PREFIX . '%']);
         foreach ($docs as $d) {
@@ -78,7 +82,8 @@ final class DocumentServicesTest extends AppRunner {
         $repo = self::$c->get(DocumentRepo::class);
         $upload = new DocumentUpload(['.pdf', '.txt'], 1024);
         $profileDocs = new ProfileDocumentService(self::$dao, self::$c->get(DocumentTypeDao::class), $repo, $upload, 5);
-        return [$profileDocs, null, $repo];
+        $jobDocs = new JobRequestDocumentService(self::$c->get(VisitorJobRequestDocumentDao::class), $profileDocs, $repo, $upload);
+        return [$profileDocs, $jobDocs, $repo];
     }
 
     private function profile(): VisitorProfile {
@@ -87,8 +92,8 @@ final class DocumentServicesTest extends AppRunner {
         return $p;
     }
 
-    public function testProfileDocuments(): void {
-        [$profileDocs, , $repo] = $this->services();
+    public function testProfileAndJobRequestDocuments(): void {
+        [$profileDocs, $jobDocs, $repo] = $this->services();
         $profile = $this->profile();
 
         $this->assertNull($profileDocs->add($profile, 'cv', $this->file('cv1.pdf'), null));
@@ -113,9 +118,41 @@ final class DocumentServicesTest extends AppRunner {
         $this->assertTrue($profileDocs->ownsDocument(self::$visitor, $cert['id']));
         $this->assertFalse($profileDocs->ownsDocument('cizi', $cert['id']));
 
+        // zájem o pozici: výchozí výběr = životopis a dopis, kopie, předáno firmě
+        $jr = (new VisitorJobRequest())->setLoginLoginName(self::$visitor)->setJobId(self::$jobId);
+        $default = $jobDocs->defaultSelection($profile);
+        $this->assertCount(2, $default);
+        $messages = [];
+        $copies = $jobDocs->copyFromProfile($jr, $profile, $default, $messages);
+        $this->assertCount(2, $copies);
+        self::$dao->exec("INSERT INTO visitor_job_request (login_login_name, job_id, cv_document, letter_document) VALUES (:l, :j, :cv, :le)",
+            ['l' => self::$visitor, 'j' => self::$jobId, 'cv' => $jr->getCvDocument(), 'le' => $jr->getLetterDocument()]);
+        $jobDocs->link($jr, $copies, true);
+        $sent = $jobDocs->list($jr, true);
+        $this->assertCount(2, $sent);
+        $this->assertNotContains($sent[0]['id'], array_column($rows, 'id'), 'dokument zájmu je kopie');
+
+        // doplnění certifikátu – neodeslaný, zástupce ho nevidí
+        $this->assertSame([], $jobDocs->attachFromProfile($jr, $profile, [(int) $cert['id']], false));
+        $this->assertCount(2, $jobDocs->list($jr, true));
+        $unsent = $jobDocs->unsent($jr);
+        $this->assertCount(1, $unsent);
+        $this->assertFalse($jobDocs->ownsDocument(self::$visitor, self::$jobId, $unsent[0]['id'], true));
+        $this->assertTrue($jobDocs->ownsDocument(self::$visitor, self::$jobId, $unsent[0]['id'], false));
+        $this->assertCount(2, $jobDocs->attachable($jr, $profile), 'reference a jiný dokument');
+        $this->assertCount(1, $jobDocs->documentsForMail($unsent));
+
+        // smazání v profilu se zájmu netýká
         $this->assertTrue($profileDocs->remove($profile, (int) $cert['id']));
         $repo->flush();
         $this->assertCount(4, $profileDocs->list($profile));
+        $this->assertCount(1, $jobDocs->unsent($jr));
+
+        // odeslaný nejde odebrat, neodeslaný ano; po odeslání ho zástupce vidí
+        $this->assertFalse($jobDocs->removeUnsent($jr, (int) $sent[0]['id']));
+        $jobDocs->markSent($jr, [(int) $unsent[0]['id']]);
+        $this->assertCount(3, $jobDocs->list($jr, true));
+        $this->assertSame([], $jobDocs->unsent($jr));
     }
 
     public function testLegacyColumnsAreSynced(): void {

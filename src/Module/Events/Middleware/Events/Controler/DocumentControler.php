@@ -15,6 +15,7 @@ use Events\Model\Repository\VisitorJobRequestRepoInterface;
 use Events\Component\ViewModel\Data\JobRequestAccessTrait;
 use Events\Service\Document\DocumentFile;
 use Events\Service\Document\ProfileDocumentService;
+use Events\Service\Document\JobRequestDocumentService;
 use Events\Model\Entity\VisitorProfileInterface;
 use Application\Feature\FeatureFlags;
 use Access\Consent\ConsentState;
@@ -51,7 +52,8 @@ class DocumentControler extends FrontControlerAbstract {
             private VisitorJobRequestRepoInterface $visitorJobRequestRepo,
             protected JobRepoInterface $jobRepo,
             protected RepresentativeRepoInterface $representativeRepo,
-            private ?ProfileDocumentService $profileDocuments = null
+            private ?ProfileDocumentService $profileDocuments = null,
+            private ?JobRequestDocumentService $jobRequestDocuments = null
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);        
         $this->documentRepo = $documentRepo;
@@ -91,6 +93,14 @@ class DocumentControler extends FrontControlerAbstract {
         }
         $jobRequest = $this->visitorJobRequestRepo->get($loginname, $jobId);
         $ids = isset($jobRequest) ? [$jobRequest->getCvDocument(), $jobRequest->getLetterDocument()] : [];
+        if (isset($jobRequest) && isset($this->jobRequestDocuments)
+                && FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty')) {
+            // H2d: zástupce firmy vidí jen dokumenty předané firmě, autor zájmu a administrátor i doplněné neodeslané
+            $onlySent = $this->status()->getUserRole() === RoleEnum::REPRESENTATIVE;
+            if ($this->jobRequestDocuments->ownsDocument((string) $loginname, $jobId, $documentId, $onlySent)) {
+                $ids[] = $documentId;
+            }
+        }
         return $this->fileResponse($request, $ids, $documentId);
     }
 

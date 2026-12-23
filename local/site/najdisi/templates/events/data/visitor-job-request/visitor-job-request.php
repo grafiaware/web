@@ -42,4 +42,4 @@ use Pes\View\Renderer\PhpTemplateRendererInterface;
                     </div>
                </div>
             </div>
-                                         
+<?php if (isset($documents)) { include __DIR__ . '/content/dokumenty.php'; }   // H2d (#333) ?>

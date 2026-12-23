@@ -5,7 +5,7 @@ use Pes\Core\Text\Text;
 
 /** @var VisitorJobRequestInterface $visitorJobRequest */
 /** @var JobInterface $job */
-/** @var string[] $documentNames popis => název souboru */
+/** @var array<int, array{label: string, filename: string}> $documentNames */
 ?>
 <!DOCTYPE html>
 <html>
@@ -31,12 +31,12 @@ use Pes\Core\Text\Text;
             <?php if ($documentNames) { ?>
             <p>Přiložené soubory:</p>
             <ul>
-                <?php foreach ($documentNames as $label => $filename) { ?>
-                <li><?= Text::esc($label) ?>: <?= Text::esc($filename) ?></li>
+                <?php foreach ($documentNames as $item) { ?>
+                <li><?= Text::esc($item['label']) ?>: <?= Text::esc($item['filename']) ?></li>
                 <?php } ?>
             </ul>
             <?php } else { ?>
-            <p>Bez přiloženého životopisu a motivačního dopisu.</p>
+            <p>Bez přiložených souborů.</p>
             <?php } ?>
             <p>Tato zpráva je zaslána aplikací z webu Veletrh práce a vzdělávání – praci.najdisi.cz. Neodpovídejte na ni.</p>
             <p>S pozdravem<br/>tým realizátora Grafia, s.r.o.</p>
