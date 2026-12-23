@@ -18,6 +18,7 @@ use Events\Middleware\Events\Controler\SynchroControler;
 use Events\Middleware\Events\Controler\Consent\EventsConsentControler;
 use Events\Middleware\Events\Controler\Stand\StandControler;
 use Events\Middleware\Events\Controler\VisitorJobRequestControler;
+use Events\Middleware\Events\Controler\DocumentControler;
 use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
@@ -83,6 +84,9 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/representative/:loginLoginName/:companyId/remove', CompanyControler::class, 'removeRepresentative', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile', VisitorProfileControler::class, 'addVisitorProfile', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile/:loginname', VisitorProfileControler::class, 'updateVisitorProfile', MutationResponseMode::BROWSER_FORM),
+            // H2c (#332): soubory dokumentů – vnořené pod vlastníka (profil, zájem o pozici)
+            new RouteDefinition('GET', '/events/v1/visitorprofile/:loginname/document/:documentId/file', DocumentControler::class, 'visitorProfileFile', null, 'vp.profil-dokumenty'),
+            new RouteDefinition('GET', '/events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/file', DocumentControler::class, 'jobRequestFile', null, 'vp.profil-dokumenty'),
             new RouteDefinition('POST', '/events/v1/visitorprofile/:parentId/doctype/:type', VisitorProfileControler::class, 'addupdateDocument', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile/:parentId/doctype/:type/remove', VisitorProfileControler::class, 'remove', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/uploadvisitorfile', VisitorProfileControler::class, 'uploadVisitorFile', MutationResponseMode::BROWSER_FORM),

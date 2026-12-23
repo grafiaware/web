@@ -35,6 +35,13 @@ $documentTypes = [
             <?php if (isset($document)): ?>
                 <p>Uloženo: <b><?= htmlspecialchars((string) $document->getDocumentFilename()) ?></b>
                     (<?= number_format(strlen((string) $document->getContent()) / 1024, 0, ',', ' ') ?> kB)</p>
+                <?php $fileHref = 'events/v1/visitorprofile/' . $loginName . '/document/' . $document->getId() . '/file'; ?>
+                <p>
+                    <?php if (in_array(strtolower((string) $document->getDocumentMimetype()), \Events\Service\Document\DocumentFile::INLINE_MIMETYPES, true)): ?>
+                    <a class="ui basic button" href="<?= htmlspecialchars($fileHref) ?>" target="_blank" rel="noopener"><i class="eye icon"></i>Zobrazit</a>
+                    <?php endif; ?>
+                    <a class="ui basic button" href="<?= htmlspecialchars($fileHref . '?stahnout=1') ?>"><i class="download icon"></i>Stáhnout</a>
+                </p>
             <?php else: ?>
                 <p>Zatím nenahráno.</p>
             <?php endif; ?>

@@ -920,7 +920,11 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class),
-                        $c->get(DocumentRepo::class)
+                        $c->get(DocumentRepo::class),
+                        $c->get(VisitorProfileRepo::class),
+                        $c->get(VisitorJobRequestRepo::class),
+                        $c->get(JobRepo::class),
+                        $c->get(RepresentativeRepo::class)
                         )
                        )->injectContainer($c);
             },

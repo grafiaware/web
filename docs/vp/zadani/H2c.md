@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil – rozšíření H2 strukturovaný profil (viz [ROADMAP.md](../ROADMAP.md)); navazuje na #180
 - **Issue:** #332 (navazuje na #180)
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** návrh (22. 12. 2026) – čeká na schválení Petrem, DB se zatím nemění
+- **Stav zadání:** návrh s odpověďmi Petra (23. 12. 2026, otázky 1–6) – před migracemi části 2 čeká na výslovné schválení
 
 ## Cíl
 
@@ -84,7 +84,8 @@ Navržené hodnoty:
 
 Index `(visitor_profile_login_login_name, document_type_code)`. Tabulky `utf8mb4`, InnoDB.
 
-Limity hlídá aplikace (ne DB): celkem nejvýše 5 záznamů na návštěvníka (konfigurace `eventsUploads`, klíč `maxDocuments`),
+Limity hlídá aplikace (ne DB): celkem nejvýše 5 záznamů na návštěvníka včetně životopisu a dopisu (konfigurace
+`ConfigurationEvents::eventsUploads()`, klíč `upload.events.maxdocuments`, výchozí 5 – rozhodl Petr 23. 12. 2026),
 `max_count` typu a 10 MB na soubor (`DocumentUpload`, beze změny). `CHECK` ani triggery se nepoužívají (rozdíly MySQL/MariaDB).
 
 ### Migrace (`migrations/events/`)
@@ -144,8 +145,12 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
 | `GET events/v1/visitorprofile/:loginname/document/:documentId/file[?stahnout=1]` | `…::file` | vlastník, events admin |
 | `GET events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/file[?stahnout=1]` | `VisitorJobRequestDocumentControler::file` | návštěvník – autor zájmu, zástupce firmy pozice, events admin |
 
-- Nový kontrolér na dokumenty profilu (a jeden na dokumenty zájmu) místo metod rozházených ve `VisitorProfileControler`;
-  společné odeslání souboru (hlavičky `Content-Disposition`, `nosniff`, `no-store`) ve sdílené službě vedle `DocumentUpload`.
+- Metody dokumentů patří do existujícího `DocumentControler` (dnes prázdný, jen zakomentovaný kód) místo metod
+  rozházených ve `VisitorProfileControler` – žádný nový kontrolér. Oprávnění k zájmu o pozici přes existující
+  `JobRequestAccessTrait` (#171). Hlavičky souboru (`Content-Disposition`, `nosniff`, `no-store`) ve službě
+  `Events\Service\Document\DocumentFile`.
+- Zobrazit (v prohlížeči) se nabízí jen u PDF a textu; ostatní povolené typy (doc, docx, odt…) prohlížeč neumí, mají
+  jen Stáhnout.
 - Routy v `EventsRouteCatalog` seřadit do bloků podle rodiče (profil, zájem o pozici).
 - Přechod: dokud nejsou nové šablony, stávající `…/doctype/:type` zůstanou a budou volat novou službu;
   odeberou se se starým formulářem. `uploadvisitorfile`, `addDocument`, `jobRequest_stare` a tlačítka na
@@ -196,15 +201,26 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
   První verze zobrazení a stažení (`GET …/doctype/:type/file`) byla v #331 a vrátila se do tohoto balíku – použije se
   podle schváleného tvaru API.
 - 23. 12. 2026: Petr zvolil variantu C – vazba na část profilu (dříve sloupec typu) vypuštěna, řeší se až s H2 (otázka 6).
-- Další krok: Petr rozhodne o API (kapitola *Revize API*) a o otázkách níže; pak část 1 a 3, po schválení DB část 2.
+- 23. 12. 2026: Petr odpověděl na otázky 1–6.
+- 23. 12. 2026: **část 1 hotová** (větev `vp/H2c-dokumenty`): `GET …/visitorprofile/:loginname/document/:documentId/file`
+  a `GET …/job/:jobId/jobrequest/:loginname/document/:documentId/file` v `DocumentControler`, služba `DocumentFile`
+  + unit test, tlačítka Zobrazit / Stáhnout v `content/dokumenty.php`. Routa zájmu o pozici zatím bez šablony
+  (zájmy dokumenty nezobrazují, přijdou e-mailem) – šablonu doplní H2d.
+- Další krok: část 3 – úklid (čeká na potvrzení Petra, co smazat), pak část 2 (migrace a více souborů) po schválení zadání.
 
 ## Otevřené otázky
 
 1. Typy a jejich hodnoty v tabulce výše – sedí? Chybí nějaký (např. „Výpis vysvědčení“ pro studenty – E1)?
+   **Petr 23. 12.:** v pořádku.
 2. Mají se k zájmu o pozici přikládat i další dokumenty (návštěvník je vybere při odeslání)? Pak by vznikla vazba
    `visitor_job_request_document` – samostatný balík.
-3. `max_allowed_packet` na produkčním MariaDB (≥ 16 MB)? Zjistí Petr / ověří Build panel.
-4. Limit 5 pro všechny, nebo počítat cv a dopis zvlášť (5 dalších + cv + dopis)?
+   **Petr 23. 12.:** ano, samostatný balík **H2d** (`H2d.md`) – dokumenty jde přidávat i postupně a doposlat firmě
+   dalším e-mailem; návštěvník i zástupce firmy vidí všechny.
+3. `max_allowed_packet` na produkčním MariaDB (≥ 16 MB)? **Petr 23. 12.:** na produkci > 16 MB; limit 10 MB
+   na soubor platí od Veletrhu online.
+4. Limit 5 pro všechny, nebo počítat cv a dopis zvlášť (5 dalších + cv + dopis)? **Petr 23. 12.:** 5 pro všechny,
+   v konfiguraci.
 5. API: souhlas s tvarem `…/document/:documentId` a s tím, že zájem o pozici dostane jen routu pro čtení souboru?
+   **Petr 23. 12.:** ano (doplňování dokumentů k zájmu řeší H2d).
 6. Vazba dokumentu na část profilu (certifikát ke konkrétnímu vzdělání) – až se strukturovaným profilem H2; pak spíš
-   vazba na záznam části profilu než atribut typu.
+   vazba na záznam části profilu než atribut typu. **Petr 23. 12.:** ano, až s H2.
