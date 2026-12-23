@@ -47,7 +47,20 @@ use Pes\View\Renderer\PhpTemplateRendererInterface;
                     <textarea name="cv-skills-text" class="edit-userinput"><?= $cvSkillsText ?? ''; ?></textarea>
                 </div>
             </div>
-
-         
-
-                                                                      
+<?php if (isset($profileDocuments)): // H2d (#333): výběr dokumentů z profilu, které se přiloží k zájmu ?>
+            <input type="hidden" name="documents-form" value="1">
+            <div class="grouped fields">
+                <label>Přiložit dokumenty z profilu (nejvýše <?= (int) $profileDocumentsMax ?>)</label>
+                <?php if (!$profileDocuments): ?>
+                <p>V profilu nemáte žádné dokumenty (Můj profil → Pracovní údaje a dokumenty).</p>
+                <?php endif; ?>
+                <?php foreach ($profileDocuments as $doc): ?>
+                <div class="field">
+                    <div class="ui checkbox">
+                        <input type="checkbox" name="documents[]" value="<?= (int) $doc['id'] ?>"<?= in_array((int) $doc['id'], $profileDocumentsSelected, true) ? ' checked' : '' ?>>
+                        <label><?= \Pes\Core\Text\Text::esc((string) $doc['type_title']) ?><?= $doc['label'] ? ' – ' . \Pes\Core\Text\Text::esc((string) $doc['label']) : '' ?>: <?= \Pes\Core\Text\Text::esc((string) $doc['filename']) ?></label>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+<?php endif; ?>

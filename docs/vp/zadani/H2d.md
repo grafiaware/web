@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil / V10 Reakce (viz [ROADMAP.md](../ROADMAP.md)); navazuje na H2c (#332), #171–#175
 - **Issue:** #333
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** návrh (23. 12. 2026)
+- **Stav zadání:** schváleno (Petr, 23. 12. 2026)
 
 ## Cíl
 
@@ -116,7 +116,26 @@ Limit: nejvýše `upload.events.maxdocuments` (5) dokumentů na jeden zájem –
 
 ## Stav a další krok
 
-- 23. 12. 2026: návrh zadání. Čeká na schválení Petrem a na hotové H2c část 2.
+- 23. 12. 2026: návrh zadání; Petr schválil.
+- 23. 12. 2026: **hotovo** (větev `vp/H2d-dokumenty-zajem` nad `vp/H2c-dokumenty`):
+  - migrace `20261223000004_h2d_visitor_job_request_document`, `…05_h2d_copy_visitor_job_request_documents`
+    – ověřeno na MariaDB 10.11 i MySQL 8.0,
+  - `JobRequestDocumentService` (kopie z profilu, výchozí výběr, doplnění, odebrání neodeslaného, odeslání),
+  - `VisitorJobRequestControler`: uložení zájmu s výběrem dokumentů, `addDocuments`, `removeDocument`, `sendDocuments`;
+    e-maily (`JobRequestMailer::sendAddedDocuments`, `sendAddedConfirmationToVisitor`, šablona `doplnene-dokumenty.php`),
+  - `JobFamilyJobRequestViewModel` + šablony zájmu (`visitor-job-request*.php`, `content/dokumenty.php`),
+  - `DocumentControler::jobRequestFile`: zástupce firmy jen předané dokumenty,
+  - přepínač `vp.zajem-dokumenty` (výchozí vypnuto), integrační test v `DocumentServicesTest`.
+- **Odchylky od zadání:**
+  - akce zájmu jsou ve `VisitorJobRequestControler` (ne v `DocumentControler`) – tam je odesílání e-mailů zástupcům
+    a souhlas C1; čtení souboru zůstává v `DocumentControler`,
+  - doplnit jde jen dokument z profilu (nový soubor se nejdřív nahraje do profilu) – jeden formulář pro nahrání,
+  - „Odeslat doplněné dokumenty“ nastaví `sent` hned (zástupce dokumenty vidí na webu) a pak posílá e-mail; při chybě
+    e-mailu hláška jako u uložení zájmu (#173) – jinak by šlo stejný dokument poslat dvakrát,
+  - limit na zájem = stejný klíč `upload.events.maxdocuments` (otázka 1),
+  - model podle ADR 001 (`VisitorJobRequestDocumentDao` + služba), stejně jako H2c.
+- Další krok: nasazení spolu s H2c (migrace 1–5 z Build panelu), pak zapnout `vp.zajem-dokumenty`. Otázky 2–4 zůstávají
+  otevřené (výchozí: bez sledování otevření, doposlání ručně, archivní ročník beze změny).
 
 ## Otevřené otázky
 

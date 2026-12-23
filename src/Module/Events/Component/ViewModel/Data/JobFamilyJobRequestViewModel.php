@@ -58,6 +58,62 @@ class JobFamilyJobRequestViewModel extends ViewModelFamilyItemAbstract {
         $this->representativeRepo = $representativeRepo;
     }
     
+    /** H2d (#333): dokumenty zájmu o pozici (volitelné – bez služby se dokumenty nezobrazují) */
+    private ?\Events\Service\Document\JobRequestDocumentService $documents = null;
+
+    public function setDocuments(\Events\Service\Document\JobRequestDocumentService $documents): void {
+        $this->documents = $documents;
+    }
+
+    private function documentsEnabled(): bool {
+        return isset($this->documents) && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty');
+    }
+
+    /**
+     * H2d: dokumenty uloženého zájmu pro šablonu – zástupce firmy jen předané firmě, autor a administrátor všechny;
+     * autor navíc dokumenty z profilu k doplnění a akce.
+     */
+    private function savedDocumentsData(): array {
+        if (!$this->documentsEnabled()) {
+            return [];
+        }
+        $jobId = $this->getFamilyRouteSegment()->getParentId();
+        $login = (string) $this->jobRequest->getLoginLoginName();
+        $base = "events/v1/job/$jobId/jobrequest/$login/document";
+        $rows = $this->documents->list($this->jobRequest, $this->isRepresentative());
+        foreach ($rows as &$row) {
+            $row['href'] = "$base/{$row['id']}/file";
+            $row['inline'] = in_array(strtolower((string) $row['mimetype']), \Events\Service\Document\DocumentFile::INLINE_MIMETYPES, true);
+        }
+        unset($row);
+        $data = ['documents' => $rows];
+        if ($this->isJobRequestCreator($login)) {
+            $this->loadVisitorProfile();
+            $data['documentActions'] = [
+                'add' => $base,
+                'send' => "$base/send",
+                'removeBase' => $base,
+                'attachable' => isset($this->visitorProfile) ? $this->documents->attachable($this->jobRequest, $this->visitorProfile) : [],
+                'canAddMore' => count($rows) < $this->documents->maxDocuments(),
+                'max' => $this->documents->maxDocuments(),
+                'unsent' => count(array_filter($rows, fn($r) => $r['sent'] === null)),
+            ];
+        }
+        return $data;
+    }
+
+    /** H2d: dokumenty z profilu k výběru ve formuláři nového zájmu. */
+    private function newDocumentsData(): array {
+        if (!$this->documentsEnabled() || !isset($this->visitorProfile)) {
+            return [];
+        }
+        return [
+            'profileDocuments' => $this->documents->attachable(new \Events\Model\Entity\VisitorJobRequest(), $this->visitorProfile),
+            'profileDocumentsSelected' => $this->documents->defaultSelection($this->visitorProfile),
+            'profileDocumentsMax' => $this->documents->maxDocuments(),
+        ];
+    }
+
     private function isAdministrator() {
         return ($this->status->getUserRole() == RoleEnum::EVENTS_ADMINISTRATOR);
     }
@@ -156,7 +212,7 @@ class JobFamilyJobRequestViewModel extends ViewModelFamilyItemAbstract {
                         'email' => $this->jobRequest->getEmail(),
                         'cvEducationText' =>  $this->jobRequest->getCvEducationText(),
                         'cvSkillsText' =>     $this->jobRequest->getCvSkillsText(),
-                    ],
+                    ] + $this->savedDocumentsData(),
                 ];
             } elseif ($this->isDataEditable()) {   // job request ještě nebyl uložen a uživatel může editovat = má profil a nemá request
                 // job request se předvyplní z profilu 
@@ -178,7 +234,7 @@ class JobFamilyJobRequestViewModel extends ViewModelFamilyItemAbstract {
                             'email' => $visitorEmail,   // email z registrace
                             'cvEducationText' =>  $this->visitorProfile->getCvEducationText(),
                             'cvSkillsText' =>     $this->visitorProfile->getCvSkillsText(),                        
-                        ],
+                        ] + $this->newDocumentsData(),
                         ];
             } else {
                 $item = [

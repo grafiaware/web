@@ -569,12 +569,15 @@ class EventsModelContainerConfigurator extends ContainerConfiguratorAbstract {
                 return new \Events\Service\Stand\StandContactService($c->get(\Events\Model\Dao\Stand\StandContactDao::class),
                     $c->get(\Events\Service\Lottery\LotteryService::class));
             },
-            // H2c (#332): dokumenty s typem v profilu
+            // H2c, H2d (#332, #333): dokumenty s typem v profilu a u zájmu o pozici
             \Events\Model\Dao\Document\DocumentTypeDao::class => function(ContainerInterface $c) {
                 return new \Events\Model\Dao\Document\DocumentTypeDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             \Events\Model\Dao\Document\VisitorProfileDocumentDao::class => function(ContainerInterface $c) {
                 return new \Events\Model\Dao\Document\VisitorProfileDocumentDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
+            },
+            \Events\Model\Dao\Document\VisitorJobRequestDocumentDao::class => function(ContainerInterface $c) {
+                return new \Events\Model\Dao\Document\VisitorJobRequestDocumentDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);
             },
             VisitorConsentEventDao::class => function(ContainerInterface $c) {   // C1 souhlasy
                 return new VisitorConsentEventDao($c->get(Handler::class), $c->get(Sql::class), PdoRowData::class);

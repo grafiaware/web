@@ -29,6 +29,7 @@ class ConfigurationFeatures {
             'vp.losovani' => false,             // D1, D1c – losování: zapojení s anketou, QR v profilu, skener, losování kol, papírové lístky
             'vp.profil-dokumenty' => false,     // #180 (příprava) – životopis a motivační dopis v profilu návštěvníka (jednoduchý formulář)
             'vp.profil-dokumenty-vice' => false, // H2c (#332) – více dokumentů s typem v profilu (až 5, migrace document_type, visitor_profile_document)
+            'vp.zajem-dokumenty' => false,      // H2d (#333) – další dokumenty k zájmu o pozici, doplnění a doposlání firmě (migrace visitor_job_request_document)
             'vp.firmy-rocniky' => false,        // I0 (#181) – převzetí údajů o firmě a pozic z minulých ročníků zástupcem, zveřejnění firmy
             'vp.prezentacni-nazev' => false,    // I0b (#247) – pole „Název pro prezentaci“ ve formuláři firmy (zobrazení platí vždy)
             'vp.obsluha' => false,              // B1 (#234) – obsluha veletrhu: stanoviště, kartičky, jména a PIN, administrace

@@ -107,6 +107,10 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest', VisitorJobRequestControler::class, 'addRequest', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginloginname', VisitorJobRequestControler::class, 'updateRequest', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginloginname/send', VisitorJobRequestControler::class, 'sendJobRequest', MutationResponseMode::BROWSER_FORM),
+            // H2d (#333): dokumenty zájmu o pozici – doplnění z profilu, smazání neodeslaného, doposlání firmě
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document', VisitorJobRequestControler::class, 'addDocuments', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document/send', VisitorJobRequestControler::class, 'sendDocuments', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/remove', VisitorJobRequestControler::class, 'removeDocument', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job', JobControler::class, 'addJob', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job/:jobId', JobControler::class, 'updateJob', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job/:jobId/remove', JobControler::class, 'removeJob', MutationResponseMode::BROWSER_FORM),
