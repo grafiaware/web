@@ -1,7 +1,7 @@
 # H2d Další dokumenty k zájmu o pozici, postupné doplňování a doposlání firmě
 
 - **Větev roadmapy:** V11 Profil / V10 Reakce (viz [ROADMAP.md](../ROADMAP.md)); navazuje na H2c (#332), #171–#175
-- **Issue:** (založí se)
+- **Issue:** #333
 - **Řešitel:** Claude (agent)
 - **Stav zadání:** návrh (23. 12. 2026)
 
