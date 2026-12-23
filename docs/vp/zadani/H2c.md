@@ -206,7 +206,15 @@ Jednotný tvar `events/v1/{rodič}/{klíč rodiče}/document[/:documentId[/akce]
   a `GET …/job/:jobId/jobrequest/:loginname/document/:documentId/file` v `DocumentControler`, služba `DocumentFile`
   + unit test, tlačítka Zobrazit / Stáhnout v `content/dokumenty.php`. Routa zájmu o pozici zatím bez šablony
   (zájmy dokumenty nezobrazují, přijdou e-mailem) – šablonu doplní H2d.
-- Další krok: část 3 – úklid (čeká na potvrzení Petra, co smazat), pak část 2 (migrace a více souborů) po schválení zadání.
+- 23. 12. 2026: **část 3 hotová** (Petr potvrdil body 1, 2, 4):
+  - stránka profilu v menu Red (`vp/vp-profil-navstevnika/content/profil.php`) místo starého formuláře z VP online
+    ukazuje komponentu balíčku a `content/dokumenty.php`; `templates/events/visitor-data/osobni-udaje-profil.php`
+    v NajdiSi smazán (jeho tlačítka Odstranit mířila na neexistující routu),
+  - `VisitorProfileControler`: smazány `addDocument`, `jobRequest_stare` a nepoužívaný `saveUploadedFile`,
+  - `DocumentControler`: smazán zakomentovaný kód, nepoužívané konstanty a importy.
+  - Routa `uploadvisitorfile` a `uploadVisitorFile` zůstávají – používají je staré stránky v Red a sites VeletrhPrace,
+    OtevreneAteliery. Odstranění: nejdřív ručně odebrat stránky z menu Red, pak smazat routu – zapsáno do #163.
+- Další krok: část 2 (migrace a více souborů) po výslovném schválení zadání.
 
 ## Otevřené otázky
 
