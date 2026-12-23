@@ -4,6 +4,7 @@
  * Vkládá template.php jen pro roli visitor při zapnutém přepínači vp.profil-dokumenty. Očekává $container, $loginName,
  * $statusViewModel. Ukládá VisitorProfileControler::addupdateDocument / remove (oprávnění a kontrola souboru tam).
  * Až se rozhodne o UI (#170, Z15), nahradí se komponentou.
+ * H2c (#332): s přepínačem vp.profil-dokumenty-vice místo tohoto formuláře dokumenty-vice.php (více dokumentů s typem).
  */
 use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Model\Repository\DocumentRepo;
@@ -21,6 +22,10 @@ $documentTypes = [
     VisitorProfileControler::TYPE_CV => ['Životopis', isset($visitorProfile) ? $visitorProfile->getCvDocument() : null],
     VisitorProfileControler::TYPE_LETTER => ['Motivační dopis', isset($visitorProfile) ? $visitorProfile->getLetterDocument() : null],
 ];
+if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty-vice')) {
+    include __DIR__ . '/dokumenty-vice.php';   // H2c (#332): více dokumentů s typem
+    return;
+}
 ?>
 <div class="ui segment vp-profil-dokumenty">
     <h3 class="ui header">Životopis a motivační dopis</h3>
@@ -35,6 +40,13 @@ $documentTypes = [
             <?php if (isset($document)): ?>
                 <p>Uloženo: <b><?= htmlspecialchars((string) $document->getDocumentFilename()) ?></b>
                     (<?= number_format(strlen((string) $document->getContent()) / 1024, 0, ',', ' ') ?> kB)</p>
+                <?php $fileHref = 'events/v1/visitorprofile/' . $loginName . '/document/' . $document->getId() . '/file'; ?>
+                <p>
+                    <?php if (in_array(strtolower((string) $document->getDocumentMimetype()), \Events\Service\Document\DocumentFile::INLINE_MIMETYPES, true)): ?>
+                    <a class="ui basic button" href="<?= htmlspecialchars($fileHref) ?>" target="_blank" rel="noopener"><i class="eye icon"></i>Zobrazit</a>
+                    <?php endif; ?>
+                    <a class="ui basic button" href="<?= htmlspecialchars($fileHref . '?stahnout=1') ?>"><i class="download icon"></i>Stáhnout</a>
+                </p>
             <?php else: ?>
                 <p>Zatím nenahráno.</p>
             <?php endif; ?>

@@ -847,12 +847,26 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(JobRepo::class),
                         $c->get(JobRequestDocuments::class),
                         $c->get(JobRequestMailer::class),
-                        $c->get(AuthLookup::class)
+                        $c->get(AuthLookup::class),
+                        $c->get(\Events\Service\Document\JobRequestDocumentService::class)
                         )
                        )->injectContainer($c);
             },
             DocumentUpload::class => function(ContainerInterface $c) {
                 return DocumentUpload::fromConfiguration();
+            },
+            \Events\Service\Document\ProfileDocumentService::class => function(ContainerInterface $c) {   // H2c
+                return new \Events\Service\Document\ProfileDocumentService(
+                        $c->get(\Events\Model\Dao\Document\VisitorProfileDocumentDao::class),
+                        $c->get(\Events\Model\Dao\Document\DocumentTypeDao::class),
+                        $c->get(DocumentRepo::class), $c->get(DocumentUpload::class),
+                        \Events\Service\Document\ProfileDocumentService::maxDocumentsFromConfiguration());
+            },
+            \Events\Service\Document\JobRequestDocumentService::class => function(ContainerInterface $c) {   // H2d
+                return new \Events\Service\Document\JobRequestDocumentService(
+                        $c->get(\Events\Model\Dao\Document\VisitorJobRequestDocumentDao::class),
+                        $c->get(\Events\Service\Document\ProfileDocumentService::class),
+                        $c->get(DocumentRepo::class), $c->get(DocumentUpload::class));
             },
             JobRequestDocuments::class => function(ContainerInterface $c) {
                 return new JobRequestDocuments($c->get(DocumentRepo::class), $c->get(DocumentUpload::class));
@@ -920,7 +934,13 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusSecurityRepo::class),
                         $c->get(StatusFlashRepo::class),
                         $c->get(StatusPresentationRepo::class),
-                        $c->get(DocumentRepo::class)
+                        $c->get(DocumentRepo::class),
+                        $c->get(VisitorProfileRepo::class),
+                        $c->get(VisitorJobRequestRepo::class),
+                        $c->get(JobRepo::class),
+                        $c->get(RepresentativeRepo::class),
+                        $c->get(\Events\Service\Document\ProfileDocumentService::class),
+                        $c->get(\Events\Service\Document\JobRequestDocumentService::class)
                         )
                        )->injectContainer($c);
             },
@@ -1118,13 +1138,15 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
             },     
                     
             JobFamilyJobRequestViewModel::class => function(ContainerInterface $c) {
-                return new JobFamilyJobRequestViewModel(
+                $viewModel = new JobFamilyJobRequestViewModel(
                         $c->get(StatusViewModel::class),
                         $c->get(JobRepo::class),
                         $c->get(VisitorJobRequestRepo::class),
                         $c->get(VisitorProfileRepo::class),
                         $c->get(RepresentativeRepo::class),     // #171
                     );
+                $viewModel->setDocuments($c->get(\Events\Service\Document\JobRequestDocumentService::class));   // H2d
+                return $viewModel;
             },                    
             JobFamilyJobRequestListViewModel::class => function(ContainerInterface $c) {
                 return new JobFamilyJobRequestListViewModel(

@@ -122,7 +122,8 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
             JobRepoInterface $jobRepo,
             private JobRequestDocuments $jobRequestDocuments,
             private JobRequestMailer $jobRequestMailer,
-            private AuthLookup $authLookup
+            private AuthLookup $authLookup,
+            private ?\Events\Service\Document\JobRequestDocumentService $documents = null   // H2d
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);
         $this->visitorProfileRepo = $visitorProfileRepo;
@@ -183,10 +184,20 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         if (isset($visitorEmail)) {
             $jobRequest->setEmail($visitorEmail);   // e-mail z registrace, ne z formuláře (pole je jen pro čtení)
         }
-        // #174: dokumenty – nahraný soubor má přednost, jinak kopie z profilu; před add(), zájem se ukládá hned
-        $documentMessages = $this->jobRequestDocuments->attach($jobRequest, $visitorProfile,
-                $request->getUploadedFiles() ?? [], (string) $loginAggregateCredentials->getLoginNameHash());
-        $this->visitorJobRequestRepo->add($jobRequest);
+        if ($this->moreDocuments()) {
+            // H2d: kopie dokumentů vybraných z profilu (bez výběru ve formuláři životopis a dopis), vazby až po uložení zájmu
+            $documentMessages = [];
+            $copies = $this->documents->copyFromProfile($jobRequest, $visitorProfile,
+                    $this->selectedDocuments($request, $visitorProfile), $documentMessages);
+            $this->visitorJobRequestRepo->add($jobRequest);
+            $this->visitorJobRequestRepo->flush();   // zájem musí být v DB před vazbami dokumentů (cizí klíč)
+            $this->documents->link($jobRequest, $copies, true);
+        } else {
+            // #174: dokumenty – nahraný soubor má přednost, jinak kopie z profilu; před add(), zájem se ukládá hned
+            $documentMessages = $this->jobRequestDocuments->attach($jobRequest, $visitorProfile,
+                    $request->getUploadedFiles() ?? [], (string) $loginAggregateCredentials->getLoginNameHash());
+            $this->visitorJobRequestRepo->add($jobRequest);
+        }
         $this->recordConsentSent($loginName, (int) $jobId, $job);   // C1 krok 2
 
         $this->addFlashMessage("Zájem o pozici {$job->getNazev()} odeslán.", FlashSeverityEnum::SUCCESS);
@@ -204,13 +215,14 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
      * Zájem je uložený i při chybě odeslání – zástupce ho vidí v profilu, může si ho poslat znovu (#172).
      */
     private function notifyJobRequest(VisitorJobRequestInterface $jobRequest, JobInterface $job, ?string $visitorEmail): void {
+        $mailDocuments = $this->mailDocuments($jobRequest);
         $failed = false;
         foreach ($this->representativeRepo->findByCompany($job->getCompanyId()) as $representative) {
             $representativeLogin = $representative->getLoginLoginName();
             $email = $this->authLookup->emailOf($representativeLogin);
             if (isset($email)) {
                 try {
-                    $this->jobRequestMailer->sendToRepresentative($jobRequest, $job, $email, $representativeLogin);
+                    $this->jobRequestMailer->sendToRepresentative($jobRequest, $job, $email, $representativeLogin, $mailDocuments);
                 } catch (\Throwable $e) {
                     $failed = true;
                 }
@@ -221,7 +233,7 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         }
         if (isset($visitorEmail)) {
             try {
-                $this->jobRequestMailer->sendConfirmationToVisitor($jobRequest, $job, $visitorEmail);
+                $this->jobRequestMailer->sendConfirmationToVisitor($jobRequest, $job, $visitorEmail, $mailDocuments);
             } catch (\Throwable $e) {
                 $this->addFlashMessage("Potvrzení na váš e-mail se nepodařilo odeslat.", FlashSeverityEnum::WARNING);
             }
@@ -353,7 +365,7 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
                     //$this->addFlashMessage("Budu mailem odesílat.");  
                     try {
                         $this->jobRequestMailer->sendToRepresentative($visitorJobRequest, $job,
-                                $mailPrihlasenehoRepresentanta, $namePrihlasenehoRepresentanta);
+                                $mailPrihlasenehoRepresentanta, $namePrihlasenehoRepresentanta, $this->mailDocuments($visitorJobRequest));
                     } catch (\Throwable $e) {
                         $this->addFlashMessage("E-mail se nepodařilo odeslat.", FlashSeverityEnum::WARNING);
                         return $this->redirectSeeLastGet($request);
@@ -368,6 +380,139 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         }        
                                         
         return $this->redirectSeeLastGet($request);
+    }
+
+    /**
+     * H2d: POST events/v1/job/:jobId/jobrequest/:loginname/document – přiložit k uloženému zájmu další dokumenty
+     * z profilu (pole documents[]). Firmě se pošlou až tlačítkem „Odeslat doplněné dokumenty“.
+     */
+    public function addDocuments(ServerRequestInterface $request, $jobId, $loginname) {
+        $jobRequest = $this->ownJobRequest($request, $jobId, (string) $loginname);
+        if (!$jobRequest instanceof VisitorJobRequestInterface) {
+            return $jobRequest;
+        }
+        $profile = $this->visitorProfileRepo->get((string) $loginname);
+        $ids = (new RequestParams())->getParsedBodyParam($request, 'documents');
+        if (!isset($profile) || !is_array($ids) || !$ids) {
+            $this->addFlashMessage("Nevybrali jste žádný dokument.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $before = count($this->documents->unsent($jobRequest));
+        foreach ($this->documents->attachFromProfile($jobRequest, $profile, $ids, false) as $message) {
+            $this->addFlashMessage($message, FlashSeverityEnum::WARNING);
+        }
+        $added = count($this->documents->unsent($jobRequest)) - $before;
+        if ($added > 0) {
+            $this->addFlashMessage("Přiloženo dokumentů: $added. Zaměstnavateli je pošlete tlačítkem „Odeslat doplněné dokumenty firmě“.",
+                    FlashSeverityEnum::SUCCESS);
+        }
+        return $this->redirectSeeLastGet($request);
+    }
+
+    /** H2d: POST events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/remove – jen doplněný neodeslaný dokument. */
+    public function removeDocument(ServerRequestInterface $request, $jobId, $loginname, $documentId) {
+        $jobRequest = $this->ownJobRequest($request, $jobId, (string) $loginname, false);
+        if (!$jobRequest instanceof VisitorJobRequestInterface) {
+            return $jobRequest;
+        }
+        if ($this->documents->removeUnsent($jobRequest, (int) $documentId)) {
+            $this->addFlashMessage("Dokument odebrán ze zájmu o pozici.", FlashSeverityEnum::SUCCESS);
+        } else {
+            $this->addFlashMessage("Odeslaný dokument už odebrat nelze – zaměstnavatel ho má.", FlashSeverityEnum::WARNING);
+        }
+        return $this->redirectSeeLastGet($request);
+    }
+
+    /**
+     * H2d: POST events/v1/job/:jobId/jobrequest/:loginname/document/send – doplněné dokumenty firmě. Dokumenty se označí
+     * jako předané (zástupce je hned vidí na webu) a jdou e-mailem všem zástupcům firmy; potvrzení návštěvníkovi.
+     */
+    public function sendDocuments(ServerRequestInterface $request, $jobId, $loginname) {
+        $jobRequest = $this->ownJobRequest($request, $jobId, (string) $loginname);
+        if (!$jobRequest instanceof VisitorJobRequestInterface) {
+            return $jobRequest;
+        }
+        $job = $this->jobRepo->get($jobId);
+        $unsent = $this->documents->unsent($jobRequest);
+        if (!isset($job) || !$unsent) {
+            $this->addFlashMessage("Žádné doplněné dokumenty k odeslání.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $mailDocuments = $this->documents->documentsForMail($unsent);
+        $this->documents->markSent($jobRequest, array_map(fn($row) => (int) $row['id'], $unsent));
+        $this->recordConsentSent((string) $loginname, (int) $jobId, $job);   // C1 krok 2 – další předání údajů firmě
+        $failed = false;
+        foreach ($this->representativeRepo->findByCompany($job->getCompanyId()) as $representative) {
+            $representativeLogin = $representative->getLoginLoginName();
+            $email = $this->authLookup->emailOf($representativeLogin);
+            if (isset($email)) {
+                try {
+                    $this->jobRequestMailer->sendAddedDocuments($jobRequest, $job, $email, $representativeLogin, $mailDocuments);
+                } catch (\Throwable $e) {
+                    $failed = true;
+                }
+            }
+        }
+        $this->addFlashMessage("Doplněné dokumenty odeslány zaměstnavateli (" . count($unsent) . ").", FlashSeverityEnum::SUCCESS);
+        if ($failed) {
+            $this->addFlashMessage("E-mail zaměstnavateli se nepodařilo odeslat. Dokumenty uvidí u zájmu na webu.", FlashSeverityEnum::WARNING);
+        }
+        $visitorEmail = $this->authLookup->emailOf((string) $loginname);
+        if (isset($visitorEmail)) {
+            try {
+                $this->jobRequestMailer->sendAddedConfirmationToVisitor($jobRequest, $job, $visitorEmail, $mailDocuments);
+            } catch (\Throwable $e) {
+                $this->addFlashMessage("Potvrzení na váš e-mail se nepodařilo odeslat.", FlashSeverityEnum::WARNING);
+            }
+        }
+        return $this->redirectSeeLastGet($request);
+    }
+
+    /**
+     * H2d: zájem přihlášeného návštěvníka (autora), jinak odpověď. $needConsent: přiložení a odeslání vyžaduje souhlas (C1).
+     */
+    private function ownJobRequest(ServerRequestInterface $request, $jobId, string $loginname, bool $needConsent = true) {
+        $loginAggregate = $this->statusSecurityRepo->get()->getLoginAggregate();
+        if (!isset($loginAggregate)) {
+            return (new ResponseFactory())->createResponse()->withStatus(401);
+        }
+        if ($loginAggregate->getCredentials()?->getRoleFk() !== RoleEnum::VISITOR || $loginAggregate->getLoginName() !== $loginname) {
+            $this->addFlashMessage("Dokumenty k zájmu o pozici může přikládat jen jeho autor.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        if ($needConsent && !\Access\Consent\ConsentState::mayUsePersonalData($this->statusSecurityRepo->get())) {
+            $this->addFlashMessage("Údaje zaměstnavateli lze odeslat až po udělení souhlasu se zpracováním osobních údajů "
+                . "(stránka „Souhlas se zpracováním osobních údajů“).", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        $jobRequest = $this->visitorJobRequestRepo->get($loginname, $jobId);
+        if (!isset($jobRequest)) {
+            $this->addFlashMessage("Zájem o pozici nenalezen.", FlashSeverityEnum::WARNING);
+            return $this->redirectSeeLastGet($request);
+        }
+        return $jobRequest;
+    }
+
+    /** H2d: dokumenty vybrané ve formuláři zájmu; formulář bez výběru (documents-form chybí) = životopis a dopis. @return int[] */
+    private function selectedDocuments(ServerRequestInterface $request, $visitorProfile): array {
+        $params = new RequestParams();
+        if ($params->getParsedBodyParam($request, 'documents-form') === null) {
+            return $this->documents->defaultSelection($visitorProfile);
+        }
+        $ids = $params->getParsedBodyParam($request, 'documents');
+        return is_array($ids) ? array_map('intval', $ids) : [];
+    }
+
+    /** H2d: přílohy e-mailu z vazeb (předané firmě); vypnutý přepínač = null (životopis a dopis ze sloupců). */
+    private function mailDocuments(VisitorJobRequestInterface $jobRequest): ?array {
+        if (!$this->moreDocuments()) {
+            return null;
+        }
+        return $this->documents->documentsForMail($this->documents->list($jobRequest, true));
+    }
+
+    private function moreDocuments(): bool {
+        return isset($this->documents) && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty');
     }
 
     /** C1 (#263): krok 2 – zájem o pozici = aktivní odeslání údajů zaměstnavateli (záznam s cílem). */

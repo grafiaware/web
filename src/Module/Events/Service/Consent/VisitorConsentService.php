@@ -86,7 +86,55 @@ class VisitorConsentService {
                     'content' => (string) $d['content']];
             }
         }
+        // H2c: další dokumenty profilu (certifikát, reference…) – životopis a dopis jsou výše
+        $exported = array_filter([(int) ($p['cv_document'] ?? 0), (int) ($p['letter_document'] ?? 0)]);
+        foreach ($this->linkedProfileDocuments($loginName) as $d) {
+            if (in_array((int) $d['id'], $exported, true)) {
+                continue;
+            }
+            $name = (string) ($d['document_filename'] ?: $d['title']);
+            $size = strlen((string) $d['content']);
+            if (($total ?? 0) + $size > $maxBytes) {
+                $skipped[] = $d['title'] . " – $name";
+                continue;
+            }
+            $total = ($total ?? 0) + $size;
+            $documents[] = ['name' => $name, 'mime' => (string) ($d['document_mimetype'] ?: 'application/octet-stream'),
+                'content' => (string) $d['content']];
+        }
         return ['profile' => $profile, 'documents' => $documents, 'skipped' => $skipped];
+    }
+
+    /**
+     * H2c, H2d: dokumenty z vazebních tabulek (profil, zájmy o pozici). Před migrací tabulky nejsou – pak nic.
+     *
+     * @return int[]
+     */
+    private function linkedDocumentIds(string $loginName): array {
+        $ids = [];
+        foreach (["SELECT document_id AS id FROM visitor_profile_document WHERE visitor_profile_login_login_name = :l",
+                  "SELECT document_id AS id FROM visitor_job_request_document WHERE visitor_job_request_login_login_name = :l"] as $sql) {
+            try {
+                foreach ($this->dao->rows($sql, ['l' => $loginName]) as $r) {
+                    $ids[] = (int) $r['id'];
+                }
+            } catch (\Throwable $e) {
+                // tabulka ještě neexistuje (migrace H2c/H2d neproběhla)
+            }
+        }
+        return $ids;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function linkedProfileDocuments(string $loginName): array {
+        try {
+            return $this->dao->rows("SELECT d.id, d.content, d.document_filename, d.document_mimetype, t.title
+                FROM visitor_profile_document l JOIN document d ON d.id = l.document_id
+                JOIN document_type t ON t.code = l.document_type_code
+                WHERE l.visitor_profile_login_login_name = :l ORDER BY t.sort, l.id", ['l' => $loginName]);
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     /**
@@ -106,6 +154,9 @@ class VisitorConsentService {
                         $docIds[(int) $r[$c]] = true;
                     }
                 }
+            }
+            foreach ($this->linkedDocumentIds($loginName) as $id) {   // H2c, H2d: další dokumenty profilu a zájmů
+                $docIds[$id] = true;
             }
             $counts = [
                 'zájmy o pozici' => $this->dao->exec("DELETE FROM visitor_job_request WHERE login_login_name = :l", ['l' => $loginName]),
