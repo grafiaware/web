@@ -56,13 +56,20 @@ class PresentationStatus extends AppMiddlewareAbstract implements MiddlewareInte
             $statusPresentationRepo->add($statusPresentation);
         }
         $this->setPresentationLanguage($statusPresentation, $request);
-        $this->setLastGetPath($statusPresentation, $request, $unlockPolicy);
+        $previousLastGet = $statusPresentation->getLastGetResourcePath();
+        $lastGetRecorded = $this->setLastGetPath($statusPresentation, $request, $unlockPolicy);
 
         if ($request->getMethod() == 'GET') {
             $statusPresentationRepo->flush();   // uloží lang/lastGet; fragment flag se shodí (entita zůstane v paměti)
         }
 
         $response = $handler->handle($request);
+
+        // lastGet se uložil předběžně (čte ho i Transform při renderu). Nebyla-li odpověď stránka (soubor, obrázek,
+        // JSON, přesměrování, chyba), vrátí se předchozí hodnota – redirectSeeLastGet pak nevede na soubor.
+        if ($lastGetRecorded && !$unlockPolicy->isPageResponse($response) && !$statusPresentationRepo->isFinished()) {
+            $statusPresentation->setLastGetResourcePath($previousLastGet ?? '/');
+        }
 
         // Po UnlockStatus::reopen() (flash / presenteddriver) zapsat in-memory změny (např. menuItem).
         // U ostatních cascade GET (finish bez reopen) přeskočit — session je closed.
@@ -88,7 +95,7 @@ class PresentationStatus extends AppMiddlewareAbstract implements MiddlewareInte
     }
 
     /**
-     * Pro GET request uloží uri do StatusPresentation.
+     * Pro GET request uloží uri do StatusPresentation (předběžně; po odpovědi viz SessionUnlockPolicy::isPageResponse()).
      * Cascade fragmenty se neukládají — viz SessionUnlockPolicy::shouldRecordLastGet().
      *
      * Poznámka: Použito pro přesměrování redirectLastGet a pro Transform!
@@ -97,10 +104,12 @@ class PresentationStatus extends AppMiddlewareAbstract implements MiddlewareInte
         PresentationInterface $statusPresentation,
         ServerRequestInterface $request,
         SessionUnlockPolicy $unlockPolicy
-    ): void {
+    ): bool {
         if ($unlockPolicy->shouldRecordLastGet($request)) {
             $statusPresentation->setLastGetResourcePath($this->getRestUri($request));
+            return true;
         }
+        return false;
     }
     
     private function getRestUri(ServerRequestInterface $request) {
