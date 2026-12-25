@@ -56,6 +56,7 @@ class StandControler extends LotteryControlerAbstract {
             'label' => $this->contactLabel($contact),
             'visitor' => $this->visitorData($contact),
             'jobs' => $this->stands->companyJobs((int) $contact['company_id_fk']),
+            'adminView' => $this->role() === RoleEnum::EVENTS_ADMINISTRATOR,   // odkaz zpět na přehled všech stánků
         ]);
     }
 
@@ -114,6 +115,29 @@ class StandControler extends LotteryControlerAbstract {
         return $this->page($request, 'Kontakty ze stánku', 'stand-contacts.php', [
             'contacts' => $contacts,
             'jobs' => $this->stands->companyJobs($companyId),
+            'order' => $order,
+            'test' => $test,
+        ]);
+    }
+
+    /** GET events/v1/admin/stand-contacts – kontakty ze všech stánků, jen administrátor veletrhu. */
+    public function adminContactsPage(ServerRequestInterface $request): ResponseInterface {
+        if ($this->role() !== RoleEnum::EVENTS_ADMINISTRATOR) {
+            return $this->deniedPage($request, 'Přehled kontaktů ze všech stánků je jen pro administrátora veletrhu.');
+        }
+        $test = $this->isTestNow();
+        $order = (string) $this->param($request, 'order', 'time');
+        $company = (string) $this->param($request, 'company', '');
+        $companyId = ctype_digit($company) ? (int) $company : null;
+        $contacts = $this->stands->listAll($test, $order, $companyId);
+        foreach ($contacts as &$c) {
+            $c['label'] = $this->contactLabel($c);
+        }
+        unset($c);
+        return $this->page($request, 'Kontakty ze stánků', 'stand-contacts-admin.php', [
+            'contacts' => $contacts,
+            'companies' => $this->stands->companiesWithContacts($test),
+            'companyId' => $companyId,
             'order' => $order,
             'test' => $test,
         ]);

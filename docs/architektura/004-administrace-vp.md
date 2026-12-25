@@ -249,11 +249,15 @@ Menu Red zůstane jen pro redakční obsah. Stránky profilu návštěvníka (do
   Obsahové a menu routy modulů nemají přepínač na routě – hlídá katalog (vypnutá oblast = hláška místo obsahu).
 - **Profil návštěvníka** (visitor): Pracovní údaje a dokumenty (`events/pracovni-udaje-navstevnika` – balíček pracovních
   údajů, životopis a dopis); Souhlas, stánky a losování (`events/profil-navstevnika`); Program a rezervace
-  (`vp/vp-profil-navstevnika`); odkazy Moje vstupenka, Můj kód pro losování, Navštívené stánky.
+  (`vp/vp-profil-navstevnika`); Zájmy o pozice (`events/zajmy-navstevnika` – všechny zájmy návštěvníka jako komponenty
+  zájmu, s dokumenty a doplněním H2d); odkazy Moje vstupenka, Můj kód pro losování, Navštívené stánky.
 - Šablona ze static dostane v oblasti proměnné `$adminArea` a `$adminPage`. Podle nich vynechá obsah, který patří jen
   do menu Red (úvodní texty pro nepřihlášené) nebo který je v oblasti na jiné stránce. V menu Red se šablona nemění.
 - **Profil vystavovatele** (representative): Profil firmy (`events/profil-firmy`), Prezentace a odkazy
   (`vp/vp-profil-vystavovatele`), Adresa firmy, Kontakty firmy, Zástupci firmy, Pozice firmy, Zařazení pozic (tagy);
   odkazy Skener na stánku, Kontakty ze stánku.
+- **Administrace veletrhu → Veletrh** (Petr, 25. 12. 2026) doplněna o odkazy Přehled skenů (`events/v1/admin/scans`)
+  a Kontakty ze stánků (`events/v1/admin/stand-contacts` – kontakty ze všech stánků s filtrem podle firmy).
+  Build panel (`/build`) zůstává záměrně bez navigace.
 - Úzká hlavička ukazuje nadpis oblasti (`$adminTitle`).
 - Po ověření se zapnutým `vp.profily` se smažou položky v menu Red `menu visitor` a `menu representative`.

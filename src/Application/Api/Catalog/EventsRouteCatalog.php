@@ -100,6 +100,7 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/stand/contact/:id', StandControler::class, 'contactSave', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/stand/contact/:id/mail', StandControler::class, 'contactMail', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('GET', '/events/v1/stand/contacts', StandControler::class, 'contactsPage', null, 'vp.stanek'),
+            new RouteDefinition('GET', '/events/v1/admin/stand-contacts', StandControler::class, 'adminContactsPage', null, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/stand/contacts/mail', StandControler::class, 'contactsMail', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('GET', '/events/v1/visitor/stands', StandControler::class, 'visitorStands', null, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/consent/sync', EventsConsentControler::class, 'sync', MutationResponseMode::MACHINE_API, 'vp.souhlasy'),   // C1: auth → events
