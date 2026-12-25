@@ -18,6 +18,7 @@ use Events\Middleware\Events\Controler\SynchroControler;
 use Events\Middleware\Events\Controler\Consent\EventsConsentControler;
 use Events\Middleware\Events\Controler\Stand\StandControler;
 use Events\Middleware\Events\Controler\VisitorJobRequestControler;
+use Events\Middleware\Events\Controler\DocumentControler;
 use Events\Middleware\Events\Controler\VisitorProfileControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
@@ -83,6 +84,13 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/representative/:loginLoginName/:companyId/remove', CompanyControler::class, 'removeRepresentative', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile', VisitorProfileControler::class, 'addVisitorProfile', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile/:loginname', VisitorProfileControler::class, 'updateVisitorProfile', MutationResponseMode::BROWSER_FORM),
+            // H2c (#332): soubory dokumentů – vnořené pod vlastníka (profil, zájem o pozici)
+            new RouteDefinition('GET', '/events/v1/visitorprofile/:loginname/document/:documentId/file', DocumentControler::class, 'visitorProfileFile', null, 'vp.profil-dokumenty'),
+            new RouteDefinition('POST', '/events/v1/visitorprofile/:loginname/document', DocumentControler::class, 'addProfileDocument', MutationResponseMode::BROWSER_FORM, 'vp.profil-dokumenty-vice'),
+            new RouteDefinition('POST', '/events/v1/visitorprofile/:loginname/document/:documentId', DocumentControler::class, 'replaceProfileDocument', MutationResponseMode::BROWSER_FORM, 'vp.profil-dokumenty-vice'),
+            new RouteDefinition('POST', '/events/v1/visitorprofile/:loginname/document/:documentId/remove', DocumentControler::class, 'removeProfileDocument', MutationResponseMode::BROWSER_FORM, 'vp.profil-dokumenty-vice'),
+            new RouteDefinition('GET', '/events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/file', DocumentControler::class, 'jobRequestFile', null, 'vp.profil-dokumenty'),
+            // (do odebrání starého formuláře – jeden životopis a jeden dopis)
             new RouteDefinition('POST', '/events/v1/visitorprofile/:parentId/doctype/:type', VisitorProfileControler::class, 'addupdateDocument', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/visitorprofile/:parentId/doctype/:type/remove', VisitorProfileControler::class, 'remove', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/uploadvisitorfile', VisitorProfileControler::class, 'uploadVisitorFile', MutationResponseMode::BROWSER_FORM),
@@ -92,6 +100,7 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/stand/contact/:id', StandControler::class, 'contactSave', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/stand/contact/:id/mail', StandControler::class, 'contactMail', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('GET', '/events/v1/stand/contacts', StandControler::class, 'contactsPage', null, 'vp.stanek'),
+            new RouteDefinition('GET', '/events/v1/admin/stand-contacts', StandControler::class, 'adminContactsPage', null, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/stand/contacts/mail', StandControler::class, 'contactsMail', MutationResponseMode::BROWSER_FORM, 'vp.stanek'),
             new RouteDefinition('GET', '/events/v1/visitor/stands', StandControler::class, 'visitorStands', null, 'vp.stanek'),
             new RouteDefinition('POST', '/events/v1/consent/sync', EventsConsentControler::class, 'sync', MutationResponseMode::MACHINE_API, 'vp.souhlasy'),   // C1: auth → events
@@ -99,6 +108,10 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest', VisitorJobRequestControler::class, 'addRequest', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginloginname', VisitorJobRequestControler::class, 'updateRequest', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginloginname/send', VisitorJobRequestControler::class, 'sendJobRequest', MutationResponseMode::BROWSER_FORM),
+            // H2d (#333): dokumenty zájmu o pozici – doplnění z profilu, smazání neodeslaného, doposlání firmě
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document', VisitorJobRequestControler::class, 'addDocuments', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document/send', VisitorJobRequestControler::class, 'sendDocuments', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
+            new RouteDefinition('POST', '/events/v1/job/:jobId/jobrequest/:loginname/document/:documentId/remove', VisitorJobRequestControler::class, 'removeDocument', MutationResponseMode::BROWSER_FORM, 'vp.zajem-dokumenty'),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job', JobControler::class, 'addJob', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job/:jobId', JobControler::class, 'updateJob', MutationResponseMode::BROWSER_FORM),
             new RouteDefinition('POST', '/events/v1/company/:companyId/job/:jobId/remove', JobControler::class, 'removeJob', MutationResponseMode::BROWSER_FORM),

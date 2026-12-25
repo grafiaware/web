@@ -222,6 +222,7 @@ class ConfigurationEvents extends ConfigurationConstants {
             'upload.events.visitor' => PES_RUNNING_ON_PRODUCTION_HOST ? self::WEB_FILES_SITE.'upload/events/visitor' : self::WEB_FILES_SITE.'upload/events/visitor',
             'upload.events.acceptedextensions' => [".doc", ".docx", ".dot", ".odt", ".pages", ".xls", ".xlsx", ".ods", ".txt", ".pdf"],
             'upload.events.maxsize' => 10485760,   // #174, #175: životopis, motivační dopis – nejvýše 10 MB (document.content je MEDIUMBLOB)
+            'upload.events.maxdocuments' => 5,     // H2c (#332): nejvýše dokumentů v profilu návštěvníka (včetně životopisu a dopisu) a u jednoho zájmu o pozici (H2d)
             ];
     }    
     

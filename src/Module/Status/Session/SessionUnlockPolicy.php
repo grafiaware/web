@@ -2,6 +2,7 @@
 
 namespace Status\Session;
 
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -103,7 +104,8 @@ final class SessionUnlockPolicy {
     }
 
     /**
-     * Ukládat lastGet resource path (ne cascade fragmenty ani background JSON fetch).
+     * Ukládat lastGet resource path (ne cascade fragmenty ani background JSON fetch) – předběžně, podle requestu.
+     * Definitivně rozhoduje odpověď: {@see isPageResponse()}.
      *
      * GET s Accept: application/json (bez text/html) je typicky fetch – např. F1 ping
      * `events/v1/source` z vp-zdroj.js. Nesmí přepsat lastGet, jinak login/POST přes
@@ -120,6 +122,21 @@ final class SessionUnlockPolicy {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Je odpověď stránka, na kterou se smí vrátit redirectSeeLastGet? Jen úspěšné HTML bez Content-Disposition.
+     *
+     * Soubory (dokumenty, CSV, PDF), obrázky (QR kódy, ikony), JSON, JS (service worker), manifest, přesměrování
+     * a chybové stránky se jako poslední GET nenechávají – bez ohledu na tvar routy.
+     */
+    public function isPageResponse(ResponseInterface $response): bool {
+        $status = $response->getStatusCode();
+        if ($status < 200 || $status >= 300 || $response->hasHeader('Content-Disposition')) {
+            return false;
+        }
+        $type = strtolower(trim($response->getHeaderLine('Content-Type')));
+        return $type === '' || str_starts_with($type, 'text/html');   // bez hlavičky = výstup PHP, tj. text/html
     }
 
     public static function presentedDriverUri(string $uid): string {

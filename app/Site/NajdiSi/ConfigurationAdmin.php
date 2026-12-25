@@ -69,6 +69,7 @@ class ConfigurationAdmin {
                 'pracovni-udaje' => ['title' => 'Pracovní údaje a dokumenty', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/pracovni-udaje-navstevnika'],
                 'profil' => ['title' => 'Souhlas, stánky a losování', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/profil-navstevnika'],
                 'program-a-losovani' => ['title' => 'Program a rezervace', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'vp/vp-profil-navstevnika'],
+                'zajmy-o-pozice' => ['title' => 'Zájmy o pozice', 'section' => 'navstevnik', 'group' => 'profil', 'module' => 'events', 'template' => 'events/zajmy-navstevnika'],
                 'vstupenka' => ['title' => 'Moje vstupenka', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/ticket/page', 'feature' => 'vp.vstupenka'],
                 'muj-kod' => ['title' => 'Můj kód pro losování', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/mycode/page', 'feature' => 'vp.losovani'],
                 'navstivene-stanky' => ['title' => 'Navštívené stánky', 'section' => 'navstevnik', 'group' => 'veletrh', 'url' => 'events/v1/visitor/stands', 'feature' => 'vp.stanek'],
@@ -104,6 +105,8 @@ class ConfigurationAdmin {
                 // Administrace veletrhu – hotové stránky s vlastním kontrolérem
                 'losovani' => ['title' => 'Losování', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/lottery', 'feature' => 'vp.losovani'],
                 'rezervace' => ['title' => 'Rezervace pro školy', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/reservation', 'feature' => 'vp.rezervace'],
+                'prehled-skenu' => ['title' => 'Přehled skenů', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/admin/scans', 'feature' => 'vp.vstupenka'],
+                'kontakty-stanku' => ['title' => 'Kontakty ze stánků', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/admin/stand-contacts', 'feature' => 'vp.stanek'],
                 'souhlasy' => ['title' => 'Souhlasy návštěvníků', 'section' => 'events', 'group' => 'veletrh', 'url' => 'auth/v1/admin/consents',
                     'roles' => StaffAdminControler::ADMIN_ROLES, 'feature' => 'vp.souhlasy'],
                 'odkazy' => ['title' => 'Odkazy a zdroje registrací', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/promo',

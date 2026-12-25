@@ -47,7 +47,11 @@ $rating = $contact['rating'] !== null ? (float) $contact['rating'] : 0.5;
     <textarea id="note" name="note" rows="4" style="width:100%; box-sizing:border-box; font-size:16px"><?= $h($contact['note'] ?? '') ?></textarea>
     <button type="submit" class="full" style="width:100%; margin-top:12px">Uložit</button>
 </form>
+<?php if (!empty($adminView)): ?>
+<p><a href="events/v1/admin/stand-contacts">Kontakty ze stánků</a></p>
+<?php else: ?>
 <p><a href="events/v1/scanner">Zpět na skener</a> · <a href="events/v1/stand/contacts">Kontakty ze stánku</a></p>
+<?php endif; ?>
 <script>
     (function () {
         var r = document.getElementById('rating'), out = document.getElementById('rating-value'), rated = document.getElementById('rated');
