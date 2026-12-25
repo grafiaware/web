@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "913f6b45f0bbc3cef825c59e5fd6ef16",
+    "content-hash": "09962ab87f4e5dfd711817817b0f8022",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -627,16 +627,16 @@
         },
         {
             "name": "pes/pes-mail",
-            "version": "v8.30.2",
+            "version": "v8.30.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-mail.git",
-                "reference": "8bb17116daf9e57dae2b5c78d2c0e7bd948d8bdb"
+                "reference": "bfef599d132bc0e6a3ba826d23269839be4452c4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-mail/zipball/8bb17116daf9e57dae2b5c78d2c0e7bd948d8bdb",
-                "reference": "8bb17116daf9e57dae2b5c78d2c0e7bd948d8bdb",
+                "url": "https://api.github.com/repos/box4pes/pes-mail/zipball/bfef599d132bc0e6a3ba826d23269839be4452c4",
+                "reference": "bfef599d132bc0e6a3ba826d23269839be4452c4",
                 "shasum": ""
             },
             "require": {
@@ -677,7 +677,8 @@
                 "issues": "https://github.com/box4pes/pes-mail/issues",
                 "source": "https://github.com/box4pes/pes-mail"
             },
-            "time": "2026-10-20T14:42:47+00:00"
+            "time": "2026-12-25T18:36:48+00:00",
+            "published-time": "2026-12-25T18:38:42+00:00"
         },
         {
             "name": "pes/pes-model",
@@ -1307,7 +1308,8 @@
             "support": {
                 "source": "https://github.com/php-fig/log/tree/3.0.2"
             },
-            "time": "2024-09-11T13:17:53+00:00"
+            "time": "2024-09-11T13:17:53+00:00",
+            "published-time": "2024-09-11T13:21:14+00:00"
         }
     ],
     "packages-dev": [
@@ -5603,5 +5605,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

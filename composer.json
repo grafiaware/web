@@ -20,7 +20,7 @@
         "pes/pes-di": "^8.27",
         "pes/pes-http": "^8.27",
         "pes/pes-logger": "^8.27",
-        "pes/pes-mail": "^8.27",
+        "pes/pes-mail": "^8.30.3",
         "pes/pes-model": "^8.27",
         "pes/pes-router": "^8.27",
         "pes/pes-session": "^8.27",
