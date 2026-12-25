@@ -1,0 +1,29 @@
+<?php
+/**
+ * Testovací režim pošty na kopii produkce. Soubor zkopírujte jako ConfigurationMail.local.php
+ * JEN na testovací kopii. Do gitu nepatří. Na produkční složce webu soubor nesmí zapínat režim
+ * (výchozí bez souboru = produkční odesílání).
+ *
+ * Přepínač je serverový a nezávisí na PES_RUNNING_ON_PRODUCTION_HOST.
+ *
+ * mode:
+ *   capture    – výchozí: zpráva se uloží do souborů, SMTP se nevolá. Prohlížeč: /authmail/schranka
+ *   rewrite-c  – jedna pevná adresa fixedTo, CC/BCC se vyprázdní, původní příjemci v předmětu a banneru
+ *   rewrite-b  – každá adresa se přemapuje na rewriteDomain (catch-all na celé doméně)
+ *
+ * Režim B i C volá skutečné Mail, proto na testovací kopii nastavte mail.paramsname na SMTP hostingu
+ * (např. najdisi). Dekorátor SMTP nekontroluje a při chybějícím SMTP nespadne zpět na „zachytit a zároveň odeslat“.
+ *
+ * replyTo: rewrite (výchozí) přepíše Reply-To stejně jako ostatní adresy; clear Reply-To vyprázdní
+ * a původní hodnotu nechá jen v banneru.
+ */
+return [
+    'enabled' => false,
+    'mode' => 'capture',
+    'rewriteDomain' => 'digikurzy.cz',
+    'fixedTo' => 'webtest@digikurzy.cz',
+    'allowlist' => [],
+    'replyTo' => 'rewrite',
+    'maxMessages' => 200,
+    // 'captureDirectory' => '/absolutni/cesta/mimo-public/MailCapture',
+];

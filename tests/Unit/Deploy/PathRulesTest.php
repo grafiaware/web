@@ -15,6 +15,7 @@ final class PathRulesTest extends TestCase
         $rules = $this->najdisiRules();
 
         $this->assertTrue($rules->isExcluded('app/Site/NajdiSi/ConfigurationRoot.local.php'));
+        $this->assertTrue($rules->isExcluded('app/Site/NajdiSi/ConfigurationMail.local.php'));
         $this->assertTrue($rules->isExcluded('.git/config'));
         $this->assertTrue($rules->isExcluded('tests/Unit/FooTest.php'));
         $this->assertTrue($rules->isExcluded('node_modules/leftpad/index.js'));
