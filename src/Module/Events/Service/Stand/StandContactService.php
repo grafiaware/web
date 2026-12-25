@@ -114,6 +114,44 @@ class StandContactService {
         return $rows;
     }
 
+    /**
+     * Kontakty ze všech stánků (přehled pro administrátora veletrhu), volitelně jen jedné firmy.
+     *
+     * @return list<array<string, mixed>> řádky stand_contact + paper_number, company_name, jobNames
+     */
+    public function listAll(bool $test, string $order = 'time', ?int $companyId = null): array {
+        $orderBy = match ($order) {
+            'rating' => 'sc.rating IS NULL, sc.rating DESC, sc.created DESC',
+            'company' => 'c.name, sc.created DESC',
+            default => 'sc.created DESC',
+        };
+        $params = ['t' => $test ? 1 : 0];
+        $where = 'sc.test = :t';
+        if ($companyId !== null) {
+            $where .= ' AND sc.company_id_fk = :c';
+            $params['c'] = $companyId;
+        }
+        $rows = $this->dao->rows("SELECT sc.*, p.number AS paper_number, c.name AS company_name FROM stand_contact sc
+            JOIN company c ON c.id = sc.company_id_fk
+            LEFT JOIN lottery_paper_ticket p ON p.id = sc.paper_ticket_id_fk
+            WHERE $where ORDER BY $orderBy", $params);
+        $names = $this->contactJobNames(array_map(fn($r) => (int) $r['id'], $rows));
+        foreach ($rows as &$r) {
+            $r['jobNames'] = $names[(int) $r['id']] ?? [];
+        }
+        return $rows;
+    }
+
+    /** Firmy, u jejichž stánku je aspoň jeden kontakt. @return array<int, string> id => název */
+    public function companiesWithContacts(bool $test): array {
+        $ret = [];
+        foreach ($this->dao->rows("SELECT c.id, c.name, COUNT(*) AS n FROM stand_contact sc JOIN company c ON c.id = sc.company_id_fk
+                WHERE sc.test = :t GROUP BY c.id, c.name ORDER BY c.name", ['t' => $test ? 1 : 0]) as $r) {
+            $ret[(int) $r['id']] = $r['name'] . ' (' . (int) $r['n'] . ')';
+        }
+        return $ret;
+    }
+
     /** @return array<int, list<string>> id kontaktu => názvy pozic */
     private function contactJobNames(array $contactIds): array {
         if (!$contactIds) {
