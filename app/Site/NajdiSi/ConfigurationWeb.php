@@ -424,7 +424,7 @@ class ConfigurationWeb extends ConfigurationConstants {
         return [
             'mail.logs.directory' => 'Logs/Mail',
             'mail.logs.file' => 'Mail.log',
-            // volba sady parametrů z Pes\Mail\ParamsTemplates
+            // volba sady parametrů z Mail\ParamsTemplates
 //            'mail.paramsname' => 'grafiaInterni', 
 //            'mail.paramsname' => 'najdisi', // funkční na hostingu
 //            'mail.paramsname' => 'najdisiWebSMTP',
