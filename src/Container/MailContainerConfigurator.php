@@ -13,7 +13,7 @@ use Pes\Logger\FileLogger;
 // mail
 use Pes\Mail\Mail;
 use Pes\Mail\MailInterface;
-use Pes\Mail\ParamsTemplates;
+use Mail\ParamsTemplates;
 use Mail\MessageFactory\HtmlMessage;
 
 use Sendmail\Middleware\Sendmail\Controler\MailControler;

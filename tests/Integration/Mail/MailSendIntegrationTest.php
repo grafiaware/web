@@ -9,7 +9,7 @@ use Pes\Mail\Assembly\Attachment;
 use Pes\Mail\Assembly\Content;
 use Pes\Mail\Assembly\Party;
 use Pes\Mail\Mail;
-use Pes\Mail\ParamsTemplates;
+use Mail\ParamsTemplates;
 use PHPUnit\Framework\TestCase;
 use PHPMailer\PHPMailer\PHPMailer;
 use Sendmail\Middleware\Sendmail\Campaign\AssemblyProvider\AssemblyProviderInterface;
