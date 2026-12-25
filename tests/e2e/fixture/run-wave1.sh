@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# První vlna Z14: fixture, pak Playwright A + B se zapnutými přepínači, pak C1/C4 s vypnutými.
+# První vlna Z14: fixture, pak Playwright A (kouř + last GET) + B se zapnutými přepínači, pak C1/C4 s vypnutými.
 # Přepínače se na konci vrátí (i když test spadne). Do gitu se nezapisují.
 # Po prepare je v kontejneru opcache.validate_timestamps=0, po běhu (i při pádu) zase 1.
 #
@@ -32,7 +32,7 @@ opcache_e2e_off
 bash "$PREPARE" --flags on
 (
   cd "$E2E_DIR"
-  E2E_AUTH_FLAGS=on npx playwright test specs/smoke.spec.ts specs/b-auth.spec.ts
+  E2E_AUTH_FLAGS=on npx playwright test specs/smoke.spec.ts specs/a-last-get.spec.ts specs/b-auth.spec.ts
 )
 
 bash "$PREPARE" --flags off
