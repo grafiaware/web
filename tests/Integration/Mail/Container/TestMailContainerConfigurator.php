@@ -10,7 +10,7 @@ use Pes\Container\ContainerConfiguratorAbstract;
 use Pes\Logger\FileLogger;
 use Pes\Mail\Mail;
 use Pes\Mail\MailInterface;
-use Pes\Mail\ParamsTemplates;
+use Mail\ParamsTemplates;
 use Psr\Container\ContainerInterface;
 use Sendmail\Middleware\Sendmail\Campaign\AssemblyProvider\AssemblyProvider;
 use Sendmail\Middleware\Sendmail\Csv\CampaignData;
