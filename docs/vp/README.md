@@ -11,6 +11,7 @@ Produkčně běží jako site **NajdiSi**.
 | [DOCKER-WINDOWS.md](DOCKER-WINDOWS.md) | Windows PowerShell: krok za krokem včetně mobilu / CA |
 | [HTTP2.md](HTTP2.md) | HTTP/2 mimo Docker (WAMP + produkce); Docker → [DOCKER.md](DOCKER.md) (Caddy `proxy`) |
 | [MIGRACE.md](MIGRACE.md) | Pravidla pro migrace DB v balících VP |
+| [PREHLED-ROLI-MENU-STRANEK.md](PREHLED-ROLI-MENU-STRANEK.md) | Role, přidělování rolí, menu Red, oblasti (Můj profil, Profil vystavovatele, Administrace), panel Můj účet, samostatné stránky a navigace na ně |
 | [VYDANI.md](VYDANI.md) | Kontrolní seznam vydání do produkce (záloha, sloučení, migrace, přepínače, ověření, návrat) |
 | [DEPLOY.md](DEPLOY.md) | CLI deploy souborů na hosting (FTP/SFTP, balík DEP) |
 | [testy/](testy/) | Ruční testovací scénáře; [plán E2E](testy/E2E-PLAN.md) (Playwright) |
