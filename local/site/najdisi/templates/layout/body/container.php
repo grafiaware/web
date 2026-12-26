@@ -49,6 +49,26 @@ use Status\Session\SessionUnlockPolicy;
         <span style="font-weight: normal;">Po dokončení zásahu ho správce serveru vypne v konfiguraci (ConfigurationRoot.local.php).</span>
     </div>
     <?php endif; ?>
+    <?php
+        $mailTestOn = false;
+        $mailTestLabel = '';
+        try {
+            $mailTest = \Mail\TestMode\MailTestConfig::fromLocalFile();
+            $mailTestOn = $mailTest->isEnabled();
+            $mailTestLabel = $mailTest->statusLabel();
+        } catch (\Throwable $e) {
+            $mailTestOn = true;
+            $mailTestLabel = 'chyba konfigurace ConfigurationMail.local.php';
+        }
+    ?>
+    <?php if ($mailTestOn): ?>
+    <div class="mail-test-mode-varovani" role="alert"
+         style="position: sticky; top: 0; z-index: 1999; background: #856404; color: #fff; padding: 10px 16px; font-weight: bold; text-align: center;">
+        Testovací režim pošty: <?= htmlspecialchars($mailTestLabel, ENT_QUOTES) ?>.
+        Zpráva neodešla příjemci z databáze.
+        <span style="font-weight: normal;">Zachycené zprávy: /authmail/schranka. Režim patří jen na testovací kopii (ConfigurationMail.local.php).</span>
+    </div>
+    <?php endif; ?>
     <div id="loaded">
         <div class="ui grid centered">
             <div class="row">
