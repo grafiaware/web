@@ -80,6 +80,11 @@ Mail integrace (`--testsuite mail-integration`) potřebuje `docker-compose.mail-
 - Mimo produkční hosting (`PES_RUNNING_ON_PRODUCTION_HOST` = false) jdou pevní příjemci NajdiSi (kopie registrace,
   registrace vystavovatele, testmail) na smyšlené adresy `@najdisi.test`; skutečné adresy jen na produkci.
 - `mail.paramsname` pro produkci se zatím přepíná ručně při nasazení (`najdisi`).
+- Testovací kopie s kopií produkční DB: testovací režim pošty se zapíná jen souborem
+  `app/Site/NajdiSi/ConfigurationMail.local.php` (vzor `.example`, není v gitu). Výchozí bez souboru = produkční odesílání.
+  Výchozí zapnutý režim je zachycení do `_www_na_logs/MailCapture`, prohlížeč `/authmail/schranka`.
+  Před kontrolou SMTP lze přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
+  Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`. Na produkční složce musí zůstat vypnutý.
 
 ## Cloudové prostředí (Claude Code na webu)
 
