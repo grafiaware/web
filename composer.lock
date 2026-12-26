@@ -243,7 +243,7 @@
         },
         {
             "name": "pes/pes-application",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-application.git",
@@ -303,7 +303,7 @@
         },
         {
             "name": "pes/pes-bootstrap",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-bootstrap.git",
@@ -356,7 +356,7 @@
         },
         {
             "name": "pes/pes-core",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-core.git",
@@ -407,7 +407,7 @@
         },
         {
             "name": "pes/pes-database",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-database.git",
@@ -462,7 +462,7 @@
         },
         {
             "name": "pes/pes-di",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-di.git",
@@ -516,7 +516,7 @@
         },
         {
             "name": "pes/pes-http",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-http.git",
@@ -572,7 +572,7 @@
         },
         {
             "name": "pes/pes-logger",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-logger.git",
@@ -677,12 +677,11 @@
                 "issues": "https://github.com/box4pes/pes-mail/issues",
                 "source": "https://github.com/box4pes/pes-mail"
             },
-            "time": "2026-12-26T09:37:57+00:00",
-            "published-time": "2026-12-26T09:42:14+00:00"
+            "time": "2026-12-26T09:37:57+00:00"
         },
         {
             "name": "pes/pes-model",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-model.git",
@@ -737,7 +736,7 @@
         },
         {
             "name": "pes/pes-router",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-router.git",
@@ -795,7 +794,7 @@
         },
         {
             "name": "pes/pes-session",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-session.git",
@@ -852,7 +851,7 @@
         },
         {
             "name": "pes/pes-view",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-view.git",
