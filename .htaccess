@@ -19,6 +19,7 @@ RewriteBase "/web/"
 
 RewriteRule ^public/ - [L]
 RewriteRule ^_files/ - [L]
+RewriteRule ^_www_na_logs/ - [F,L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

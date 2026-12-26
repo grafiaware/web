@@ -15,6 +15,9 @@ use Pes\Mail\Mail;
 use Pes\Mail\MailInterface;
 use Mail\ParamsTemplates;
 use Mail\MessageFactory\HtmlMessage;
+use Mail\TestMode\MailCaptureStore;
+use Mail\TestMode\MailTestConfig;
+use Mail\TestMode\MailTestDecorator;
 
 use Sendmail\Middleware\Sendmail\Controler\MailControler;
 
@@ -54,7 +57,7 @@ class MailContainerConfigurator extends ContainerConfiguratorAbstract {
 
     public function getAliases(): iterable {
         return [
-            MailInterface::class => Mail::class,
+            MailInterface::class => MailTestDecorator::class,
         ];
     }
 
@@ -72,6 +75,14 @@ class MailContainerConfigurator extends ContainerConfiguratorAbstract {
                         ParamsTemplates::params($c->get('mail.paramsname')), 
                         $c->get('mailLogger')
                     );
+            },
+            MailTestDecorator::class => function(ContainerInterface $c) {
+                $config = MailTestConfig::fromLocalFile();
+                return new MailTestDecorator(
+                    $c->get(Mail::class),
+                    $config,
+                    MailCaptureStore::fromConfig($config)
+                );
             },
             HtmlMessage::class => function(ContainerInterface $c) {
                 return new HtmlMessage();

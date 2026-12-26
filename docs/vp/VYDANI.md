@@ -96,7 +96,10 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
       `savePath` v `ConfigurationWeb.php` – jen na dobu veletrhu; po veletrhu vrátit 0. Složka session nesmí jít stáhnout (#271, Z16 #220).
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
-- [ ] E-maily: subdoména posílá přes produkční SMTP na skutečné adresy – testovat jen s vlastními adresami.
+- [ ] E-maily na testovací kopii: zapnout `app/Site/NajdiSi/ConfigurationMail.local.php` (výchozí režim `capture`,
+      prohlížeč `/authmail/schranka`). Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
+      Před kontrolou klienta přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
+      Na produkční složce webu musí testovací režim zůstat vypnutý (soubor chybí nebo `'enabled' => false`).
 
 ## 4. Záloha (v den vydání, před čímkoli)
 

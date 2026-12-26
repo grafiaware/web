@@ -24,6 +24,8 @@ deploy.vendor-lock.json.tmp
 /_www_na_logs/
 # A9: účet global_role_grantor – lokální konfigurace na serveru, nikdy do gitu (#92)
 app/Site/*/ConfigurationRoot.local.php
+# Testovací režim pošty – jen na testovací kopii, nikdy do gitu
+app/Site/*/ConfigurationMail.local.php
 
 # záložní log pes-logger (#240)
 /panic.log
