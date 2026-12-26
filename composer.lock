@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "09962ab87f4e5dfd711817817b0f8022",
+    "content-hash": "758cfc1432ca531e1f3dceb377be7a52",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -627,16 +627,16 @@
         },
         {
             "name": "pes/pes-mail",
-            "version": "v8.30.3",
+            "version": "v8.30.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/box4pes/pes-mail.git",
-                "reference": "bfef599d132bc0e6a3ba826d23269839be4452c4"
+                "reference": "391ff4fdf16d1e4fdfc2c052b769c2bea5cd079b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/box4pes/pes-mail/zipball/bfef599d132bc0e6a3ba826d23269839be4452c4",
-                "reference": "bfef599d132bc0e6a3ba826d23269839be4452c4",
+                "url": "https://api.github.com/repos/box4pes/pes-mail/zipball/391ff4fdf16d1e4fdfc2c052b769c2bea5cd079b",
+                "reference": "391ff4fdf16d1e4fdfc2c052b769c2bea5cd079b",
                 "shasum": ""
             },
             "require": {
@@ -677,8 +677,8 @@
                 "issues": "https://github.com/box4pes/pes-mail/issues",
                 "source": "https://github.com/box4pes/pes-mail"
             },
-            "time": "2026-12-25T18:36:48+00:00",
-            "published-time": "2026-12-25T18:38:42+00:00"
+            "time": "2026-12-26T09:37:57+00:00",
+            "published-time": "2026-12-26T09:42:14+00:00"
         },
         {
             "name": "pes/pes-model",
