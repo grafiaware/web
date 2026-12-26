@@ -19,7 +19,7 @@ $statusViewModel = $container->get(StatusViewModel::class);
 $representativeActions = $statusViewModel->getRepresentativeActions();
 $getEditable = isset($representativeActions) ? $representativeActions->getDataEditable() : false;
 $userRole = $statusViewModel->getUserRole();
-if ( $userRole == RoleEnum::EVENTS_ADMINISTRATOR AND $getEditable ) {
+if ($userRole == RoleEnum::EVENTS_ADMINISTRATOR) {   // jako admin-representative: přepínač editace údajů firmy má jen representative
     
     /** @var PozadovaneVzdelaniRepoInterface $pozadovaneVzdelaniRepo */ 
     $pozadovaneVzdelaniRepo = $container->get(PozadovaneVzdelaniRepo::class );
