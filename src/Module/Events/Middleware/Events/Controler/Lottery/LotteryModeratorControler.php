@@ -85,10 +85,15 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
             }
         }
         uasort($rounds, fn($a, $b) => strcmp($a['draw_at'], $b['draw_at']));
+        // Petr 27. 12. 2026: výchozí jen dnešní kola (adresa bez ?kola=vse, tedy i po přihlášení); volba se nese v odkazech
+        // a v návratu po losování
+        $all = $this->param($request, 'kola', '') === self::ALL_ROUNDS;
+        $today = $this->lotteries->now()->format('Y-m-d');
+        $shown = $all ? $rounds : array_filter($rounds, fn($r) => substr((string) $r['draw_at'], 0, 10) === $today);
         $roundId = (int) $this->param($request, 'round', 0);
-        $round = $rounds[$roundId] ?? $this->currentRound($rounds);
-        $data = ['rounds' => $rounds, 'round' => $round, 'last' => null, 'roundWinners' => [], 'lotteryWinners' => [],
-            'participants' => 0, 'isAdmin' => $this->isAdmin()];
+        $round = $rounds[$roundId] ?? $this->currentRound($shown);
+        $data = ['rounds' => $shown, 'round' => $round, 'last' => null, 'roundWinners' => [], 'lotteryWinners' => [],
+            'participants' => 0, 'isAdmin' => $this->isAdmin(), 'allRounds' => $all, 'anyRounds' => (bool) $rounds];
         if ($round !== null) {
             $data['roundWinners'] = $this->draws->winnersOfRound((int) $round['id']);
             $data['lotteryWinners'] = $this->history((int) $round['lottery']['id']);
@@ -96,6 +101,21 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
             $data['participants'] = count($this->draws->participants($round));
         }
         return $this->page($request, 'Losování', 'moderator.php', $data);
+    }
+
+    /** Hodnota parametru kola=… pro všechna kola (bez něj jen dnešní). */
+    const ALL_ROUNDS = 'vse';
+
+    /** Návrat na stránku moderátora: kolo a volba „všechna kola“ z požadavku (bez ní jen dnešní). */
+    private function moderatorUrl(ServerRequestInterface $request, ?int $roundId): string {
+        $q = [];
+        if ($roundId !== null) {
+            $q['round'] = $roundId;
+        }
+        if ($this->param($request, 'kola', '') === self::ALL_ROUNDS) {
+            $q['kola'] = self::ALL_ROUNDS;
+        }
+        return 'events/v1/lottery/moderator' . ($q ? '?' . http_build_query($q) : '');
     }
 
     /** Výchozí kolo: poslední už začaté kolo se zbývajícími cenami, jinak nejbližší další, jinak poslední. */
@@ -133,7 +153,7 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
     }
 
     public function draw(ServerRequestInterface $request, $roundId): ResponseInterface {
-        $back = 'events/v1/lottery/moderator?round=' . (int) $roundId;
+        $back = $this->moderatorUrl($request, (int) $roundId);
         if (!$this->canModerate()) {
             $this->addFlashMessage('Losovat smí jen moderátor.', FlashSeverityEnum::WARNING);
             return $this->createResponseRedirectSeeOther($request, $back);
@@ -147,7 +167,7 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
 
     public function substitute(ServerRequestInterface $request, $winnerId): ResponseInterface {
         $winner = $this->draws->winner((int) $winnerId);
-        $back = 'events/v1/lottery/moderator' . ($winner && $winner['round_id_fk'] !== null ? '?round=' . (int) $winner['round_id_fk'] : '');
+        $back = $this->moderatorUrl($request, $winner && $winner['round_id_fk'] !== null ? (int) $winner['round_id_fk'] : null);
         if (!$this->canModerate()) {
             $this->addFlashMessage('Jen pro moderátora.', FlashSeverityEnum::WARNING);
             return $this->createResponseRedirectSeeOther($request, $back);
