@@ -153,6 +153,7 @@ class StaffAdminControler extends LoginControlerAbstract {
                 'name' => $station['name'] ?? $login,
                 'kind' => StaffStationKind::label($station['kind'] ?? ''),
                 'qr' => $this->qr->generate($url)->getDataUri(),
+                'url' => $url,   // QR v PDF kartiček (staff-cards-pdf.js) – kartička se zobrazí jen teď
             ];
         }
         return $this->staffPage($request, 'Kartičky stanovišť – tisk', 'cards.php', ['cards' => $cards, 'wide' => true, 'adminNav' => true]);
