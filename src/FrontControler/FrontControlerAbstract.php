@@ -309,6 +309,11 @@ abstract class FrontControlerAbstract implements FrontControlerInterface {
      * Jinak ResponseModePolicy::allowedKinds() vrátí druhy povolené pro tento mód a HTTP metodu.
      * Druh, který mezi nimi není, skončí LogicException s metodou, vzorem routy a seznamem povolených druhů.
      */
+    /** responseMode routy, ke které je kontrolér navázaný (null = GET / bez režimu). */
+    protected function boundResponseMode(): ?string {
+        return $this->boundRoute?->responseMode;
+    }
+
     private function assertResponseKind(string $kind): void {
         $mode = $this->boundRoute?->responseMode;
         if ($mode === null || $mode === '') {

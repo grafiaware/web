@@ -70,11 +70,6 @@ use Red\Component\View\Menu\DriverButtonsComponent;
 
 use Red\Component\View\Menu\MenuComponentRed;
 use Red\Component\View\Menu\MenuComponentSupervisor;
-use Red\Component\View\Menu\MenuComponentEventsAdmin;
-use Red\Component\View\Menu\MenuComponentRoleGrantor;
-use Red\Component\View\Menu\MenuComponentEventsRepresentative;
-use Red\Component\View\Menu\MenuComponentEventsVisitor;
-use Red\Component\View\Menu\MenuComponentRedAdmin;
 
 use Red\Component\View\Manage\EditMenuSwitchComponent;
 
@@ -282,36 +277,6 @@ class RedGetContainerConfigurator extends ContainerConfiguratorAbstract {
                 $component->setRendererContainer($c->get('rendererContainer'));
                 return $component;
             },
-            MenuComponentEventsAdmin::class => function(ContainerInterface $c) {
-                $component = new MenuComponentEventsAdmin($c->get(ComponentConfiguration::class), $c);  // kontejner
-                $component->setRendererName(MenuRenderer::class);                
-                $component->setRendererContainer($c->get('rendererContainer'));
-                return $component;
-            },
-            MenuComponentRoleGrantor::class => function(ContainerInterface $c) {
-                $component = new MenuComponentRoleGrantor($c->get(ComponentConfiguration::class), $c);  // kontejner
-                $component->setRendererName(MenuRenderer::class);
-                $component->setRendererContainer($c->get('rendererContainer'));
-                return $component;
-            },
-            MenuComponentEventsRepresentative::class => function(ContainerInterface $c) {
-                $component = new MenuComponentEventsRepresentative($c->get(ComponentConfiguration::class), $c);  // kontejner
-                $component->setRendererName(MenuRenderer::class);                
-                $component->setRendererContainer($c->get('rendererContainer'));
-                return $component;
-            },
-            MenuComponentEventsVisitor::class => function(ContainerInterface $c) {
-                $component = new MenuComponentEventsVisitor($c->get(ComponentConfiguration::class), $c);  // kontejner
-                $component->setRendererName(MenuRenderer::class);                
-                $component->setRendererContainer($c->get('rendererContainer'));
-                return $component;
-            },
-            MenuComponentRedAdmin::class => function(ContainerInterface $c) {
-                $component = new MenuComponentRedAdmin($c->get(ComponentConfiguration::class), $c);  // kontejner
-                $component->setRendererName(MenuRenderer::class);                
-                $component->setRendererContainer($c->get('rendererContainer'));
-                return $component;
-            },
                     
             LevelComponent::class => function(ContainerInterface $c) {
                 $component = new LevelComponent($c->get(ComponentConfiguration::class));
@@ -367,7 +332,6 @@ class RedGetContainerConfigurator extends ContainerConfiguratorAbstract {
         # jednotlivé menu komponenty
         # (jsou jen jedna na stránku, pro přehlednost jsou zde)
         #
-//                    'menuEventsAdmin'=>
             'menuRedirect' => function(ContainerInterface $c) {
                 $menuConfig = $c->get('menu.services')['menuRedirect'];
                 /** @var MenuComponentRed $component */
@@ -448,103 +412,6 @@ class RedGetContainerConfigurator extends ContainerConfiguratorAbstract {
                 }
                 return $component;
             },
-            'menuEventsAdmin' => function(ContainerInterface $c) {
-                $menuConfig = $c->get('menu.services')['menuEventsAdmin'];
-                /** @var MenuComponentEventsAdmin $component */
-                $component = $c->get(MenuComponentEventsAdmin::class);
-                /** @var AccessPresentationInterface $accessPresentation */
-                $accessPresentation = $c->get(AccessPresentation::class);
-                if($accessPresentation->isAllowed(MenuComponentEventsAdmin::class, AccessPresentationEnum::DISPLAY)) {
-                    $component->setItemType($menuConfig['itemtype']);
-                    $component->setRenderersNames($menuConfig['levelRenderer'], $menuConfig['levelRendererEditable']);
-                    /** @var MenuViewModel $viewModel */
-                    $viewModel = $c->get(MenuViewModel::class);
-                    $viewModel->setMenuRootName($menuConfig['rootName']);
-                    $component->setData($viewModel);
-                } else {
-                    $component->setRendererName(NoPermittedContentRenderer::class);
-                }
-                return $component;
-            },
-            // A9 (docs/vp/zadani/A9.md): menu správy účtů a rolí. Kořen menu zakládá správce ručně v redakčním systému;
-            // dokud kořen neexistuje (nebo site menu nemá v konfiguraci), komponenta nic nezobrazí.
-            'menuRoleGrantor' => function(ContainerInterface $c) {
-                /** @var MenuComponentRoleGrantor $component */
-                $component = $c->get(MenuComponentRoleGrantor::class);
-                $menuConfig = $c->get('menu.services')['menuRoleGrantor'] ?? null;
-                /** @var AccessPresentationInterface $accessPresentation */
-                $accessPresentation = $c->get(AccessPresentation::class);
-                if (isset($menuConfig)
-                        && $accessPresentation->isAllowed(MenuComponentRoleGrantor::class, AccessPresentationEnum::DISPLAY)
-                        && $c->get(MenuRootRepo::class)->get($menuConfig['rootName']) !== null) {
-                    $component->setItemType($menuConfig['itemtype']);
-                    $component->setRenderersNames($menuConfig['levelRenderer'], $menuConfig['levelRendererEditable']);
-                    /** @var MenuViewModel $viewModel */
-                    $viewModel = $c->get(MenuViewModel::class);
-                    $viewModel->setMenuRootName($menuConfig['rootName']);
-                    $component->setData($viewModel);
-                } else {
-                    $component->setRendererName(NoPermittedContentRenderer::class);
-                }
-                return $component;
-            },
-            'menuEventsRepresentative' => function(ContainerInterface $c) {
-                $menuConfig = $c->get('menu.services')['menuEventsRepresentative'];
-                /** @var MenuComponentEventsRepresentative $component */
-                $component = $c->get(MenuComponentEventsRepresentative::class);
-                /** @var AccessPresentationInterface $accessPresentation */
-                $accessPresentation = $c->get(AccessPresentation::class);
-                if($accessPresentation->isAllowed(MenuComponentEventsRepresentative::class, AccessPresentationEnum::DISPLAY)) {
-                    $component->setItemType($menuConfig['itemtype']);
-                    $component->setRenderersNames($menuConfig['levelRenderer'], $menuConfig['levelRendererEditable']);
-                    /** @var MenuViewModel $viewModel */
-                    $viewModel = $c->get(MenuViewModel::class);
-                    $viewModel->setMenuRootName($menuConfig['rootName']);
-                    $component->setData($viewModel);
-                } else {
-                    $component->setRendererName(NoPermittedContentRenderer::class);
-                }
-                return $component;
-            },                    
-            'menuEventsVisitor' => function(ContainerInterface $c) {
-                $menuConfig = $c->get('menu.services')['menuEventsVisitor'];
-                /** @var MenuComponentEventsVisitor $component */
-                $component = $c->get(MenuComponentEventsVisitor::class);
-                /** @var AccessPresentationInterface $accessPresentation */
-                $accessPresentation = $c->get(AccessPresentation::class);
-                if($accessPresentation->isAllowed(MenuComponentEventsVisitor::class, AccessPresentationEnum::DISPLAY)) {
-                    $component->setItemType($menuConfig['itemtype']);
-                    $component->setRenderersNames($menuConfig['levelRenderer'], $menuConfig['levelRendererEditable']);
-                    /** @var MenuViewModel $viewModel */
-                    $viewModel = $c->get(MenuViewModel::class);
-                    $viewModel->setMenuRootName($menuConfig['rootName']);
-                    
-//                    $viewModel->setMaxDepth(2);
-
-                    $component->setData($viewModel);
-                } else {
-                    $component->setRendererName(NoPermittedContentRenderer::class);
-                }
-                return $component;
-            },
-            'menuRedAdmin' => function(ContainerInterface $c) {
-                $menuConfig = $c->get('menu.services')['menuRedAdmin'];
-                /** @var MenuComponentRedAdmin $component */
-                $component = $c->get(MenuComponentRedAdmin::class);
-                /** @var AccessPresentationInterface $accessPresentation */
-                $accessPresentation = $c->get(AccessPresentation::class);
-                if($accessPresentation->isAllowed(MenuComponentRedAdmin::class, AccessPresentationEnum::DISPLAY)) {
-                    $component->setItemType($menuConfig['itemtype']);
-                    $component->setRenderersNames($menuConfig['levelRenderer'], $menuConfig['levelRendererEditable']);
-                    /** @var MenuViewModel $viewModel */
-                    $viewModel = $c->get(MenuViewModel::class);
-                    $viewModel->setMenuRootName($menuConfig['rootName']);
-                    $component->setData($viewModel);
-                } else {
-                    $component->setRendererName(NoPermittedContentRenderer::class);
-                }
-                return $component;
-            },                    
             //bloky
             'menuBlocks' => function(ContainerInterface $c) {
                 $menuConfig = $c->get('menu.services')['menuBlocks'];

@@ -194,7 +194,8 @@ převedou **po fázi 1** (samostatný krok).
 - **Sekce = administrační menu podle role** (Petr, 16. 12. 2026), jako menu Red: *Přidělování rolí*
   (`MenuComponentRoleGrantor` – global/auth/events/red_role_grantor), *Administrace veletrhu*
   (`MenuComponentEventsAdmin` – events_administrator), *Administrace obsahu* (`MenuComponentRedAdmin` –
-  red_administrator, zatím bez stránek). Oprávnění plyne ze **zařazení stránky do sekce**; další rozlišení (které role
+  red_administrator). Menu Red `menu role grantor`, `menu events admin`, `menu red admin`, `menu visitor`
+  a `menu representative` jsou od 27. 12. 2026 zrušená (komponenty smazané), stránky jsou jen v oblastech. Oprávnění plyne ze **zařazení stránky do sekce**; další rozlišení (které role
   smí uživatel přidělit) dělá formulář a kontrolér stránky. Tlačítko „Administrace“ tak vede každou roli do jejího
   menu. Jemnější oprávnění po stránkách by vyžadovalo nejdřív přestavbu systému oprávnění – mimo fázi 1.
   Stránka může role sekce výjimečně nahradit (odkazy na hotové stránky, jejichž kontrolér pouští jiné role: obsluha,
@@ -261,3 +262,5 @@ Menu Red zůstane jen pro redakční obsah. Stránky profilu návštěvníka (do
   Build panel (`/build`) zůstává záměrně bez navigace.
 - Úzká hlavička ukazuje nadpis oblasti (`$adminTitle`).
 - Po ověření se zapnutým `vp.profily` se smažou položky v menu Red `menu visitor` a `menu representative`.
+  Komponenty menu jsou zrušené 27. 12. 2026; položky v DB smaže supervisor při ostrém nasazení (`docs/vp/VYDANI.md`).
+  Zrušení předpokládá zapnuté `vp.administrace` a `vp.profily` – bez nich na stránky nevede navigace.

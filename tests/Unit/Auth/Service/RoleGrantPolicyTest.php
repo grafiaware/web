@@ -52,7 +52,7 @@ final class RoleGrantPolicyTest extends TestCase
             'events' => [RoleEnum::EVENTS_ROLE_GRANTOR, ['events_role_grantor', 'representative', 'visitor']],
             'supervisor nespravuje účty' => [RoleEnum::SUPERVISOR, []],
             'events_administrator nespravuje účty' => [RoleEnum::EVENTS_ADMINISTRATOR, []],
-            'red_administrator' => [RoleEnum::RED_ADMINISTRATOR, []],
+            'red_administrator nespravuje účty' => [RoleEnum::RED_ADMINISTRATOR, []],
             'nepřihlášený' => [null, []],
         ];
     }

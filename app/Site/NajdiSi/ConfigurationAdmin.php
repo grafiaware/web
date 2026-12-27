@@ -45,19 +45,19 @@ class ConfigurationAdmin {
                     'roles' => [RoleEnum::REPRESENTATIVE],
                     'groups' => ['firma' => 'Firma', 'pozice' => 'Pracovní pozice', 'veletrh' => 'Na veletrhu'],
                 ],
-                // jako MenuComponentRoleGrantor
+                // místo menu Red „menu role grantor“
                 'role' => [
                     'title' => 'Přidělování rolí',
                     'roles' => [RoleEnum::GLOBAL_ROLE_GRANTOR, RoleEnum::AUTH_ROLE_GRANTOR, RoleEnum::EVENTS_ROLE_GRANTOR, RoleEnum::RED_ROLE_GRANTOR],
                     'groups' => ['ucty' => 'Účty a role'],
                 ],
-                // jako MenuComponentEventsAdmin
+                // místo menu Red „menu events admin“
                 'events' => [
                     'title' => 'Administrace veletrhu',
                     'roles' => [RoleEnum::EVENTS_ADMINISTRATOR],
-                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh'],
+                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh', 'udrzba' => 'Údržba'],
                 ],
-                // jako MenuComponentRedAdmin
+                // místo menu Red „menu red admin“
                 'red' => [
                     'title' => 'Administrace obsahu',
                     'roles' => [RoleEnum::RED_ADMINISTRATOR],
@@ -102,6 +102,9 @@ class ConfigurationAdmin {
                 'firmy' => ['title' => 'Firmy', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-company'],
                 'zastupci' => ['title' => 'Zástupci firem', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-representative'],
                 'vzdelani' => ['title' => 'Požadované vzdělání', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-pozadovane-vzdelani'],
+                // dříve jen v menu Red „menu events admin“ (zrušeno 27. 12. 2026)
+                'udrzba-firem' => ['title' => 'Údržba firem', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/admin/maintenance/edit companies'],
+                'synchronizace' => ['title' => 'Synchronizace', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/synchro'],
                 // Administrace veletrhu – hotové stránky s vlastním kontrolérem
                 'losovani' => ['title' => 'Losování', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/lottery', 'feature' => 'vp.losovani'],
                 'rezervace' => ['title' => 'Rezervace pro školy', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/reservation', 'feature' => 'vp.rezervace'],
