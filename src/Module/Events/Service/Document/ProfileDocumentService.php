@@ -13,8 +13,8 @@ use Site\ConfigurationCache;
  * H2c (#332, docs/vp/zadani/H2c.md): dokumenty profilu návštěvníka s typem (visitor_profile_document).
  *
  * Obsah souboru je entita Document (DocumentRepo), vazba a typ jdou přes Dao (odchylka ADR 001).
- * Životopis a dopis se do odebrání starých sloupců zapisují i do visitor_profile.cv_document / letter_document;
- * vazby k nim, které chybí (soubor nahraný starým formulářem při vypnutém přepínači), doplní list().
+ * H2e (#336): dokumenty jsou jen ve vazbě; job_request = „přikládat k zájmu o pozici“ (předvýběr ve formuláři zájmu,
+ * karta návštěvníka u stánku B3), výchozí hodnota podle typu (document_type.job_request).
  */
 class ProfileDocumentService {
 
@@ -57,19 +57,22 @@ class ProfileDocumentService {
     }
 
     /**
-     * Dokumenty profilu (id = document.id), seřazené podle typu. Doplní chybějící vazby k životopisu a dopisu.
+     * Dokumenty profilu (id = document.id), seřazené podle typu.
      *
-     * @return array<int, array<string, mixed>> id, link_id, type, type_title, label, filename, mimetype, size, created
+     * @return array<int, array<string, mixed>> id, link_id, type, type_title, label, job_request, filename, mimetype, size, created
      */
     public function list(VisitorProfileInterface $profile): array {
-        $login = (string) $profile->getLoginLoginName();
-        $this->syncLegacy($profile);
-        return $this->dao->rows("SELECT d.id, l.id AS link_id, l.document_type_code AS type, t.title AS type_title, l.label,
+        return $this->listByLogin((string) $profile->getLoginLoginName());
+    }
+
+    /** Jako list(), podle přihlašovacího jména (bez entity profilu). @return array<int, array<string, mixed>> */
+    public function listByLogin(string $login, bool $onlyJobRequest = false): array {
+        return $this->dao->rows("SELECT d.id, l.id AS link_id, l.document_type_code AS type, t.title AS type_title, l.label, l.job_request,
                 d.document_filename AS filename, d.document_mimetype AS mimetype, LENGTH(d.content) AS size, l.created
             FROM visitor_profile_document l
             JOIN document d ON d.id = l.document_id
             JOIN document_type t ON t.code = l.document_type_code
-            WHERE l.visitor_profile_login_login_name = :login
+            WHERE l.visitor_profile_login_login_name = :login" . ($onlyJobRequest ? " AND l.job_request = 1" : "") . "
             ORDER BY t.sort, l.sort, l.id", ['login' => $login]);
     }
 
@@ -107,10 +110,9 @@ class ProfileDocumentService {
         }
         $document = $this->upload->createDocument($file);
         $this->documentRepo->add($document);   // autoincrement – uloží se hned a dostane id
-        $this->dao->exec("INSERT INTO visitor_profile_document (visitor_profile_login_login_name, document_id, document_type_code, label)
-            VALUES (:login, :d, :t, :label)", ['login' => (string) $profile->getLoginLoginName(), 'd' => (int) $document->getId(),
-            't' => $type, 'label' => self::cleanLabel($label)]);
-        $this->setLegacyColumn($profile, $type, $document->getId());
+        $this->dao->exec("INSERT INTO visitor_profile_document (visitor_profile_login_login_name, document_id, document_type_code, label, job_request)
+            VALUES (:login, :d, :t, :label, :jr)", ['login' => (string) $profile->getLoginLoginName(), 'd' => (int) $document->getId(),
+            't' => $type, 'label' => self::cleanLabel($label), 'jr' => (int) $typeRow['job_request'] === 1 ? 1 : 0]);
         return null;
     }
 
@@ -140,12 +142,6 @@ class ProfileDocumentService {
             return false;
         }
         $this->dao->exec("DELETE FROM visitor_profile_document WHERE document_id = :d", ['d' => $documentId]);
-        if ((string) $profile->getCvDocument() === (string) $documentId) {
-            $profile->setCvDocument(null);   // jinak by flush profilu zapsal staré id
-        }
-        if ((string) $profile->getLetterDocument() === (string) $documentId) {
-            $profile->setLetterDocument(null);
-        }
         $document = $this->documentRepo->get($documentId);
         if (isset($document)) {
             $this->documentRepo->remove($document);
@@ -158,23 +154,15 @@ class ProfileDocumentService {
         return $label === '' ? null : mb_substr($label, 0, 200);
     }
 
-    private function setLegacyColumn(VisitorProfileInterface $profile, string $type, $documentId): void {
-        if ($type === self::TYPE_CV) {
-            $profile->setCvDocument($documentId);
-        } elseif ($type === self::TYPE_LETTER) {
-            $profile->setLetterDocument($documentId);
-        }
-    }
 
-    private function syncLegacy(VisitorProfileInterface $profile): void {
-        foreach ([self::TYPE_CV => $profile->getCvDocument(), self::TYPE_LETTER => $profile->getLetterDocument()] as $type => $id) {
-            if ($id === null || $id === '') {
-                continue;
-            }
-            $this->dao->exec("INSERT INTO visitor_profile_document (visitor_profile_login_login_name, document_id, document_type_code)
-                SELECT :login, d.id, :t FROM document d
-                WHERE d.id = :d AND NOT EXISTS (SELECT 1 FROM visitor_profile_document x WHERE x.document_id = d.id)",
-                ['login' => (string) $profile->getLoginLoginName(), 't' => $type, 'd' => (int) $id]);
+    /** H2e: volba „přikládat k zájmu o pozici“. @return bool false = dokument v profilu není */
+    public function setJobRequest(VisitorProfileInterface $profile, int $documentId, bool $on): bool {
+        $login = (string) $profile->getLoginLoginName();
+        if (!$this->ownsDocument($login, $documentId)) {
+            return false;
         }
+        $this->dao->exec("UPDATE visitor_profile_document SET job_request = :jr
+            WHERE visitor_profile_login_login_name = :login AND document_id = :d", ['jr' => $on ? 1 : 0, 'login' => $login, 'd' => $documentId]);
+        return true;
     }
 }

@@ -27,9 +27,7 @@ interface VisitorProfileInterface extends PersistableEntityInterface {
 
     public function getCvSkillsText();
 
-    public function getCvDocument();
 
-    public function getLetterDocument();
 
     public function setLoginLoginName($loginLoginName): VisitorProfileInterface;
 
@@ -47,7 +45,5 @@ interface VisitorProfileInterface extends PersistableEntityInterface {
 
     public function setCvSkillsText($cvSkillsText): VisitorProfileInterface;
 
-    public function setCvDocument($cvDocument): VisitorProfileInterface;
 
-    public function setLetterDocument($letterDocument): VisitorProfileInterface;
 }

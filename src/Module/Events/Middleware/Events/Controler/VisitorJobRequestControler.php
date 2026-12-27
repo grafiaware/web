@@ -56,7 +56,6 @@ use Pes\Mail\Assembly\StringAttachment;
 use Pes\Mail\Assembly\Party;
 
 use Access\Enum\RoleEnum;
-use Events\Service\JobRequest\JobRequestDocuments;
 use Events\Service\JobRequest\JobRequestMailer;
 use Events\Service\Lottery\AuthLookup;
 
@@ -66,9 +65,6 @@ use Events\Service\Lottery\AuthLookup;
  * 
  */
 class VisitorJobRequestControler extends FrontControlerAbstract {
-
-    const UPLOADED_KEY_CV = JobRequestDocuments::UPLOADED_KEY_CV;
-    const UPLOADED_KEY_LETTER = JobRequestDocuments::UPLOADED_KEY_LETTER;
 
 //    private $multiple = false;
 //    private $accept;
@@ -120,10 +116,9 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
             DocumentRepoInterface $documentRepo,
             RepresentativeRepoInterface $representativeRepo,
             JobRepoInterface $jobRepo,
-            private JobRequestDocuments $jobRequestDocuments,
             private JobRequestMailer $jobRequestMailer,
             private AuthLookup $authLookup,
-            private ?\Events\Service\Document\JobRequestDocumentService $documents = null   // H2d
+            private \Events\Service\Document\JobRequestDocumentService $documents   // H2d
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);
         $this->visitorProfileRepo = $visitorProfileRepo;
@@ -184,20 +179,14 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         if (isset($visitorEmail)) {
             $jobRequest->setEmail($visitorEmail);   // e-mail z registrace, ne z formuláře (pole je jen pro čtení)
         }
-        if ($this->moreDocuments()) {
-            // H2d: kopie dokumentů vybraných z profilu (bez výběru ve formuláři životopis a dopis), vazby až po uložení zájmu
-            $documentMessages = [];
-            $copies = $this->documents->copyFromProfile($jobRequest, $visitorProfile,
-                    $this->selectedDocuments($request, $visitorProfile), $documentMessages);
-            $this->visitorJobRequestRepo->add($jobRequest);
-            $this->visitorJobRequestRepo->flush();   // zájem musí být v DB před vazbami dokumentů (cizí klíč)
-            $this->documents->link($jobRequest, $copies, true);
-        } else {
-            // #174: dokumenty – nahraný soubor má přednost, jinak kopie z profilu; před add(), zájem se ukládá hned
-            $documentMessages = $this->jobRequestDocuments->attach($jobRequest, $visitorProfile,
-                    $request->getUploadedFiles() ?? [], (string) $loginAggregateCredentials->getLoginNameHash());
-            $this->visitorJobRequestRepo->add($jobRequest);
-        }
+        // H2d: kopie dokumentů vybraných z profilu (bez výběru ve formuláři ty, které se přikládají k zájmu),
+        // vazby až po uložení zájmu
+        $documentMessages = [];
+        $copies = $this->documents->copyFromProfile($jobRequest, $visitorProfile,
+                $this->selectedDocuments($request, $visitorProfile), $documentMessages);
+        $this->visitorJobRequestRepo->add($jobRequest);
+        $this->visitorJobRequestRepo->flush();   // zájem musí být v DB před vazbami dokumentů (cizí klíč)
+        $this->documents->link($jobRequest, $copies, true);
         $this->recordConsentSent($loginName, (int) $jobId, $job);   // C1 krok 2
 
         $this->addFlashMessage("Zájem o pozici {$job->getNazev()} odeslán.", FlashSeverityEnum::SUCCESS);
@@ -256,50 +245,6 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
             } else {
                 $this->hydrateJobRequest($request, $jobRequest);
                 
-//                // z post dat
-//                $files = $request->getUploadedFiles();  
-//                /** @var UploadedFileInterface $file */
-//                if(isset($files) AND $files) {  //pro uploadovane soubory vyrobi documenty z post dat a zaradi do visitorJobRequest
-//                        $this->processingDocs($files, $visitorJobRequestData);  
-//                }
-//                // ve $visitorJobRequestData je id příslušného documentu, byl-li zadan ve formulari
-//                                                
-//                // pokud neni jiz naplneno z Post dat, documenty z VisitorProfile, pokud existuji, -  pridat "kopie" do visitorJobRequest
-//                //$pomcv = $visitorJobRequestData->getCvDocument();                     
-//                if (!$visitorJobRequestData->getCvDocument()) {    // neni naplneno z uploadu? - naplnit z profilu                                                                            
-//                    if  ($visitorProfileData->getCvDocument() ) {  // cv je v profilu? -ano
-//                        /** @var DocumentInterface $cvDocument */
-//                        $cvDocument = $this->container->get(Document::class);    // pozn. potřebuju  každý document jiný -getFactoriesDefinitions
-//                        $this->documentRepo->add($cvDocument);   
-//                        
-//                        $cvDocumentIdFromProfile = $visitorProfileData->getCvDocument();
-//                        $cvDocumentFromProfile = $this->documentRepo->get($cvDocumentIdFromProfile);                  
-//
-//                        $cvDocument->setContent($cvDocumentFromProfile->getContent());
-//                        $cvDocument->setDocumentFilename($cvDocumentFromProfile->getDocumentFilename());
-//                        $cvDocument->setDocumentMimetype($cvDocumentFromProfile->getDocumentMimetype());
-//
-//                        $visitorJobRequestData->setCvDocument($cvDocument->getId());
-//                    }    
-//                } 
-//                
-//                //$pomletter = $visitorJobRequestData->getLetterDocument();
-//                if ( !$visitorJobRequestData->getLetterDocument() ) {  // neni naplneno z uploadu? - naplnit z profilu
-//                    if ($visitorProfileData->getLetterDocument() ) {
-//                        /** @var DocumentInterface $letterDocument */
-//                        $letterDocument =  $this->container->get(Document::class);     // pozn. potřebuju  každý document jiný -getFactoriesDefinitions
-//                        $this->documentRepo->add($letterDocument);                    
-//                        
-//                        $letterDocumentIdFromProfile = $visitorProfileData->getLetterDocument();                    
-//                        $letterDocumentFromProfile = $this->documentRepo->get($letterDocumentIdFromProfile);     
-//
-//                        $letterDocument->setContent($letterDocumentFromProfile->getContent());
-//                        $letterDocument->setDocumentFilename($letterDocumentFromProfile->getDocumentFilename());
-//                        $letterDocument->setDocumentMimetype($letterDocumentFromProfile->getDocumentMimetype());                    
-//
-//                        $visitorJobRequestData->setLetterDocument($letterDocument->getId());
-//                    }
-//                }             
                            
                 $this->addFlashMessage("Pracovní údaje odeslány pro pozici" . $job->getNazev(). "." );
             }            
@@ -493,7 +438,7 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         return $jobRequest;
     }
 
-    /** H2d: dokumenty vybrané ve formuláři zájmu; formulář bez výběru (documents-form chybí) = životopis a dopis. @return int[] */
+    /** H2d: dokumenty vybrané ve formuláři zájmu; formulář bez výběru (documents-form chybí) = dokumenty označené „přikládat k zájmu“. @return int[] */
     private function selectedDocuments(ServerRequestInterface $request, $visitorProfile): array {
         $params = new RequestParams();
         if ($params->getParsedBodyParam($request, 'documents-form') === null) {
@@ -503,16 +448,9 @@ class VisitorJobRequestControler extends FrontControlerAbstract {
         return is_array($ids) ? array_map('intval', $ids) : [];
     }
 
-    /** H2d: přílohy e-mailu z vazeb (předané firmě); vypnutý přepínač = null (životopis a dopis ze sloupců). */
-    private function mailDocuments(VisitorJobRequestInterface $jobRequest): ?array {
-        if (!$this->moreDocuments()) {
-            return null;
-        }
+    /** H2d: přílohy e-mailu z vazeb (předané firmě). */
+    private function mailDocuments(VisitorJobRequestInterface $jobRequest): array {
         return $this->documents->documentsForMail($this->documents->list($jobRequest, true));
-    }
-
-    private function moreDocuments(): bool {
-        return isset($this->documents) && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty');
     }
 
     /** C1 (#263): krok 2 – zájem o pozici = aktivní odeslání údajů zaměstnavateli (záznam s cílem). */

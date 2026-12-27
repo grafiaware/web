@@ -20,8 +20,6 @@ class VisitorProfile extends PersistableEntityAbstract implements VisitorProfile
     private $phone;
     private $cvEducationText;
     private $cvSkillsText;
-    private $cvDocument;
-    private $letterDocument;
 
     public function getLoginLoginName() {
         return $this->loginLoginName;
@@ -55,13 +53,7 @@ class VisitorProfile extends PersistableEntityAbstract implements VisitorProfile
         return $this->cvSkillsText;
     }
 
-    public function getCvDocument() {
-        return $this->cvDocument;
-    }
 
-    public function getLetterDocument() {
-        return $this->letterDocument;
-    }
 
     public function setLoginLoginName($loginLoginName): VisitorProfileInterface {
         $this->loginLoginName = $loginLoginName;
@@ -103,14 +95,6 @@ class VisitorProfile extends PersistableEntityAbstract implements VisitorProfile
         return $this;
     }
 
-    public function setCvDocument($cvDocument): VisitorProfileInterface {
-        $this->cvDocument = $cvDocument;
-        return $this;
-    }
 
-    public function setLetterDocument($letterDocument): VisitorProfileInterface {
-        $this->letterDocument = $letterDocument;
-        return $this;
-    }
 
 }

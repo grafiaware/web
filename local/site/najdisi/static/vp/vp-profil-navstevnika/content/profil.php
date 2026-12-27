@@ -23,9 +23,7 @@ use Pes\Core\Text\Html;
                     </div>
                     <div class="active content">
                         <?= Html::tag('div', ['class' => 'cascade', 'data-red-apiuri' => "events/v1/data/visitorprofile/$loginName"]) ?>
-                        <?php if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty')) {
-                            include __DIR__ . '/../../../events/profil-navstevnika/content/dokumenty.php';
-                        } ?>
+                        <?php include __DIR__ . '/../../../events/profil-navstevnika/content/dokumenty-vice.php';   // H2c, H2e ?>
                     </div>
                     <?php endif; ?>
                     

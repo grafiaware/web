@@ -35,25 +35,7 @@ if ($isVisitor) {
     $visitorProfileRepo = $container->get(VisitorProfileRepo::class);
     $visitorProfile = $visitorProfileRepo->get($loginName);   
 
-    /** @var VisitorProfileInterface $visitorProfile */
-    if (isset($visitorProfile)) {
-        $documentCvId = $visitorProfile->getCvDocument();
-        $documentLettterId = $visitorProfile->getLetterDocument();        
-    }
-    /** @var DocumentRepoInterface $documentRepo */
-    $documentRepo = $container->get(DocumentRepo::class);
-    /** @var DocumentInterface $visitorDocumentCv */
-    if (isset($documentCvId)) {
-        $visitorDocumentCv = $documentRepo->get($documentCvId);        
-    }
-    /** @var DocumentInterface $visitorDocumentLetter */
-    if (isset($documentLettterId)) {
-        $visitorDocumentLetter = $documentRepo->get($documentLettterId);         
-    }
-    
-    
-    
-    
+    // dokumenty profilu: content/profil.php → events/profil-navstevnika/content/dokumenty-vice.php (H2e)
 
     $headline = "Můj profil";
     $perex = "Vítejte návštěvníku $loginName! " ;

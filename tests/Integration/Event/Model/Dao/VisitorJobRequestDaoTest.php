@@ -123,9 +123,9 @@ class VisitorJobRequestDaoTest  extends AppRunner {
         $this->assertInstanceOf(RowDataInterface::class, $visitorJobRequestRow);
     }
 
-    public function test13Columns() {
+    public function test11Columns() {   // H2e: bez cv_document, letter_document
         $visitorJobRequestRow = $this->dao->get( ['login_login_name' => self::$loginName,  'job_id' =>  self::$jobPrimaryKey['id'] ] );
-        $this->assertCount(13, $visitorJobRequestRow);
+        $this->assertCount(11, $visitorJobRequestRow);
     }
 
 

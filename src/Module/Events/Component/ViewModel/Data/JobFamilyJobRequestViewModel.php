@@ -66,7 +66,7 @@ class JobFamilyJobRequestViewModel extends ViewModelFamilyItemAbstract {
     }
 
     private function documentsEnabled(): bool {
-        return isset($this->documents) && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty');
+        return isset($this->documents);
     }
 
     /**

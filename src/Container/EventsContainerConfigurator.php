@@ -152,7 +152,6 @@ use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Service\Lottery\AuthLookup;
 use Events\Service\JobRequest\DocumentUpload;
 use Events\Service\Company\RepresentativeMailer;
-use Events\Service\JobRequest\JobRequestDocuments;
 use Events\Service\JobRequest\JobRequestMailer;
 use Events\Service\Lottery\LotteryConfig;
 use Events\Service\Lottery\LotteryDrawService;
@@ -830,8 +829,7 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(VisitorJobRequestRepo::class),
                         $c->get(DocumentRepo::class),
                         $c->get(RepresentativeRepo::class),
-                        $c->get(JobRepo::class),
-                        $c->get(DocumentUpload::class)
+                        $c->get(JobRepo::class)
                         )
                        )->injectContainer($c);
             },
@@ -845,7 +843,6 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(DocumentRepo::class),
                         $c->get(RepresentativeRepo::class),
                         $c->get(JobRepo::class),
-                        $c->get(JobRequestDocuments::class),
                         $c->get(JobRequestMailer::class),
                         $c->get(AuthLookup::class),
                         $c->get(\Events\Service\Document\JobRequestDocumentService::class)
@@ -868,12 +865,9 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(\Events\Service\Document\ProfileDocumentService::class),
                         $c->get(DocumentRepo::class), $c->get(DocumentUpload::class));
             },
-            JobRequestDocuments::class => function(ContainerInterface $c) {
-                return new JobRequestDocuments($c->get(DocumentRepo::class), $c->get(DocumentUpload::class));
-            },
             JobRequestMailer::class => function(ContainerInterface $c) {
                 return new JobRequestMailer($c->get(MailInterface::class), $c->get(HtmlMessage::class),
-                        MailSettings::fromConfiguration(), $c->get(DocumentRepo::class));
+                        MailSettings::fromConfiguration());
             },
 
             CompanyControler::class => function(ContainerInterface $c) {
