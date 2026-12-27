@@ -69,6 +69,12 @@ final class PublicBaseUrl
         return $hosts;
     }
 
+    /** Hodnota proměnné prostředí (getenv, $_SERVER, záložně `.env` v kořeni repa); '' = nenastaveno. */
+    public static function envValue(string $name): string
+    {
+        return self::env($name);
+    }
+
     private static function env(string $name): string
     {
         $v = getenv($name);
