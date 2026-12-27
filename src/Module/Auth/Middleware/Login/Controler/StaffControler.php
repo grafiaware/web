@@ -86,8 +86,10 @@ class StaffControler extends LoginControlerAbstract {
 
     public function cardLogin(ServerRequestInterface $request, $token): ResponseInterface {
         $station = $this->staff->stationByCard((string) $token);
-        if ($station === null) {
-            return $this->staffPage($request, 'Kartička neplatí', 'card-invalid.php', [], 404);
+        if ($station === null) {   // POST formuláře (browser_form) – stránku nevrací, přesměruje s hláškou
+            $this->addFlashMessage('Kartička neplatí – byla zneplatněna nebo nahrazena novou. Obraťte se na organizátora, nebo se přihlaste jménem a PINem.',
+                    FlashSeverityEnum::WARNING);
+            return $this->createResponseRedirectSeeOther($request, 'auth/v1/staff');
         }
         return $this->loginToStation($request, $station, null, 'kartička');
     }

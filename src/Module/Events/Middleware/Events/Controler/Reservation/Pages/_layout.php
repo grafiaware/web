@@ -54,6 +54,7 @@
     <header>
         <span class="t">Rezervace pro školy</span>
         <?php if ($isAdmin): ?><a href="events/v1/reservation">Přehled</a><?php endif; ?>
+        <?php if ($isAdmin && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.administrace')): ?><a href="web/v1/administrace">Administrace</a><?php endif; ?>
         <a href="">Web</a>
     </header>
     <main>

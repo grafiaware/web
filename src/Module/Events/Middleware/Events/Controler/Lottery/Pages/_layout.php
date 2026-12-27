@@ -56,6 +56,7 @@
     <header>
         <span class="t"><?= htmlspecialchars($section ?? 'Losování') ?></span>
         <?php if ($isStaff): ?><a href="events/v1/lottery">Přehled</a><?php endif; ?>
+        <?php if ($isAdmin && \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.administrace')): ?><a href="web/v1/administrace">Administrace</a><?php endif; ?>
         <a href="">Web</a>
     </header>
     <main>
