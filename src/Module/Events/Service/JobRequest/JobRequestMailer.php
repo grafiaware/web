@@ -4,7 +4,6 @@ namespace Events\Service\JobRequest;
 
 use Events\Model\Entity\JobInterface;
 use Events\Model\Entity\VisitorJobRequestInterface;
-use Events\Model\Repository\DocumentRepoInterface;
 use Mail\MailSettings;
 use Mail\MessageFactory\HtmlMessage;
 use Pes\Mail\Assembly;
@@ -29,33 +28,32 @@ class JobRequestMailer {
         private MailInterface $mail,
         private HtmlMessage $messageFactory,
         private MailSettings $settings,
-        private DocumentRepoInterface $documentRepo,
     ) {
     }
 
     /**
-     * @param array<int, array{label: string, document: \Events\Model\Entity\DocumentInterface}>|null $documents
-     *        H2d: dokumenty z visitor_job_request_document; null = životopis a dopis ze sloupců zájmu
+     * @param array<int, array{label: string, document: \Events\Model\Entity\DocumentInterface}> $documents
+     *        dokumenty z visitor_job_request_document (H2d)
      */
     public function sendToRepresentative(VisitorJobRequestInterface $jobRequest, JobInterface $job, string $email, string $name,
-            ?array $documents = null): void {
+            array $documents): void {
         $body = $this->messageFactory->create(self::MESSAGES . 'pracovni-udaje-navstevnika.php', [
             'data_logo_grafia' => $this->settings->logoDataUri('grafia'),
             'visitorJobRequest' => $jobRequest,
             'job' => $job,
         ]);
         $this->send(self::SUBJECT_PREFIX . 'zájemce o pozici ' . $job->getNazev() . '.', $body,
-                $this->attachmentsOf($documents ?? $this->documentList($jobRequest)), $email, $name);
+                $this->attachmentsOf($documents), $email, $name);
     }
 
-    /** @param array<int, array{label: string, document: \Events\Model\Entity\DocumentInterface}>|null $documents */
+    /** @param array<int, array{label: string, document: \Events\Model\Entity\DocumentInterface}> $documents */
     public function sendConfirmationToVisitor(VisitorJobRequestInterface $jobRequest, JobInterface $job, string $email,
-            ?array $documents = null): void {
+            array $documents): void {
         $body = $this->messageFactory->create(self::MESSAGES . 'potvrzeni-zajmu-o-pozici.php', [
             'data_logo_grafia' => $this->settings->logoDataUri('grafia'),
             'visitorJobRequest' => $jobRequest,
             'job' => $job,
-            'documentNames' => $this->namesOf($documents ?? $this->documentList($jobRequest)),
+            'documentNames' => $this->namesOf($documents),
         ]);
         $name = trim($jobRequest->getName() . ' ' . $jobRequest->getSurname());
         $this->send(self::SUBJECT_PREFIX . 'odeslaný zájem o pozici ' . $job->getNazev() . '.', $body, [], $email, $name);
@@ -121,23 +119,4 @@ class JobRequestMailer {
         return array_map(fn($item) => ['label' => $item['label'], 'filename' => (string) $item['document']->getDocumentFilename()], $documents);
     }
 
-    /** Životopis a dopis ze sloupců zájmu (do H2d). */
-    private function documentList(VisitorJobRequestInterface $jobRequest): array {
-        $ret = [];
-        foreach ($this->documents($jobRequest) as $label => $document) {
-            $ret[] = ['label' => $label, 'document' => $document];
-        }
-        return $ret;
-    }
-
-    private function documents(VisitorJobRequestInterface $jobRequest): array {
-        $documents = [];
-        foreach (['Životopis' => $jobRequest->getCvDocument(), 'Motivační dopis' => $jobRequest->getLetterDocument()] as $label => $id) {
-            $document = isset($id) ? $this->documentRepo->get($id) : null;
-            if (isset($document) && (string) $document->getContent() !== '') {
-                $documents[$label] = $document;
-            }
-        }
-        return $documents;
-    }
 }

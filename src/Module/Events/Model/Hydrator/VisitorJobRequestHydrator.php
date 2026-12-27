@@ -36,8 +36,6 @@ class VisitorJobRequestHydrator extends TypeHydratorAbstract implements Hydrator
             ->setPhone($this->getPhpValue($rowData, 'phone'))
             ->setCvEducationText($this->getPhpValue($rowData, 'cv_education_text'))
             ->setCvSkillsText($this->getPhpValue($rowData, 'cv_skills_text'))
-            ->setCvDocument($this->getPhpValue($rowData, 'cv_document'))
-            ->setLetterDocument($this->getPhpValue($rowData, 'letter_document'))
             ->setCreated($this->getPhpValue($rowData, 'created'))
            ;
                     
@@ -62,8 +60,6 @@ class VisitorJobRequestHydrator extends TypeHydratorAbstract implements Hydrator
             $this->setSqlValue($rowData, 'phone', $visitorDataPost->getPhone());
             $this->setSqlValue($rowData, 'cv_education_text', $visitorDataPost->getCvEducationText());
             $this->setSqlValue($rowData, 'cv_skills_text', $visitorDataPost->getCvSkillsText());
-            $this->setSqlValue($rowData, 'cv_document', $visitorDataPost->getCvDocument());
-            $this->setSqlValue($rowData, 'letter_document', $visitorDataPost->getLetterDocument());
 //                'created' TIMESTAMP
     }
 

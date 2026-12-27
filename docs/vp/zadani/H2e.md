@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil (viz [ROADMAP.md](../ROADMAP.md)); dokončení H2c (#332) a H2d (#333)
 - **Issue:** #336
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** návrh s odpověďmi Petra (23. 12. 2026, otázky 1–3); verze B připravená
+- **Stav zadání:** schváleno (Petr 27. 12. 2026: „Teď udělej H2e“); verze A i B hotové, PR
 
 ## Cíl
 
@@ -115,15 +115,33 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Pro návrat kódu n
 - 23. 12. 2026: Petr odpověděl na otázku 1 (sites VeletrhPrace a OtevreneAteliery).
 - 23. 12. 2026: Petr odpověděl na otázky 2 a 3 a požádal o přípravu verze B. **Verze B připravená** (větev
   `vp/H2e-odebrani-starych-sloupcu`):
-  - `migrations/events/20261223000011_h2e_drop_visitor_profile_documents.sql`,
-  - `migrations/events/20261223000012_h2e_drop_visitor_job_request_documents.sql`
+  - `migrations/events/20261223000011_h2e_drop_visitor_profile_documents.sql` (27. 12. přejmenováno na `20261227000011`),
+  - `migrations/events/20261223000012_h2e_drop_visitor_job_request_documents.sql` (27. 12. přejmenováno na `20261227000012`)
     – každá nejdřív poslední převod do vazby (`INSERT … NOT EXISTS`), pak `DROP FOREIGN KEY`, `DROP COLUMN`,
   - `scripts/h2e-zpet.sql` – ruční zpětný skript (sloupce, indexy, cizí klíče podle baseline, naplnění z vazeb).
   - Ověřeno na MariaDB 10.11 i MySQL 8.0: baseline 2025 + všechny migrace + data ve starých sloupcích (i bez vazby)
     → B → zpětný skript → B znovu.
   - **Větev zatím neslučovat:** po sloučení by Build panel nabídl migrace B ke spuštění, ale kód (verze A) sloupce
     ještě čte. Verze A se doplní do téže větve; nasazení: kód A+B, pak teprve migrace z Build panelu.
-- Další krok: po otestování H2c a H2d na produkci verze A (kód, migrace nového sloupce), pak PR.
+- 27. 12. 2026: Petr: „Teď udělej H2e.“ **Verze A hotová** (stejná větev):
+  - migrace `20261227000001_h2e_visitor_profile_document_job_request.sql` (sloupec `job_request`, naplnění z typu);
+    migrace B přejmenované na `20261227000011` a `…12`, aby běžely po ní (B při posledním převodu nastaví `job_request`
+    podle typu); zpětný skript upraven,
+  - služby bez `syncLegacy()` a souběžného zápisu; `ProfileDocumentService::setJobRequest()`, `listByLogin()`;
+    `defaultSelection()` podle volby návštěvníka,
+  - nová routa `POST events/v1/visitorprofile/:loginname/document/:documentId/jobrequest` (`DocumentControler::profileDocumentJobRequest`),
+    zaškrtávátko „Přikládat k zájmu o pozici…“ u každého dokumentu v `dokumenty-vice.php`,
+  - odebráno: routy `…/doctype/:type[/remove]`, `VisitorProfileControler::addupdateDocument` / `remove`, formulář
+    `content/dokumenty.php`, `JobRequestDocuments` (+ unit test), sloupce v Dao, hydrátorech a entitách, přepínače
+    `vp.profil-dokumenty`, `vp.profil-dokumenty-vice`, `vp.zajem-dokumenty` (routy a šablony bez přepínače),
+  - `uploadvisitorfile` (#163) zůstává jako routa, jen vrátí hlášku „nahrajte v Můj profil“ – smaže se s #163,
+  - karta u stánku (B3) jen dokumenty s `job_request = 1`; C1 export a smazání jen z vazeb; e-maily zájmu jen z vazeb,
+  - NajdiSi `presenter-job/…/job.php` bere jména souborů z vazeb, `visitor-data/osobni-udaje.php` bez starých polí uploadu.
+  - Ověřeno lokálně na MariaDB 10.11 (minimální schéma events podle baseline): migrace 1–5 + A → integrační testy
+    dokumentů zelené; + B → zelené; zpětný skript → B znovu. `VisitorJobRequestRepositoryTest` padá už před H2e
+    (`setPositionName`). Unit testy 571 OK.
+  - Čeká na potvrzení Petra: smazání šablon jiných sites (otázka 1).
+- Další krok: review PR; nasazení: kód, pak migrace A a B z Build panelu (B nevratné – záloha); ruční test na revoluce.org.
 
 ## Otevřené otázky
 

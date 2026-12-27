@@ -2,13 +2,23 @@
 /**
  * H2c (#332, docs/vp/zadani/H2c.md): dokumenty profilu návštěvníka s typem – životopis a dopis mají místo vždy
  * (offer_always), další typy přes „Přidat dokument“; celkem nejvýše upload.events.maxdocuments souborů.
- * Vkládá dokumenty.php při zapnutém přepínači vp.profil-dokumenty-vice. Očekává $container, $loginName, $statusViewModel,
- * $visitorProfile, $documentUpload, $uploadField, $accept (z dokumenty.php). Ukládá DocumentControler.
+ * H2e (#336): jediný formulář dokumentů (starý dokumenty.php odebrán); u každého dokumentu volba
+ * „přikládat k zájmu o pozici“ (předvýběr u zájmu, karta u stánku).
+ * Vkládají šablony profilu pro roli visitor. Očekává $container, $loginName, $statusViewModel. Ukládá DocumentControler.
  */
+use Events\Middleware\Events\Controler\VisitorProfileControler;
+use Events\Model\Repository\VisitorProfileRepo;
 use Events\Service\Document\DocumentFile;
 use Events\Service\Document\DocumentLimits;
 use Events\Service\Document\ProfileDocumentService;
+use Events\Service\JobRequest\DocumentUpload;
 use Pes\Core\Text\Text;
+
+$visitorProfile = $container->get(VisitorProfileRepo::class)->get($loginName);
+/** @var DocumentUpload $documentUpload */
+$documentUpload = $container->get(DocumentUpload::class);
+$uploadField = VisitorProfileControler::UPLOADED_KEY . $statusViewModel->getUserLoginHash();
+$accept = implode(',', $documentUpload->acceptedExtensions());
 
 /** @var ProfileDocumentService $profileDocuments */
 $profileDocuments = $container->get(ProfileDocumentService::class);
@@ -28,6 +38,17 @@ $fileButtons = function (array $row) use ($e, $base) {
     }
     return $ret . '<a class="ui basic button" href="' . $e($href . '?stahnout=1') . '"><i class="download icon"></i>Stáhnout</a>';
 };
+// H2e: volba „přikládat k zájmu o pozici“ – zaškrtnutí formulář hned odešle (skryté pole = nová hodnota)
+$jobRequestToggle = function (array $row) use ($e, $base) {
+    $on = (int) $row['job_request'] === 1;
+    $id = 'vp-doc-jr-' . (int) $row['id'];
+    return '<form class="ui form" method="POST" action="' . $e($base . '/' . $row['id'] . '/jobrequest') . '">'
+        . '<input type="hidden" name="job_request" value="' . ($on ? '0' : '1') . '">'
+        . '<div class="field"><div class="ui checkbox">'
+        . '<input type="checkbox" id="' . $id . '"' . ($on ? ' checked' : '') . ' onchange="this.form.submit()">'
+        . '<label for="' . $id . '">Přikládat k zájmu o pozici a ukázat firmě, na jejímž stánku si necháte naskenovat vstupenku</label>'
+        . '</div></div></form>';
+};
 $fileInput = '<input type="file" name="' . $e($uploadField) . '" accept="' . $e($accept) . '" required>';
 ?>
 <div class="ui segment vp-profil-dokumenty">
@@ -35,7 +56,8 @@ $fileInput = '<input type="file" name="' . $e($uploadField) . '" accept="' . $e(
     <?php if (!isset($visitorProfile)): ?>
         <p>Soubory můžete nahrát, až uložíte údaje profilu (formulář výše).</p>
     <?php else: ?>
-        <p>K zájmu o pozici vyberete, které dokumenty z profilu se přiloží (životopis a dopis jsou předvybrané).
+        <p>K zájmu o pozici vyberete, které dokumenty z profilu se přiloží – předvybrané jsou ty, které mají zaškrtnuto
+           „Přikládat k zájmu o pozici“. Tytéž dokumenty uvidí firma, na jejímž stánku si necháte naskenovat vstupenku.
            Povolené typy: <?= $e(implode(', ', $documentUpload->acceptedExtensions())) ?>, nejvýše <?= $documentUpload->maxSizeMb() ?> MB
            na soubor, celkem nejvýše <?= $max ?> souborů (nahráno <?= count($rows) ?>).</p>
 
@@ -46,6 +68,7 @@ $fileInput = '<input type="file" name="' . $e($uploadField) . '" accept="' . $e(
             <?php if (isset($row)): ?>
                 <p>Uloženo: <b><?= $e($row['filename']) ?></b> (<?= number_format(((int) $row['size']) / 1024, 0, ',', ' ') ?> kB)</p>
                 <p><?= $fileButtons($row) ?></p>
+                <?= $jobRequestToggle($row) ?>
                 <form class="ui form" method="POST" action="<?= $e($base . '/' . $row['id']) ?>" enctype="multipart/form-data">
                     <div class="inline fields">
                         <div class="field"><?= $fileInput ?></div>
@@ -80,6 +103,7 @@ $fileInput = '<input type="file" name="' . $e($uploadField) . '" accept="' . $e(
                 <p><b><?= $e($row['type_title']) ?></b><?= $row['label'] ? ' – ' . $e($row['label']) : '' ?><br>
                     <?= $e($row['filename']) ?> (<?= number_format(((int) $row['size']) / 1024, 0, ',', ' ') ?> kB)</p>
                 <p><?= $fileButtons($row) ?></p>
+                <?= $jobRequestToggle($row) ?>
                 <form class="ui form" method="POST" action="<?= $e($base . '/' . $row['id']) ?>" enctype="multipart/form-data">
                     <div class="inline fields">
                         <div class="field"><?= $fileInput ?></div>

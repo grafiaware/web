@@ -13,7 +13,7 @@ use Events\Service\JobRequest\DocumentUpload;
  *
  * Dokument zájmu je vždy kopie dokumentu z profilu – firma má to, co dostala, i když návštěvník soubor v profilu
  * vymění nebo smaže. sent = kdy byl dokument předán firmě; NULL = doplněno, zatím neodesláno (firma ho nevidí).
- * Životopis a dopis se do odebrání starých sloupců zapisují i do visitor_job_request.cv_document / letter_document.
+ * H2e (#336): jen vazební tabulka, staré sloupce visitor_job_request.cv_document / letter_document se nepoužívají.
  */
 class JobRequestDocumentService {
 
@@ -33,7 +33,6 @@ class JobRequestDocumentService {
      * @return array<int, array<string, mixed>> id (document.id), type, type_title, label, filename, mimetype, size, sent
      */
     public function list(VisitorJobRequestInterface $jobRequest, bool $onlySent): array {
-        $this->syncLegacy($jobRequest);
         return $this->dao->rows("SELECT d.id, l.document_type_code AS type, t.title AS type_title, l.label,
                 d.document_filename AS filename, d.document_mimetype AS mimetype, LENGTH(d.content) AS size, l.sent, l.created
             FROM visitor_job_request_document l
@@ -51,11 +50,11 @@ class JobRequestDocumentService {
             . ($onlySent ? " AND sent IS NOT NULL" : ""), ['login' => $login, 'job' => (int) $jobId, 'd' => (int) $documentId]);
     }
 
-    /** Dokumenty profilu předvybrané při uložení zájmu (typy s job_request = 1: životopis, dopis). @return int[] */
+    /** Dokumenty profilu předvybrané při uložení zájmu – návštěvník je označil „přikládat k zájmu o pozici“ (H2e). @return int[] */
     public function defaultSelection(VisitorProfileInterface $profile): array {
         $ids = [];
         foreach ($this->profileDocuments->list($profile) as $row) {
-            if ((int) ($this->profileDocuments->type((string) $row['type'])['job_request'] ?? 0) === 1) {
+            if ((int) $row['job_request'] === 1) {
                 $ids[] = (int) $row['id'];
             }
         }
@@ -92,8 +91,7 @@ class JobRequestDocumentService {
     }
 
     /**
-     * Krok 1 pro nový zájem (ještě není v DB): kopie vybraných dokumentů z profilu, životopis a dopis zapíše i do
-     * starých sloupců zájmu. Vazby založí link() po uložení zájmu.
+     * Krok 1 pro nový zájem (ještě není v DB): kopie vybraných dokumentů z profilu. Vazby založí link() po uložení zájmu.
      *
      * @param int[] $profileDocumentIds
      * @param string[] $messages hlášky pro návštěvníka (doplní)
@@ -120,11 +118,6 @@ class JobRequestDocumentService {
             $this->documentRepo->add($copy);   // autoincrement – uloží se hned a dostane id
             $copies[] = ['document_id' => (int) $copy->getId(), 'type' => (string) $row['type'], 'label' => $row['label']];
             $existing++;
-            if ($row['type'] === ProfileDocumentService::TYPE_CV && !$jobRequest->getCvDocument()) {
-                $jobRequest->setCvDocument($copy->getId());
-            } elseif ($row['type'] === ProfileDocumentService::TYPE_LETTER && !$jobRequest->getLetterDocument()) {
-                $jobRequest->setLetterDocument($copy->getId());
-            }
         }
         return $copies;
     }
@@ -135,8 +128,8 @@ class JobRequestDocumentService {
      * @param array<int, array{document_id: int, type: string, label: ?string}> $copies
      */
     public function link(VisitorJobRequestInterface $jobRequest, array $copies, bool $sent): void {
-        foreach ($copies as $copy) {   // IGNORE: vazbu k životopisu / dopisu mohl mezitím doplnit syncLegacy()
-            $this->dao->exec("INSERT IGNORE INTO visitor_job_request_document (visitor_job_request_login_login_name, visitor_job_request_job_id,
+        foreach ($copies as $copy) {
+            $this->dao->exec("INSERT INTO visitor_job_request_document (visitor_job_request_login_login_name, visitor_job_request_job_id,
                     document_id, document_type_code, label, sent)
                 VALUES (:login, :job, :d, :t, :label, " . ($sent ? "NOW()" : "NULL") . ")",
                 ['login' => (string) $jobRequest->getLoginLoginName(), 'job' => (int) $jobRequest->getJobId(),
@@ -188,19 +181,5 @@ class JobRequestDocumentService {
             }
         }
         return $ret;
-    }
-
-    private function syncLegacy(VisitorJobRequestInterface $jobRequest): void {
-        foreach ([ProfileDocumentService::TYPE_CV => $jobRequest->getCvDocument(), ProfileDocumentService::TYPE_LETTER => $jobRequest->getLetterDocument()] as $type => $id) {
-            if ($id === null || $id === '') {
-                continue;
-            }
-            $this->dao->exec("INSERT INTO visitor_job_request_document (visitor_job_request_login_login_name, visitor_job_request_job_id,
-                    document_id, document_type_code, sent)
-                SELECT r.login_login_name, r.job_id, d.id, :t, r.created FROM visitor_job_request r JOIN document d ON d.id = :d
-                WHERE r.login_login_name = :login AND r.job_id = :job
-                  AND NOT EXISTS (SELECT 1 FROM visitor_job_request_document x WHERE x.document_id = d.id)",
-                ['t' => $type, 'd' => (int) $id, 'login' => (string) $jobRequest->getLoginLoginName(), 'job' => (int) $jobRequest->getJobId()]);
-        }
     }
 }

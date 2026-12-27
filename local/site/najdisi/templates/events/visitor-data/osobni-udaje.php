@@ -99,15 +99,7 @@
                     <?php
                     if($readonly === '') {
                     ?>
-                    <label><b>LLLLLLLLLLLLLL</b></label>
-                    <div class="field">
-                        <label><?= $cvDocumentFilename ? 'Příloha - můžete nahrát jiný životopis' : 'Příloha - životopis'; ?></label>
-                        <input type="file" name="<?= $uploadedCvFilename ?>" accept="<?= $accept ?>"  "multiple"=0 size="1">
-                    </div>
-                    <div class="field margin">
-                        <label><?= $letterDocumentFilename ? 'Příloha - můžete nahrát jiný motivační dopis' : 'Příloha - motivační dopis'; ?></label>
-                        <input type="file" name="<?= $uploadedLetterFilename ?>" accept="<?= $accept ?>"  "multiple"=0 size="1">
-                    </div>
+                    <p>Životopis, dopis a další dokumenty nahrajte v Můj profil → Pracovní údaje a dokumenty.</p>
                     <div class="two fields">
                         <div class="field margin"></div>
                         <!--odesílá k uložení do databáze-->

@@ -1,4 +1,4 @@
--- H2e (#336): ZPĚTNÝ skript k migracím 20261223000011 a 20261223000012 – NENÍ migrace, Build panel ho nespouští.
+-- H2e (#336): ZPĚTNÝ skript k migracím 20261227000011 a 20261227000012 – NENÍ migrace, Build panel ho nespouští.
 -- Použití jen při návratu kódu před H2e (H2c/H2d čte staré sloupce): spustit ručně nad events DB.
 -- Vrátí sloupce, indexy a cizí klíče podle baseline 2025 a naplní je z vazeb (životopis a dopis; u více souborů
 -- téhož typu nejnovější). MySQL i MariaDB.

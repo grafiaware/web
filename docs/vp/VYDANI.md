@@ -40,7 +40,7 @@ Kód se nasazuje celý (`master-vp`), funkce se zapínají přepínači. Rozhodn
 
 | Přepínač | Balík | Návrh | Pozn. |
 |---|---|---|---|
-| `vp.profil-dokumenty` | #180 | **zapnout** | životopis a dopis v profilu – součást procesu návštěvník → firma |
+| `vp.profil-dokumenty` | #180 | **zapnout** | životopis a dopis v profilu – součást procesu návštěvník → firma; od H2e (#336) přepínač není, dokumenty jsou vždy zapnuté |
 | `vp.zajem-email` | #173 | **zapnout** | e-mail zástupcům a potvrzení návštěvníkovi při zájmu o pozici |
 | `vp.registrace-emailem` | A1 | vypnuto | zapne Petr později, až 1. vydání poběží |
 | `vp.prihlaseni-odkazem` | A2 | vypnuto | dtto |
@@ -160,7 +160,7 @@ S testovacími účty na skutečné adresy (produkční SMTP):
 - [ ] Úvodní stránka, menu, statické stránky (events) se otevřou; v `Logs/App` žádné nové chyby.
 - [ ] Registrace návštěvníka → e-mail s potvrzením přijde → potvrzení → přihlášení.
 - [ ] Zapomenuté heslo / přihlašovací odkaz (podle přepínačů) – e-mail přijde.
-- [ ] Profil návštěvníka: uložit údaje, nahrát životopis (`vp.profil-dokumenty`).
+- [ ] Profil návštěvníka: uložit údaje, nahrát životopis (od H2e bez přepínače).
 - [ ] Events admin: přiřadit zástupce k firmě → e-mail „registrace dokončena“ přijde (#188). Nově registrovaný zástupce,
       který se ještě nepřihlásil, je v nabídce (Z1b – synchronizace při otevření administrace).
 - [ ] Zástupce: profil firmy, úprava údajů firmy a pozice, zveřejnění.

@@ -191,21 +191,19 @@ class DocumentDaoTest  extends AppRunner {
         $visitorJobRequestRow = new RowData();
         $visitorJobRequestRow->import( ['job_id'  => self::$jobPrimaryKeyTouple['id'],
                                         'login_login_name'  => self::$loginName,
-                                        'letter_document'  => $documentPrimaryKey['id'],
-                                        'cv_document'  => $documentPrimaryKey['id'],
-                                        'position_name'  => 'jméno pozice'
                                        ] );
         $visitorJobRequestDao->insert( $visitorJobRequestRow );
         self::$visitorJobRequestTouple = $visitorJobRequestDao->getLastInsertedPrimaryKey();
+        // H2e: dokument zájmu je ve vazbě visitor_job_request_document
+        $linkDao = $this->container->get(\Events\Model\Dao\Document\VisitorJobRequestDocumentDao::class);
+        $linkDao->exec("INSERT INTO visitor_job_request_document (visitor_job_request_login_login_name, visitor_job_request_job_id, document_id, document_type_code)
+            VALUES (:l, :j, :d, 'cv')", ['l' => self::$loginName, 'j' => self::$jobPrimaryKeyTouple['id'], 'd' => $documentPrimaryKey['id']]);
 
-        // kontrola SET NULL = že nastavi null ve visitor_job_request
+        // smazání dokumentu smaže vazbu (CASCADE)
         $documentRowReaded = $this->dao->get(  $documentPrimaryKey );
         $this->dao->delete($documentRowReaded);
-        //kontrola null
-        /** @var RowData $visitorJobRequestRow2 */
-        $visitorJobRequestRow2 = $visitorJobRequestDao->get( self::$visitorJobRequestTouple);
-        $this->assertNull( $visitorJobRequestRow2['cv_document']);
-        $this->assertNull( $visitorJobRequestRow2['letter_document']);
+        $this->assertNull($linkDao->row("SELECT id FROM visitor_job_request_document WHERE document_id = :d", ['d' => $documentPrimaryKey['id']]));
+        $this->assertNotNull($visitorJobRequestDao->get( self::$visitorJobRequestTouple));
 
         //zustava věta  ve visitor_job_request
     }
@@ -222,20 +220,19 @@ class DocumentDaoTest  extends AppRunner {
         /** @var RowData $visitorProfileRow */
         $visitorProfileRow = new RowData();
         $visitorProfileRow->import( [   'login_login_name'  => self::$loginName,
-                                        'letter_document'  => $documentPrimaryKey['id'],
-                                        'cv_document'  => $documentPrimaryKey['id'],
                                        ] );
         $visitorProfileDao->insert( $visitorProfileRow );
         self::$visitorProfileTouple = $visitorProfileDao->getLastInsertedPrimaryKey();
+        // H2e: dokument profilu je ve vazbě visitor_profile_document
+        $linkDao = $this->container->get(\Events\Model\Dao\Document\VisitorProfileDocumentDao::class);
+        $linkDao->exec("INSERT INTO visitor_profile_document (visitor_profile_login_login_name, document_id, document_type_code)
+            VALUES (:l, :d, 'cv')", ['l' => self::$loginName, 'd' => $documentPrimaryKey['id']]);
 
-        // kontrola SET NULL = že nastavi null ve visitor_job_request
+        // smazání dokumentu smaže vazbu (CASCADE)
         $documentRowReaded = $this->dao->get(  $documentPrimaryKey );
         $this->dao->delete($documentRowReaded);
-        //kontrola null
-        /** @var RowData $visitorProfileRow2 */
-        $visitorProfileRow2 = $visitorProfileDao->get( self::$visitorProfileTouple );
-        $this->assertNull( $visitorProfileRow2['cv_document']);
-        $this->assertNull( $visitorProfileRow2['letter_document']);
+        $this->assertNull($linkDao->row("SELECT id FROM visitor_profile_document WHERE document_id = :d", ['d' => $documentPrimaryKey['id']]));
+        $this->assertNotNull($visitorProfileDao->get( self::$visitorProfileTouple ));
 
         //zustava věta  ve visitor_profile
     }

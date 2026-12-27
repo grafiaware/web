@@ -124,10 +124,10 @@ Oprávnění plyne ze zařazení stránky do sekce; jemnější rozlišení děl
 
 | Skupina | Stránka | Obsah / adresa | Přepínač stránky |
 |---------|---------|----------------|------------------|
-| Profil | Pracovní údaje a dokumenty | balíček pracovních údajů, životopis, dopis a další dokumenty (`events/pracovni-udaje-navstevnika`) | dokumenty `vp.profil-dokumenty`, více souborů `vp.profil-dokumenty-vice` |
+| Profil | Pracovní údaje a dokumenty | balíček pracovních údajů, životopis, dopis a další dokumenty (`events/pracovni-udaje-navstevnika`) | – (H2e: přepínače dokumentů odebrány; u dokumentu volba „přikládat k zájmu o pozici“) |
 | | Souhlas, stánky a losování | souhlas C1, navštívené stánky, losování (`events/profil-navstevnika`) | – |
 | | Program a rezervace | harmonogram, rezervace (`vp/vp-profil-navstevnika`) | – |
-| | Zájmy o pozice | všechny zájmy návštěvníka – komponenta zájmu s dokumenty a doplněním (`events/zajmy-navstevnika`) | doplnění dokumentů `vp.zajem-dokumenty` |
+| | Zájmy o pozice | všechny zájmy návštěvníka – komponenta zájmu s dokumenty a doplněním (`events/zajmy-navstevnika`) | – (H2e) |
 | Na veletrhu | Moje vstupenka | `events/v1/ticket/page` | `vp.vstupenka` |
 | | Můj kód pro losování | `events/v1/mycode/page` | `vp.losovani` |
 | | Navštívené stánky | `events/v1/visitor/stands` | `vp.stanek` |
@@ -196,7 +196,7 @@ Kolečko s iniciálami v hlavičce. Obsah podle role:
 | Souhlasy – správa | `auth/v1/admin/consents` | grantoři (global, auth), events_administrator | B | `vp.souhlasy` | Administrace |
 | Obsluha – správa stanovišť a kartiček | `auth/v1/admin/staff`, `auth/v1/staff/card/:token` | global_role_grantor, auth_role_grantor, events_administrator | A | `vp.obsluha` | Administrace |
 | Stanoviště obsluhy (domů) | `auth/v1/staff` | staff | C | `vp.obsluha` | panel, po přihlášení kartičkou |
-| Dokument – zobrazit / stáhnout | `events/v1/visitorprofile/:login/document/:id/file`, `events/v1/job/:job/jobrequest/:login/document/:id/file` | vlastník, zástupce firmy (jen odeslané), events_administrator | E | `vp.profil-dokumenty` | tlačítka u dokumentu |
+| Dokument – zobrazit / stáhnout | `events/v1/visitorprofile/:login/document/:id/file`, `events/v1/job/:job/jobrequest/:login/document/:id/file` | vlastník, zástupce firmy (jen odeslané), events_administrator | E | – (H2e) | tlačítka u dokumentu |
 | QR na monitor | `auth/v1/qrimage/:qr` | kdokoli | – | `vp.qr-monitor` | cíl tištěného QR; v promo kitu |
 | Build panel, e-maily | `/build` | build_operator | F | – | jen přímá adresa – záměrně (Petr, 25. 12.) |
 

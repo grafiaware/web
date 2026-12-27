@@ -31,9 +31,7 @@ interface VisitorJobRequestInterface extends PersistableEntityInterface {
 
     public function getCvSkillsText();
 
-    public function getCvDocument();
 
-    public function getLetterDocument();
     
     public function getCreated();
     
@@ -57,9 +55,7 @@ interface VisitorJobRequestInterface extends PersistableEntityInterface {
 
     public function setCvSkillsText($cvSkillsText): VisitorJobRequestInterface;
 
-    public function setCvDocument($cvDocument): VisitorJobRequestInterface;
 
-    public function setLetterDocument($letterDocument): VisitorJobRequestInterface;
 
     public function setCreated($created): VisitorJobRequestInterface;
 

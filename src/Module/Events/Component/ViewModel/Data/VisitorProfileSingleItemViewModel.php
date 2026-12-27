@@ -100,19 +100,6 @@ class VisitorProfileSingleItemViewModel extends ViewModelSingleItemAbstract impl
 //                $role = $this->status->getUserRole();
 // 
 
-//                if (isset($this->visitorProfile)) {
-//                    $documentCvId = $this->visitorProfile->getCvDocument();
-//                    $documentLettterId = $this->visitorProfile->getLetterDocument();        
-//                }
-//                /** @var DocumentInterface $visitorDocumentCv */
-//                if (isset($documentCvId))  {
-//                    $visitorDocumentCv = $this->documentRepo->get($documentCvId);        
-//                }
-//
-//                /** @var DocumentInterface $visitorDocumentLetter */
-//                if (isset($documentLettterId)) {
-//                    $visitorDocumentLetter = $this->documentRepo->get($documentLettterId);         
-//                }
 //                $documents = [
 //                    'visitorDocumentCvFilename' => isset($visitorDocumentCv) ? $visitorDocumentCv->getDocumentFilename() : '',
 //                    'visitorDocumentLetterFilename' => isset($visitorDocumentLetter) ? $visitorDocumentLetter->getDocumentFilename() : '',
@@ -186,92 +173,6 @@ class VisitorProfileSingleItemViewModel extends ViewModelSingleItemAbstract impl
     
 ########################
 
-    public function getIteratorZDocumentViewModel() {                        
-        //$requestedId = $this->getItemId();  // id documentu    // -----   z routy, netreba
-        $parentId =  '';  // -----  !!! z routy  // POUZIT        
-        $parentId =  $this->status->getUserLoginName();  //prihlasen (loginame) tj. id v nadrizene tabulce  visitorProfile  //NEPOUZIT
-        //$parentId = 'visitor';
-             // -----   z routy       
-        
-        $requestedParTab = 'visitorprofile';
-        $requestedParTabRepo =  $this->visitorProfileRepo;
-        $requestedTypeDoc = VisitorProfileControler::TYPE_LETTER;
-        //$requestedTypeDoc = VisitorProfileControler::TYPE_CV;
-
-        //------------------------------------------------------
-               // unikátní jména souborů pro upload
-        $userHash = $this->status->getUserLoginHash();
-        $accept = implode(", ", ConfigurationCache::eventsUploads()['upload.events.acceptedextensions']);
-        $uploadedFilename = VisitorProfileControler::UPLOADED_KEY.$userHash;
-        //-------------------------------------------------------------------------------------
-        
-        $editableItem = $this->isAdministratorEditor() || $this->isProfileCreator($parentId);           
-        
-        if (isset($parentId)) {
-            $componentRouteSegment = "events/v1/$requestedParTab/$parentId/doctype/$requestedTypeDoc";   
-            $this->visitorProfile = $requestedParTabRepo->get($parentId);
-            
-            if ($requestedTypeDoc == VisitorProfileControler::TYPE_LETTER) {
-                $addHeadline = "Soubor typu:  motivační dopis ";
-                $id = $this->visitorProfile->getLetterDocument();   
-            }
-            if ($requestedTypeDoc == VisitorProfileControler::TYPE_CV) {
-                $addHeadline = "Soubor typu: životopis ";
-                $id = $this->visitorProfile->getCvDocument();
-            }
-
-            if (isset($id)) {                         
-                /** @var DocumentInterface $document */
-                $document = $this->documentRepo->get($id);     
-            }
-            if (isset($document)) {
-                $documentArr = [
-                    // conditions
-                    'editable' => $editableItem,    // vstupní pole formuláře jsou editovatelná
-                    //route
-                'actionSave' => $componentRouteSegment."/$id",
-                'actionRemove' => $componentRouteSegment."/$id/remove",
-
-                    'addHeadline' => $addHeadline,
-                    'uploadedFilename' => $uploadedFilename,
-                    'filename'    => $document->getDocumentFilename(),
-                    'visitorDocumentId'   => $document->getId(),
-                    'accept' => $accept,                
-                ];           
-            } elseif (  $requestedParTabRepo->get($parentId)) {  // validace id rodiče
-                    $documentArr = [
-                    // conditions
-                        'editable' => true,
-                        // text
-                        'addHeadline' => 'Přidej dokument',                      
-                        //route
-                'actionAdd' => $componentRouteSegment,
-                        // data
-                        'addHeadline' => $addHeadline,                    
-                        'uploadedFilename' => $uploadedFilename,
-                        'accept' => $accept,                    
-                        ];
-                } else {
-                    throw new UnexpectedValueException("Neexistuje profil návštěvníka s požadovaným id.");
-                }
-
-        } else {
-            $addHeadline = "Neexistuje profil návštěvníka (s požadovaným id).";
-            
-            $documentArr = [
-                'editable' => false,
-                'addHeadline' => $addHeadline, 
-                'accept' => $accept, 
-            ];
-                //throw new UnexpectedValueException("Neexistuje profil návštěvníka s požadovaným id.");
-        }  
-        
-// $documentArr = [];
-       
-        
-        $this->appendData($documentArr);
-        return parent::getIterator();   
-    }
     
     
     

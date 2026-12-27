@@ -32,7 +32,7 @@ use Pes\Http\Factory\ResponseFactory;
 
 /**
  * H2c (#332): soubory dokumentů – čtení z profilu návštěvníka a ze zájmu o pozici, nahrání, výměna a smazání
- * v profilu (více dokumentů s typem, přepínač vp.profil-dokumenty-vice).
+ * v profilu (více dokumentů s typem). H2e: jen vazební tabulky, volba „přikládat k zájmu o pozici“.
  * Routy jsou vnořené pod vlastníka dokumentu; kontroluje se oprávnění k vlastníkovi i to, že dokument k němu patří.
  *
  * @author vlse2610
@@ -52,8 +52,8 @@ class DocumentControler extends FrontControlerAbstract {
             private VisitorJobRequestRepoInterface $visitorJobRequestRepo,
             protected JobRepoInterface $jobRepo,
             protected RepresentativeRepoInterface $representativeRepo,
-            private ?ProfileDocumentService $profileDocuments = null,
-            private ?JobRequestDocumentService $jobRequestDocuments = null
+            private ProfileDocumentService $profileDocuments,
+            private JobRequestDocumentService $jobRequestDocuments
             ) {
         parent::__construct($statusSecurityRepo, $statusFlashRepo, $statusPresentationRepo);        
         $this->documentRepo = $documentRepo;
@@ -74,11 +74,7 @@ class DocumentControler extends FrontControlerAbstract {
         if (!$allowed) {
             return $this->statusResponse(403);
         }
-        $profile = $this->visitorProfileRepo->get($loginname);
-        $ids = isset($profile) ? [$profile->getCvDocument(), $profile->getLetterDocument()] : [];
-        if ($this->moreDocuments() && $this->profileDocuments->ownsDocument((string) $loginname, $documentId)) {
-            $ids[] = $documentId;
-        }
+        $ids = $this->profileDocuments->ownsDocument((string) $loginname, $documentId) ? [$documentId] : [];
         return $this->fileResponse($request, $ids, $documentId);
     }
 
@@ -91,16 +87,9 @@ class DocumentControler extends FrontControlerAbstract {
         if (!$this->canSeeJobRequest($jobId, $loginname)) {
             return $this->statusResponse(403);
         }
-        $jobRequest = $this->visitorJobRequestRepo->get($loginname, $jobId);
-        $ids = isset($jobRequest) ? [$jobRequest->getCvDocument(), $jobRequest->getLetterDocument()] : [];
-        if (isset($jobRequest) && isset($this->jobRequestDocuments)
-                && FeatureFlags::fromConfiguration()->isEnabled('vp.zajem-dokumenty')) {
-            // H2d: zástupce firmy vidí jen dokumenty předané firmě, autor zájmu a administrátor i doplněné neodeslané
-            $onlySent = $this->status()->getUserRole() === RoleEnum::REPRESENTATIVE;
-            if ($this->jobRequestDocuments->ownsDocument((string) $loginname, $jobId, $documentId, $onlySent)) {
-                $ids[] = $documentId;
-            }
-        }
+        // H2d: zástupce firmy vidí jen dokumenty předané firmě, autor zájmu a administrátor i doplněné neodeslané
+        $onlySent = $this->status()->getUserRole() === RoleEnum::REPRESENTATIVE;
+        $ids = $this->jobRequestDocuments->ownsDocument((string) $loginname, $jobId, $documentId, $onlySent) ? [$documentId] : [];
         return $this->fileResponse($request, $ids, $documentId);
     }
 
@@ -157,6 +146,24 @@ class DocumentControler extends FrontControlerAbstract {
     }
 
     /**
+     * H2e: POST events/v1/visitorprofile/:loginname/document/:documentId/jobrequest – volba „přikládat k zájmu o pozici“
+     * (pole job_request = 1 / 0). Označené dokumenty se předvyberou ve formuláři zájmu a firma je vidí na kartě u stánku.
+     */
+    public function profileDocumentJobRequest(ServerRequestInterface $request, $loginname, $documentId): ResponseInterface {
+        $profile = $this->editableProfile($request, (string) $loginname, false);
+        if (!$profile instanceof VisitorProfileInterface) {
+            return $profile;
+        }
+        $on = (string) (new RequestParams())->getParsedBodyParam($request, 'job_request') === '1';
+        if (!$this->profileDocuments->setJobRequest($profile, (int) $documentId, $on)) {
+            return $this->flashRedirect($request, 'Soubor nenalezen.', FlashSeverityEnum::WARNING);
+        }
+        return $this->flashRedirect($request, $on
+                ? 'Dokument se bude přikládat k zájmu o pozici a uvidí ho i firma, na jejímž stánku si necháte naskenovat vstupenku.'
+                : 'Dokument se už nebude přikládat k zájmu o pozici.', FlashSeverityEnum::SUCCESS);
+    }
+
+    /**
      * Profil, do kterého smí přihlášený zapisovat (vlastník – visitor, nebo events administrátor), jinak odpověď.
      * $needConsent: nahrání vyžaduje souhlas (C1), smazání ne.
      */
@@ -189,10 +196,6 @@ class DocumentControler extends FrontControlerAbstract {
     private function flashRedirect(ServerRequestInterface $request, string $message, $severity): ResponseInterface {
         $this->addFlashMessage($message, $severity);
         return $this->redirectSeeLastGet($request);
-    }
-
-    private function moreDocuments(): bool {
-        return isset($this->profileDocuments) && FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty-vice');
     }
 
     /** Dokument $documentId musí být mezi dokumenty vlastníka ($ownerDocumentIds), jinak 404. */

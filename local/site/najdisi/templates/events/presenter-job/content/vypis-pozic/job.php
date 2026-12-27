@@ -54,6 +54,20 @@ $representativeFromStatus = isset($representativeActions) ? $representativeActio
 $visitorJobRequestRepo = $container->get(VisitorJobRequestRepo::class);
 /** @var DocumentRepo $documentRepo */
 $documentRepo = $container->get(DocumentRepo::class);
+// H2e: jména souborů životopisu a dopisu z vazeb dokumentů (staré sloupce cv_document / letter_document se nepoužívají)
+$documentFilenames = function (array $rows) {
+    $ret = [];
+    foreach ($rows as $row) {
+        if (in_array($row['type'], ['cv', 'letter'], true) && !isset($ret[$row['type']])) {
+            $ret[$row['type']] = (string) $row['filename'];
+        }
+    }
+    return ['cvDocumentFilename' => $ret['cv'] ?? null, 'letterDocumentFilename' => $ret['letter'] ?? null];
+};
+/** @var \Events\Service\Document\JobRequestDocumentService $jobRequestDocuments */
+$jobRequestDocuments = $container->get(\Events\Service\Document\JobRequestDocumentService::class);
+/** @var \Events\Service\Document\ProfileDocumentService $profileDocuments */
+$profileDocuments = $container->get(\Events\Service\Document\ProfileDocumentService::class);
 
 
 
@@ -85,8 +99,6 @@ if (isset($loginAggregate)) {
         // unikátní jména souborů pro upload
         $userHash = $loginAggregate->getLoginNameHash();
         $accept = implode(", ", ConfigurationCache::eventsUploads()['upload.events.acceptedextensions']);
-        $uploadedCvFilename = VisitorProfileControler::UPLOADED_KEY_CV.$userHash;
-        $uploadedLetterFilename = VisitorProfileControler::UPLOADED_KEY_LETTER.$userHash;
 
         // email z registrace
         // - pokud existuje registrace (loginAggregate má registration) defaultně nastaví jako email hodnotu z registrace $registration->getEmail(), pak input pro email je readonly
@@ -110,20 +122,8 @@ if (isset($loginAggregate)) {
                     $visitorFormData ['cvEducationText'] = isset($visitorJobRequestEntity) ? $visitorJobRequestEntity->getCvEducationText() : '';
                     $visitorFormData ['cvSkillsText'] = isset($visitorJobRequestEntity) ? $visitorJobRequestEntity->getCvSkillsText() : '';
                         
-            $cvId = $visitorJobRequestEntity->getCvDocument();
-            if (isset($cvId)) {
-                /** @var DocumentInterface $documentCv */
-                $documentCv = $documentRepo->get($cvId);
-                $visitorFormData['cvDocumentFilename'] = $documentCv->getDocumentFilename();
-            }
-            $letterId = $visitorJobRequestEntity->getLetterDocument();
-            if (isset($letterId)) {
-                /** @var DocumentInterface $documentLetter */
-                $documentLetter = $documentRepo->get($letterId);
-                $visitorFormData['letterDocumentFilename'] = $documentLetter->getDocumentFilename(); 
-            }
-            
-            
+            $visitorFormData = array_merge($visitorFormData, $documentFilenames($jobRequestDocuments->list($visitorJobRequestEntity, false)));
+
                 // nema ulozene zadosti  - bere z profilu
         } else {
             $isVisitorDataPost = false;
@@ -143,18 +143,8 @@ if (isset($loginAggregate)) {
                     $visitorFormData ['$cvEducationText'] = isset($visitorProfileEntity) ? $visitorProfileEntity->getCvEducationText() : '';
                     $visitorFormData ['$cvSkillsText'] = isset($visitorProfileEntity) ? $visitorProfileEntity->getCvSkillsText(): '';
                         
-            $cvId = $visitorProfileEntity->getCvDocument();
-            if (isset($cvId)) {
-                /** @var DocumentInterface $documentCv */
-                $documentCv = $documentRepo->get($cvId);
-                $visitorFormData['cvDocumentFilename'] = $documentCv->getDocumentFilename();
-            }                        
-            $letterId = $visitorProfileEntity->getLetterDocument();
-            if (isset($letterId)) {
-                 /** @var DocumentInterface $documentLetter */
-                $documentLetter = $documentRepo->get($letterId);
-                $visitorFormData['letterDocumentFilename'] = $documentLetter->getDocumentFilename();
-            
+            if (isset($visitorProfileEntity)) {
+                $visitorFormData = array_merge($visitorFormData, $documentFilenames($profileDocuments->list($visitorProfileEntity)));
             }
                         
         }
@@ -197,18 +187,8 @@ if (isset($loginAggregate)) {
                 $visitorFormData['cvEducationText'] = $visitorJobRequestEntity->getCvEducationText();
                 $visitorFormData['cvSkillsText'] = $visitorJobRequestEntity->getCvSkillsText();
                                 
-                $cvId = $visitorJobRequestEntity->getCvDocument();
-                if (isset($cvId)) {
-                    /** @var DocumentInterface $documentCv */
-                    $documentCv = $documentRepo->get($cvId);
-                    $visitorFormData['cvDocumentFilename'] = $documentCv->getDocumentFilename();
-                }                                    
-                $letterId = $visitorJobRequestEntity->getLetterDocument();
-                if (isset($letterId)) {
-                    /** @var DocumentInterface $documentLetter */
-                    $documentLetter = $documentRepo->get($letterId);
-                    $visitorFormData['letterDocumentFilename'] = $documentLetter->getDocumentFilename();  
-                }              
+                // zástupce firmy: jen dokumenty předané firmě (H2d)
+                $visitorFormData = array_merge($visitorFormData, $documentFilenames($jobRequestDocuments->list($visitorJobRequestEntity, true)));
                 
                 $allFormVisitorDataPost[] = $visitorFormData;               
             }
