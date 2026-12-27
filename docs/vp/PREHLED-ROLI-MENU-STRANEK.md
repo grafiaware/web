@@ -293,8 +293,9 @@ kartička i PIN zůstávají, jak jsou – kód kartičky i PIN jsou v DB jen ja
 
 **Tisk kartiček:** stejná kartička platí na libovolném počtu telefonů, ale vytisknout se dá jen při vydání. Vydání nové
 kartičky stanoviště zruší všechny dosavadní kartičky tohoto stanoviště (kód je v DB jen jako hash, znovu ho zobrazit
-nejde). Potřebný počet kopií se proto tiskne najednou ze stránky, která se zobrazí po vydání – víckrát Tisknout, nebo uložit
-jako PDF a tisknout z něj. Datum vydání platné kartičky je v administraci u stanoviště.
+nejde). Potřebný počet kopií se proto tiskne najednou ze stránky, která se zobrazí po vydání: volba „Počet kartiček na
+stránce A4“ (1 až 10, vizitky 85 × 55 mm bez mezer s řezovými značkami, každé stanoviště na vlastní stránce), pak Tisknout
+nebo Stáhnout PDF; tisk ve skutečné velikosti (100 %). PDF skládá prohlížeč stejně jako anketní lístky (`pdf-sheet.js`). Datum vydání platné kartičky je v administraci u stanoviště.
 
 ### 9.2 Přihlášení kartičkou
 
