@@ -2,6 +2,7 @@
 namespace Site\NajdiSi;
 
 use Access\Enum\RoleEnum;
+use Auth\Service\RoleGrantPolicy;
 use Auth\Middleware\Login\Controler\StaffAdminControler;
 use Events\Middleware\Events\Controler\Promo\PromoControlerAbstract;
 
@@ -45,23 +46,23 @@ class ConfigurationAdmin {
                     'roles' => [RoleEnum::REPRESENTATIVE],
                     'groups' => ['firma' => 'Firma', 'pozice' => 'Pracovní pozice', 'veletrh' => 'Na veletrhu'],
                 ],
-                // jako MenuComponentRoleGrantor
+                // místo menu Red „menu role grantor“
                 'role' => [
                     'title' => 'Přidělování rolí',
                     'roles' => [RoleEnum::GLOBAL_ROLE_GRANTOR, RoleEnum::AUTH_ROLE_GRANTOR, RoleEnum::EVENTS_ROLE_GRANTOR, RoleEnum::RED_ROLE_GRANTOR],
                     'groups' => ['ucty' => 'Účty a role'],
                 ],
-                // jako MenuComponentEventsAdmin
+                // místo menu Red „menu events admin“
                 'events' => [
                     'title' => 'Administrace veletrhu',
                     'roles' => [RoleEnum::EVENTS_ADMINISTRATOR],
-                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh'],
+                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh', 'udrzba' => 'Údržba'],
                 ],
-                // jako MenuComponentRedAdmin
+                // místo menu Red „menu red admin“
                 'red' => [
                     'title' => 'Administrace obsahu',
                     'roles' => [RoleEnum::RED_ADMINISTRATOR],
-                    'groups' => ['staticke' => 'Statické stránky'],
+                    'groups' => ['staticke' => 'Statické stránky', 'role' => 'Role obsahu'],
                 ],
             ],
             'pages' => [
@@ -90,6 +91,9 @@ class ConfigurationAdmin {
                     'roles' => StaffAdminControler::ADMIN_ROLES, 'feature' => 'vp.obsluha'],
                 // Administrace obsahu (fáze 2)
                 'registr-statickych' => ['title' => 'Registr statických stránek', 'section' => 'red', 'group' => 'staticke', 'module' => 'red', 'template' => 'red/admin/static-registry'],
+                // přidělování rolí editor a supervisor (RoleGrantPolicy, A9) – náhrada položek menu Red „menu red admin“
+                'role-obsahu' => ['title' => 'Role editor a supervisor', 'section' => 'red', 'group' => 'role', 'module' => 'auth',
+                    'template' => 'auth/admin/admin-credentials', 'feature' => RoleGrantPolicy::FEATURE],
                 // Administrace veletrhu – Program (G0, #116)
                 'eventy' => ['title' => 'Eventy (rozpis programu)', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event'],
                 'obsahy' => ['title' => 'Obsahy eventů', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event-content'],
@@ -102,6 +106,9 @@ class ConfigurationAdmin {
                 'firmy' => ['title' => 'Firmy', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-company'],
                 'zastupci' => ['title' => 'Zástupci firem', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-representative'],
                 'vzdelani' => ['title' => 'Požadované vzdělání', 'section' => 'events', 'group' => 'firmy', 'module' => 'events', 'template' => 'events/admin/admin-pozadovane-vzdelani'],
+                // dříve jen v menu Red „menu events admin“ (zrušeno 27. 12. 2026)
+                'udrzba-firem' => ['title' => 'Údržba firem', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/admin/maintenance/edit companies'],
+                'synchronizace' => ['title' => 'Synchronizace', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/synchro'],
                 // Administrace veletrhu – hotové stránky s vlastním kontrolérem
                 'losovani' => ['title' => 'Losování', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/lottery', 'feature' => 'vp.losovani'],
                 'rezervace' => ['title' => 'Rezervace pro školy', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/reservation', 'feature' => 'vp.rezervace'],

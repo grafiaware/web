@@ -42,7 +42,7 @@ komponenty menu Red (`getComponentPermissions()`), `ConfigurationWeb::menu.servi
 | `editor` | D | editace obsahu webu (red): články, stránky, menu `menu vertical` | `red_role_grantor` (A9), `supervisor` (A6) |
 | `supervisor` | A (A6), B, D | správce red: úpravy celého stromu menu včetně přidání menu pod kořen (`menu supervisor`), nutná při prvním nasazení s prázdným menu; v A6 spravuje všechny účty a role | `red_role_grantor`, `auth_role_grantor`, `global_role_grantor` (A9) |
 | `events_administrator` | B, C | správa dat veletrhu: program, firmy, zástupci, losování, rezervace, souhlasy, obsluha; zároveň organizátor na akci (skenování, losování) | `auth_role_grantor`, `global_role_grantor` |
-| `red_administrator` | B | správa dat red (menu `menu red admin`, registr statických stránek) | `auth_role_grantor`, `global_role_grantor` |
+| `red_administrator` | A, B | správa dat red: registr statických stránek (synchronizace), přidělování rolí `editor` a `supervisor` (Administrace → Administrace obsahu, s `vp.sprava-roli`; 27. 12. 2026) | `auth_role_grantor`, `global_role_grantor` |
 | `media_manager` | B | odkazy s měřením, zdroje registrací, QR plakáty (F1–F3) | `auth_role_grantor`, `global_role_grantor` |
 | `global_role_grantor` | A | **pseudorole** – účet z konfigurace serveru (`ConfigurationRoot.local.php`). Záložní možnost: přidělí i odebere jakoukoli roli. Obvykle jen jmenuje grantory z registrovaných účtů, pak se v konfiguraci vypne; dokud je zapnutý, web ukazuje varování | nepřiděluje se |
 | `auth_role_grantor` | A | přidělování všech rolí včetně rolí grantorů, správa účtů a tabulky rolí | `global_role_grantor`, jiný `auth_role_grantor` |
@@ -90,14 +90,15 @@ Kategorie rolí (role grantorů, role pro data events / auth / red) zatím nejso
 |---------------|-------------------------------|----------|----------------------------------|
 | `menuVertical` | `menu vertical` | všichni (anonymous, authenticated) | `editor` |
 | `menuSupervisor` | `root` | `supervisor` | `supervisor` |
-| `menuEventsAdmin` | `menu events admin` | `events_administrator` | – |
-| `menuRoleGrantor` | `menu role grantor` | 4 role grantorů | – |
-| `menuEventsRepresentative` | `menu representative` | `representative` | `supervisor`, `editor` – nahrazuje oblast Profil vystavovatele (4.3) |
-| `menuEventsVisitor` | `menu visitor` | `visitor` | – – nahrazuje oblast Můj profil (4.3) |
-| `menuRedAdmin` | `menu red admin` | `red_administrator` | – |
 | `menuBlocks`, `menuTrash` | `blocks`, `trash` | editační režim red | `editor` |
 
-### 4.2 Položky menu Red podle šablon (ověřit dotazem v sekci 7)
+Akce editora (`EditorActionComponent` – přepínač editace) vidí stejné role, které v těchto menu editují: `editor`,
+`supervisor`. Menu `menuEventsAdmin`, `menuRoleGrantor`, `menuEventsRepresentative`, `menuEventsVisitor` a `menuRedAdmin`
+jsou zrušená (Petr, 27. 12. 2026) – jejich stránky jsou v oblastech (4.3). Kořeny `menu events admin`, `menu role grantor`,
+`menu representative`, `menu visitor`, `menu red admin` a jejich položky zůstávají v DB, dokud je supervisor
+na produkci nesmaže (postup v [VYDANI.md](VYDANI.md), ostré nasazení).
+
+### 4.2 Položky menu Red podle šablon (ověřit dotazem v sekci 7; kořeny mimo `menu vertical` a `root` už web nezobrazuje)
 
 | Menu | Položka (šablona ve `static`) | Role v šabloně | Poznámka |
 |------|-------------------------------|----------------|----------|
@@ -109,9 +110,9 @@ Kategorie rolí (role grantorů, role pro data events / auth / red) zatím nejso
 | `menu representative` | Kontakty ze stánku (`events/v1/stand/contacts`) | representative | v oblasti Profil vystavovatele; v menu Red smazat |
 | `menu vertical` | Nabídka pracovních pozic (`events/nabídka pracovnich pozic`), Přehled pozic (`vp/vp-prehled-pracovnich-pozic`), program (`vp/program*`), rezervace pro školy (`vp/rezervace-skol`) | všichni | **jen menu Red** – veřejné stránky webu |
 | `menu events admin` | stránky převedené do administrace (sekce 4.3) | events_administrator | po ověření smazat z menu (ADR 004) |
-| `menu events admin` | Údržba firem (`maintenance/edit companies`), Synchronizace (`events/synchro`) | events_administrator | převod až po veletrhu |
+| `menu events admin` | Údržba firem (`maintenance/edit companies`), Synchronizace (`events/synchro`) | events_administrator | převedeno do administrace (sekce Údržba, 27. 12. 2026) |
 | `menu role grantor` | ADMIN CREDENTIALS, ADMIN ROLE (`auth/admin/*`) | grantoři | převedeno do administrace |
-| `menu red admin` | Registr statických stránek (`red/admin/static-registry`) | red_administrator | převedeno do administrace |
+| `menu red admin` | Registr statických stránek (`red/admin/static-registry`) | red_administrator | převedeno do administrace; nově i Role editor a supervisor |
 | různé | testovací stránky (`events/tests/*`, `přehled pro test`, `… test`) | visitor / events_administrator | odstranit z menu (#163) |
 
 ### 4.3 Oblasti mimo menu Red (ADR 004)
@@ -150,7 +151,9 @@ vždy, bez ohledu na editační přepínač (Petr je projde, zatím zůstávají
 | **Administrace veletrhu** | events_administrator | Program | Eventy, Obsahy eventů, Typy obsahu, Odkazy eventů, Fáze odkazů, Instituce, Typy institucí |
 | | | Firmy a zástupci | Firmy, Zástupci firem, Požadované vzdělání |
 | | | Veletrh | Losování, Rezervace pro školy, Přehled skenů, Kontakty ze stánků, Souhlasy návštěvníků\*, Odkazy a zdroje registrací\* |
-| **Administrace obsahu** | red_administrator | Statické stránky | Registr statických stránek |
+| | | Údržba | Údržba firem, Synchronizace |
+| **Administrace obsahu** | red_administrator | Statické stránky | Registr statických stránek (synchronizace statických stránek) |
+| | | Role obsahu | Role editor a supervisor (`auth/admin/admin-credentials`, `vp.sprava-roli`) |
 
 \* Stránka má vlastní role převzaté z kontroléru:
 - Obsluha a Souhlasy: `global_role_grantor`, `auth_role_grantor`, `events_administrator` – events_administrator proto vidí
@@ -209,7 +212,7 @@ Cíle z e-mailů a QR (`auth/v1/loginlink/:token`, `auth/v1/setpassword/:token`,
 |----|-----|
 | výčet rolí | `src/Access/Enum/RoleEnum.php` |
 | kdo komu přiděluje roli (A6/A9) | `src/Module/Auth/Service/RoleGrantPolicy.php` |
-| kdo vidí které menu Red | `getComponentPermissions()` v `src/Module/Red/Component/View/Menu/MenuComponent*.php` |
+| kdo vidí které menu Red | `getComponentPermissions()` v `src/Module/Red/Component/View/Menu/MenuComponent{Red,Supervisor}.php`; akce editora `src/Module/Red/Component/View/Manage/EditorActionComponent.php` |
 | kořeny menu Red | `app/Site/NajdiSi/ConfigurationWeb.php` (`menu.services`) |
 | položky menu Red | databáze red (`menu_root`, `hierarchy`, `menu_item`), šablony položek v registru statických stránek |
 | kdo vidí kterou oblast a stránku (Můj profil, Profil vystavovatele, Administrace) | `app/Site/NajdiSi/ConfigurationAdmin.php` (oblasti, sekce, stránky), vyhodnocení `src/Application/Admin/AdminCatalog.php` |
@@ -261,7 +264,7 @@ položky jsou v databázi, kód o nich neví.
 | **Kontakty ze stánku – seznam** | events_administrator | – | nová stránka Kontakty ze stánků (všechny stánky, filtr podle firmy) v Administraci → Veletrh (#340) |
 | **Moje zájmy o pozice** (H2d: doplnění a odeslání dokumentů) | visitor | stránka pozice v Nabídce pracovních pozic (menu Red) | stránka Zájmy o pozice v Můj profil (#340) |
 | **Veřejné stránky** – Nabídka pracovních pozic, Přehled pozic, program (`vp.program`), rezervace pro školy (formulář) | všichni | jen menu Red (`menu vertical`, DB) | v pořádku – obsah webu; ověřit dotazem v sekci 7 |
-| **Údržba firem, Synchronizace** | events_administrator | jen menu Red (`menu events admin`, DB) | převod do Administrace až po veletrhu (ADR 004) |
+| **Údržba firem, Synchronizace** | events_administrator | jen menu Red (`menu events admin`, DB) | Administrace → Údržba (27. 12. 2026, menu events admin zrušeno) |
 
 Od #340 vede navigace z kódu na všechny funkce kromě Build panelu (záměrně) a stránek, které jsou jen v menu Red.
 
@@ -269,7 +272,8 @@ Oproti 17. 12. 2026 jsou navigací dostupné (dříve jen menu Red nebo přímá
 Můj kód pro losování a Navštívené stánky (Můj profil), Skener vstupenek (panel), Skener na stánku a Kontakty ze stánku (Profil vystavovatele),
 Obsluha (panel pro staff), dokumenty návštěvníka (Můj profil → Pracovní údaje a dokumenty).
 
-Položky `menu visitor` a `menu representative` v menu Red (DB) zůstávají, dokud je Petr po ověření oblastí nesmaže.
+Menu `menu visitor`, `menu representative`, `menu events admin`, `menu role grantor` a `menu red admin` web od 27. 12. 2026 nezobrazuje;
+položky v DB smaže supervisor na produkci (VYDANI.md).
 Testovací stránky (`events/tests/*`) v menu Red – #163.
 
 ---
