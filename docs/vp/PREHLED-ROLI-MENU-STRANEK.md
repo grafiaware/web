@@ -49,7 +49,7 @@ komponenty menu Red (`getComponentPermissions()`), `ConfigurationWeb::menu.servi
 | `events_role_grantor` | A | přiděluje `events_role_grantor`, `visitor`, `representative`; vidí nepotvrzené registrace | `global_role_grantor`, `auth_role_grantor`, jiný `events_role_grantor` |
 | `red_role_grantor` | A | přiděluje `red_role_grantor`, `editor`, `supervisor` | `global_role_grantor`, `auth_role_grantor`, jiný `red_role_grantor` |
 | `build_operator` | F | Build panel `/build` (migrace), přehled e-mailů; má ji i účet `global_build_operator` z konfigurace (ADR 003) | `global_role_grantor`, `auth_role_grantor` (ne `supervisor`) |
-| `staff` | C | účet **stanoviště obsluhy** (B1): přihlášení kartičkou nebo PINem; druh stanoviště určuje práci | jen administrace obsluhy `auth/v1/admin/staff`, nikdy formulář rolí |
+| `staff` | C | účet **stanoviště obsluhy** (B1): přihlášení kartičkou nebo PINem (sekce 9); druh stanoviště určuje práci | jen administrace obsluhy `auth/v1/admin/staff`, nikdy formulář rolí |
 
 Druhy stanovišť `staff` (`StaffStationKind`): **vchod**, **infostánek** (stánek organizátora), **výdej výher**, **moderátor
 losování**, **poradna**. Stánek firmy (`stanek`) obsluhuje `representative`.
@@ -271,3 +271,65 @@ Obsluha (panel pro staff), dokumenty návštěvníka (Můj profil → Pracovní 
 
 Položky `menu visitor` a `menu representative` v menu Red (DB) zůstávají, dokud je Petr po ověření oblastí nesmaže.
 Testovací stránky (`events/tests/*`) v menu Red – #163.
+
+---
+
+## 9. Obsluha veletrhu – přihlášení kartičkou a PINem (B1)
+
+Stav kódu 27. 12. 2026 (`StaffControler`, `StaffAdminControler`, šablony `Pages/Staff/*`). Rozhodnutí Petra 27. 12. 2026:
+kartička i PIN zůstávají, jak jsou – kód kartičky i PIN jsou v DB jen jako hash.
+
+### 9.1 Jak se s přihlášením počítá v provozu (Petr)
+
+- **Kartička je hlavní způsob.** Každý člen týmu, který je naplánovaný jako obsluha stanoviště, dostane papírovou
+  přihlašovací kartičku s QR kódem svého stanoviště. Před zahájením akce se proto musí vytisknout dostatečný počet
+  kartiček pro jednotlivá stanoviště. Kartičky na místě konání rozdá osoba odpovědná za vedení týmu obsluhy.
+- **PIN je nouzová varianta** pro stanoviště, kde z libovolného důvodu nikdo není, a na místě tedy fyzicky není ani
+  kartička. Nepřítomnou obsluhu pak může zastoupit osoba z „jádra“ týmu organizátora (ne dočasní pomocníci, brigádníci)
+  se svým předem přiděleným PINem.
+
+**Tisk kartiček:** stejná kartička platí na libovolném počtu telefonů, ale vytisknout se dá jen při vydání. Vydání nové
+kartičky stanoviště zruší všechny dosavadní kartičky tohoto stanoviště (kód je v DB jen jako hash, znovu ho zobrazit
+nejde). Potřebný počet kopií se proto tiskne najednou ze stránky, která se zobrazí po vydání – víckrát Tisknout, nebo uložit
+jako PDF a tisknout z něj. Datum vydání platné kartičky je v administraci u stanoviště.
+
+### 9.2 Přihlášení kartičkou
+
+1. Kartička je vizitka s QR kódem. V QR je adresa webu s kódem kartičky (`…/auth/v1/staff/card/<kód>`).
+2. Obsluha nespouští prohlížeč a nezadává URL – naskenuje QR fotoaparátem telefonu a otevře nabídnutý odkaz.
+3. Otevře se stránka s názvem a druhem stanoviště a jedním tlačítkem **„Přihlásit na stanoviště“**. Samotné otevření
+   odkazu nic nepřihlásí (aby se nepřihlásil např. náhled odkazu v aplikaci, která QR naskenovala) – přihlásí až tlačítko.
+4. Po přihlášení stránka **Obsluha veletrhu** s názvem stanoviště:
+   - **volba jména** z rozbalovacího seznamu všech aktivních jmen obsluhy – bez PINu. Je nepovinná: bez jména se ukáže
+     upozornění „ať víme, kdo skenoval“. Jméno jde kdykoli změnit, takže si telefon může předat další člověk,
+   - tlačítko **Skener** (stanoviště moderátora: **Losování**),
+   - **Odhlásit**.
+5. Kartička platí od vydání do vydání nové kartičky téhož stanoviště nebo do zneplatnění stanoviště. Jde použít
+   opakovaně a na více telefonech najednou.
+
+### 9.3 Přihlášení PINem (bez kartičky)
+
+1. Obsluha otevře v prohlížeči adresu `…/auth/v1/staff`. Nepřihlášený uživatel na ni na webu nemá odkaz (tlačítko
+   „Obsluha“ v panelu vidí až přihlášená obsluha) – adresu musí znát.
+2. Stránka nejdřív nabídne naskenovat kartičku, pod tím formulář:
+   - **Jméno** – jen aktivní jména, která mají nastavený PIN,
+   - **PIN** – 4 číslice,
+   - **Stanoviště** – všechna aktivní stanoviště.
+3. Po správném PINu je obsluha přihlášená na zvolené stanoviště rovnou pod svým jménem. Dál stejně jako po kartičce.
+4. PIN přihlásí na **libovolné** aktivní stanoviště, ne jen na jedno určené – proto ho dostávají jen lidé z jádra týmu.
+5. Ochrana proti hádání: prvních 5 chybných pokusů bez omezení, pak se jméno zablokuje na 30 s a doba se zdvojnásobuje
+   až do 15 minut. Správný PIN nebo nové nastavení PINu počítadlo vynuluje.
+6. Když žádné jméno nemá PIN nebo neexistuje aktivní stanoviště, formulář se neukáže – místo něj výzva obrátit se na
+   organizátora.
+
+### 9.4 Administrace obsluhy (`auth/v1/admin/staff`)
+
+Smí `global_role_grantor`, `auth_role_grantor`, `events_administrator` (Administrace → Přidělování rolí → Obsluha veletrhu).
+
+- **Stanoviště:** založení (název, druh), přejmenování, zneplatnění / aktivace, **Nová kartička** (zruší dosavadní
+  kartičku stanoviště a otevře stránku k tisku), **Nová sada kartiček** všech aktivních stanovišť. U platné kartičky je
+  datum a čas vydání.
+- **Jména obsluhy:** založení, přejmenování, zneplatnění / aktivace, **nastavení PINu**. PIN zadává administrátor sám
+  a uloží se jen jako hash – zná ho jen ve chvíli zadání, později ho nikde neuvidí. PIN se členům týmu sděluje ústně
+  nebo e-mailem; zapomenutý PIN se nastaví znovu.
+
