@@ -183,3 +183,63 @@ S testovacími účty na skutečné adresy (produkční SMTP):
 - [ ] Do #168: datum, commit `published_najdisi`, zapnuté přepínače, proběhlé migrace, výsledek ověření.
 - [ ] Aktualizovat stav žurnálů v `docs/vp/MIGRACE.md`.
 - [ ] Nálezy z ověření → issues.
+
+## 10. Ostré nasazení na produkci (leden 2027)
+
+Doplněno 27. 12. 2026 podle Petra. Hosting dovolí založit libovolný počet databází, **jména DB ale generuje sám** –
+každá nově založená DB má nové jméno a konfigurace (`ConfigurationAuth`, `ConfigurationRed`, `ConfigurationEvents`,
+`ConfigurationBuild`) se musí přepsat na nová jména a účty. Baseline = dump struktury a dat z aktuální produkce
+(ze zálohy), který se importuje do nových DB; „Baseline 2025“ v `/build` pak založí žurnál a migrace doplní změny.
+
+Předpoklad: přepínače `vp.administrace`, `vp.profily` a `vp.sprava-roli` zapnuté – menu Red pro administraci,
+návštěvníka a vystavovatele je zrušené (27. 12. 2026), stránky jsou jen v oblastech Administrace, Můj profil
+a Profil vystavovatele.
+
+### Varianta 2 – nové DB vedle starých, nový web na subdoméně (doporučeno)
+
+Návrat je jen znovuspuštění starého webu; staré DB ani starý kód se nemění.
+
+- Odstavit web (údržbová stránka nebo vypnutí webu na hostingu) – od zálohy se nesmí měnit data.
+- Nasadit nový kód na subdoménu produkční domény (nová složka, kroky 3 a 5), s produkčními soubory (uploady, `sqlite/`).
+- Zálohovat DB auth, red, events (krok 4).
+- Vygenerovat baseline ze zálohy (dump s `--default-character-set=utf8mb4`).
+- Založit tři nové DB (staré nemazat), zapsat jejich vygenerovaná jména a účty do konfigurace nového webu
+  (jen subdoména; starý web zůstává na starých DB).
+- Importovat baseline do nových DB.
+- Pokračovat společnými kroky níže; po ověření přepnout produkční doménu na novou složku (nastavení hostingu).
+- **Neúspěch:** znovu spustit starý web (stará složka, staré DB). Nové DB a subdoménu lze smazat později.
+
+### Varianta 1 – smazání starých DB a založení nových
+
+- Odstavit web.
+- Zálohovat DB auth, red, events (krok 4) – a ověřit, že záloha jde otevřít: po smazání DB je jediná kopie dat.
+- Vygenerovat baseline ze zálohy.
+- Smazat staré DB, založit nové; nová jména a účty zapsat do konfigurace nového kódu.
+- Importovat baseline do nových DB.
+- Nahrát nový kód (krok 5) a pokračovat společnými kroky níže.
+- **Neúspěch:** znovu založit DB, obnovit je ze zálohy, nahrát staré skripty (předchozí commit `published_najdisi`)
+  a spustit starý web. Pozor: znovu založené DB dostanou opět nová jména – i ve staré konfiguraci je nutné jména
+  přepsat (starý kód se staršími jmény by se nepřipojil). Proto je varianta 2 bezpečnější.
+
+### Společné kroky po nasazení kódu
+
+- Zapnout `global_build_operator` (`ConfigurationRoot.local.php`, sekce `buildOperator`, krok 3).
+- `/build`: pro red, auth, events „Baseline 2025“, pak **Spusť migrace** – všechny čekající (krok 6); Stav = nic nečeká.
+- Zapnout `global_role_grantor` (`ConfigurationRoot.local.php`, sekce `roleGrantor`) a přidělit výchozí role skutečným
+  osobám – nejméně `auth_role_grantor`, `red_administrator`, `events_administrator`, `supervisor`, případně
+  `events_role_grantor`, `red_role_grantor`, `build_operator`.
+- Vypnout obě globální role (`'enabled' => false`, nebo soubor nahrát bez nich). Web s aktivní globální rolí ukazuje varování.
+- Výchozí skupině skutečných osob přidělit role v Administraci:
+  - `red_administrator` – role `editor` a `supervisor` (Administrace obsahu → Role editor a supervisor),
+  - `events_role_grantor` – role `visitor` a `representative` (`events_administrator` role nepřiděluje, A9),
+  - `auth_role_grantor` – ostatní role a role grantorů (Přidělování rolí → Účty).
+- Úklid zrušených menu v DB red (supervisor, editační režim):
+  - nejdřív dotazem z [PREHLED-ROLI-MENU-STRANEK.md](PREHLED-ROLI-MENU-STRANEK.md) (sekce 7) vypsat položky kořenů
+    `menu events admin`, `menu role grantor`, `menu representative`, `menu visitor`, `menu red admin`;
+    položku, která má zůstat na webu (např. Nabídka pracovních pozic, pokud je jen v `menu visitor`),
+    přesunout do `menu vertical`,
+  - v menu supervisora (strom `root`) přesunout položky těchto kořenů do koše a v koši je smazat;
+    samotné kořeny v `menu_root` mohou zůstat – web je nepoužívá,
+  - jednorázový SQL skript se nepoužívá: strom je nested set (`hierarchy.left_node/right_node`), ruční mazání by ho
+    snadno rozbilo; editační režim přečísluje strom sám.
+- Ověření podle kroku 7 a zápis do #168 (krok 9).
