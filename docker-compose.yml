@@ -53,6 +53,8 @@ services:
       WEB_PUBLIC_HOST: ${WEB_PUBLIC_HOST:-}
       WEB_PUBLIC_SCHEME: ${WEB_PUBLIC_SCHEME:-https}
       WEB_DEV_HOSTS: ${WEB_DEV_HOSTS:-ps.dev.local,vs.dev.local,ks.dev.local}
+      # synchronizace účtů events → auth (Z1b) voláním na Apache v kontejneru, ne přes veřejnou adresu (TLS Caddy)
+      WEB_AUTH_SYNC_BASE_URL: ${WEB_AUTH_SYNC_BASE_URL:-http://127.0.0.1/}
       WEB_DB_UPSTREAM_HOST: db
       WEB_DB_UPSTREAM_PORT: "3306"
       WEB_MAIL_UPSTREAM_HOST: mail
