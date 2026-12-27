@@ -27,7 +27,7 @@ zneplatnění; nová kartička stanoviště starou zruší. Jméno obsluhy je ne
             <td><?= $h($kinds[$s['kind']] ?? $s['kind']) ?></td>
             <td>
                 <?php if (!$s['active']): ?><span class="inactive">zneplatněné</span>
-                <?php elseif ($s['card']): ?>aktivní, kartička platí
+                <?php elseif ($s['card']): ?>aktivní, kartička platí<?= $s['cardIssued'] ? ' – vydána ' . $h((new DateTimeImmutable($s['cardIssued']))->format('j. n. Y H:i')) : '' ?>
                 <?php else: ?>aktivní, <strong>bez kartičky</strong><?php endif; ?>
             </td>
             <td>

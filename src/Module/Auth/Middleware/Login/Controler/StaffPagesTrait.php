@@ -2,6 +2,8 @@
 
 namespace Auth\Middleware\Login\Controler;
 
+use FrontControler\Response\MutationResponseMode;
+use Application\Feature\FeatureFlags;
 use Pes\View\Renderer\PhpTemplateRenderer;
 use Pes\View\ViewFactory;
 use Psr\Http\Message\ResponseInterface;
@@ -22,8 +24,26 @@ trait StaffPagesTrait {
             'messages' => $this->staffFlashMessages(),
             'body' => $render($template, $data + ['base' => $base]),
             'wide' => $data['wide'] ?? false,
+            'adminNav' => ($data['adminNav'] ?? false) ? $this->staffAdminNav() : [],
         ]);
-        return $this->createStringOKResponse($html, $status)->withHeader('Cache-Control', 'no-store');
+        // Druh odpovědi podle responseMode routy: stránka k tisku kartiček je výsledek POST (html_report),
+        // odepření na POST formuláři (browser_form) je 401 bez stránky.
+        $response = match ($this->boundResponseMode()) {
+            MutationResponseMode::HTML_REPORT => $this->createHtmlReportResponse($html, $status),
+            MutationResponseMode::BROWSER_FORM => $this->createUnauthorizedResponse(),
+            default => $this->createStringOKResponse($html, $status),
+        };
+        return $response->withHeader('Cache-Control', 'no-store');
+    }
+
+    /** Navigace administrátorských stránek obsluhy (Obsluha veletrhu, Souhlasy, kartičky): zpět do Administrace a na web. */
+    private function staffAdminNav(): array {
+        $nav = [];
+        if (FeatureFlags::fromConfiguration()->isEnabled('vp.administrace')) {
+            $nav['web/v1/administrace'] = 'Administrace';
+        }
+        $nav[''] = 'Web';
+        return $nav;
     }
 
     private function staffFlashMessages(): array {

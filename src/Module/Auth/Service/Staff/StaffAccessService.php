@@ -41,18 +41,21 @@ class StaffAccessService {
 
     ### stanoviště ###
 
-    /** @return list<array{login:string,name:string,kind:string,active:bool,card:bool}> */
+    /** @return list<array{login:string,name:string,kind:string,active:bool,card:bool,cardIssued:?string}> */
     public function stations(bool $onlyActive = false): array {
         $rows = $this->dao->rows("SELECT s.login_name_fk, s.name, s.kind, s.active,
-                (SELECT COUNT(*) FROM login_token t WHERE t.login_name_fk = s.login_name_fk AND t.purpose = :p) AS cards
-            FROM staff_station s" . ($onlyActive ? " WHERE s.active = 1" : "") . " ORDER BY s.kind, s.name", ['p' => self::PURPOSE_CARD]);
+                (SELECT COUNT(*) FROM login_token t WHERE t.login_name_fk = s.login_name_fk AND t.purpose = :p) AS cards,
+                (SELECT MAX(t2.created) FROM login_token t2 WHERE t2.login_name_fk = s.login_name_fk AND t2.purpose = :p2) AS card_created
+            FROM staff_station s" . ($onlyActive ? " WHERE s.active = 1" : "") . " ORDER BY s.kind, s.name",
+            ['p' => self::PURPOSE_CARD, 'p2' => self::PURPOSE_CARD]);
         return array_map(fn($r) => $this->stationRow($r), $rows);
     }
 
     public function station(string $login): ?array {
         $r = $this->dao->row("SELECT s.login_name_fk, s.name, s.kind, s.active,
-                (SELECT COUNT(*) FROM login_token t WHERE t.login_name_fk = s.login_name_fk AND t.purpose = :p) AS cards
-            FROM staff_station s WHERE s.login_name_fk = :l", ['l' => $login, 'p' => self::PURPOSE_CARD]);
+                (SELECT COUNT(*) FROM login_token t WHERE t.login_name_fk = s.login_name_fk AND t.purpose = :p) AS cards,
+                (SELECT MAX(t2.created) FROM login_token t2 WHERE t2.login_name_fk = s.login_name_fk AND t2.purpose = :p2) AS card_created
+            FROM staff_station s WHERE s.login_name_fk = :l", ['l' => $login, 'p' => self::PURPOSE_CARD, 'p2' => self::PURPOSE_CARD]);
         return $r ? $this->stationRow($r) : null;
     }
 
@@ -63,6 +66,7 @@ class StaffAccessService {
             'kind' => (string) $r['kind'],
             'active' => (bool) $r['active'],
             'card' => (int) ($r['cards'] ?? 0) > 0,
+            'cardIssued' => isset($r['card_created']) ? (string) $r['card_created'] : null,   // vydání = zobrazení k tisku
         ];
     }
 

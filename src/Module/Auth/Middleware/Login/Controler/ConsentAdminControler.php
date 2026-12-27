@@ -45,6 +45,7 @@ class ConsentAdminControler extends LoginControlerAbstract {
             $purposes[] = ['key' => $p, 'version' => $config->version($p), 'provisional' => $config->isProvisional($p)];
         }
         return $this->staffPage($request, 'Souhlasy', 'consent-admin.php', [
+            'adminNav' => true,
             'purposes' => $purposes,
             'current' => $config->version(ConsentConfig::VISITOR_DATA),
             'overview' => $this->consents->overview(),
