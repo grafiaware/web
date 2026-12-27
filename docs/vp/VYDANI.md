@@ -230,7 +230,7 @@ Návrat je jen znovuspuštění starého webu; staré DB ani starý kód se nem�
   `events_role_grantor`, `red_role_grantor`, `build_operator`.
 - Vypnout obě globální role (`'enabled' => false`, nebo soubor nahrát bez nich). Web s aktivní globální rolí ukazuje varování.
 - Výchozí skupině skutečných osob přidělit role v Administraci:
-  - `red_administrator` – role `editor` a `supervisor` (Administrace obsahu → Role editor a supervisor),
+  - `red_role_grantor` – role `editor` a `supervisor` (Přidělování rolí → Účty; `red_administrator` role nepřiděluje),
   - `events_role_grantor` – role `visitor` a `representative` (`events_administrator` role nepřiděluje, A9),
   - `auth_role_grantor` – ostatní role a role grantorů (Přidělování rolí → Účty).
 - Úklid zrušených menu v DB red (supervisor, editační režim):

@@ -42,7 +42,7 @@ komponenty menu Red (`getComponentPermissions()`), `ConfigurationWeb::menu.servi
 | `editor` | D | editace obsahu webu (red): články, stránky, menu `menu vertical` | `red_role_grantor` (A9), `supervisor` (A6) |
 | `supervisor` | A (A6), B, D | správce red: úpravy celého stromu menu včetně přidání menu pod kořen (`menu supervisor`), nutná při prvním nasazení s prázdným menu; v A6 spravuje všechny účty a role | `red_role_grantor`, `auth_role_grantor`, `global_role_grantor` (A9) |
 | `events_administrator` | B, C | správa dat veletrhu: program, firmy, zástupci, losování, rezervace, souhlasy, obsluha; zároveň organizátor na akci (skenování, losování) | `auth_role_grantor`, `global_role_grantor` |
-| `red_administrator` | A, B | správa dat red: registr statických stránek (synchronizace), přidělování rolí `editor` a `supervisor` (Administrace → Administrace obsahu, s `vp.sprava-roli`; 27. 12. 2026) | `auth_role_grantor`, `global_role_grantor` |
+| `red_administrator` | B | správa dat red: registr statických stránek (synchronizace); role nepřiděluje – role obsahu přiděluje `red_role_grantor` | `auth_role_grantor`, `global_role_grantor` |
 | `media_manager` | B | odkazy s měřením, zdroje registrací, QR plakáty (F1–F3) | `auth_role_grantor`, `global_role_grantor` |
 | `global_role_grantor` | A | **pseudorole** – účet z konfigurace serveru (`ConfigurationRoot.local.php`). Záložní možnost: přidělí i odebere jakoukoli roli. Obvykle jen jmenuje grantory z registrovaných účtů, pak se v konfiguraci vypne; dokud je zapnutý, web ukazuje varování | nepřiděluje se |
 | `auth_role_grantor` | A | přidělování všech rolí včetně rolí grantorů, správa účtů a tabulky rolí | `global_role_grantor`, jiný `auth_role_grantor` |
@@ -112,7 +112,7 @@ na produkci nesmaže (postup v [VYDANI.md](VYDANI.md), ostré nasazení).
 | `menu events admin` | stránky převedené do administrace (sekce 4.3) | events_administrator | po ověření smazat z menu (ADR 004) |
 | `menu events admin` | Údržba firem (`maintenance/edit companies`), Synchronizace (`events/synchro`) | events_administrator | převedeno do administrace (sekce Údržba, 27. 12. 2026) |
 | `menu role grantor` | ADMIN CREDENTIALS, ADMIN ROLE (`auth/admin/*`) | grantoři | převedeno do administrace |
-| `menu red admin` | Registr statických stránek (`red/admin/static-registry`) | red_administrator | převedeno do administrace; nově i Role editor a supervisor |
+| `menu red admin` | Registr statických stránek (`red/admin/static-registry`) | red_administrator | převedeno do administrace |
 | různé | testovací stránky (`events/tests/*`, `přehled pro test`, `… test`) | visitor / events_administrator | odstranit z menu (#163) |
 
 ### 4.3 Oblasti mimo menu Red (ADR 004)
@@ -153,7 +153,6 @@ vždy, bez ohledu na editační přepínač (Petr je projde, zatím zůstávají
 | | | Veletrh | Losování, Rezervace pro školy, Přehled skenů, Kontakty ze stánků, Souhlasy návštěvníků\*, Odkazy a zdroje registrací\* |
 | | | Údržba | Údržba firem, Synchronizace |
 | **Administrace obsahu** | red_administrator | Statické stránky | Registr statických stránek (synchronizace statických stránek) |
-| | | Role obsahu | Role editor a supervisor (`auth/admin/admin-credentials`, `vp.sprava-roli`) |
 
 \* Stránka má vlastní role převzaté z kontroléru:
 - Obsluha a Souhlasy: `global_role_grantor`, `auth_role_grantor`, `events_administrator` – events_administrator proto vidí

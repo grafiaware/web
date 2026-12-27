@@ -2,7 +2,6 @@
 namespace Site\NajdiSi;
 
 use Access\Enum\RoleEnum;
-use Auth\Service\RoleGrantPolicy;
 use Auth\Middleware\Login\Controler\StaffAdminControler;
 use Events\Middleware\Events\Controler\Promo\PromoControlerAbstract;
 
@@ -62,7 +61,7 @@ class ConfigurationAdmin {
                 'red' => [
                     'title' => 'Administrace obsahu',
                     'roles' => [RoleEnum::RED_ADMINISTRATOR],
-                    'groups' => ['staticke' => 'Statické stránky', 'role' => 'Role obsahu'],
+                    'groups' => ['staticke' => 'Statické stránky'],
                 ],
             ],
             'pages' => [
@@ -91,9 +90,6 @@ class ConfigurationAdmin {
                     'roles' => StaffAdminControler::ADMIN_ROLES, 'feature' => 'vp.obsluha'],
                 // Administrace obsahu (fáze 2)
                 'registr-statickych' => ['title' => 'Registr statických stránek', 'section' => 'red', 'group' => 'staticke', 'module' => 'red', 'template' => 'red/admin/static-registry'],
-                // přidělování rolí editor a supervisor (RoleGrantPolicy, A9) – náhrada položek menu Red „menu red admin“
-                'role-obsahu' => ['title' => 'Role editor a supervisor', 'section' => 'red', 'group' => 'role', 'module' => 'auth',
-                    'template' => 'auth/admin/admin-credentials', 'feature' => RoleGrantPolicy::FEATURE],
                 // Administrace veletrhu – Program (G0, #116)
                 'eventy' => ['title' => 'Eventy (rozpis programu)', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event'],
                 'obsahy' => ['title' => 'Obsahy eventů', 'section' => 'events', 'group' => 'program', 'module' => 'events', 'template' => 'vp/event-content'],
