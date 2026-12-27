@@ -73,6 +73,7 @@ WEB_CERT_HOSTS=localhost,ps.dev.local,vs.dev.local,ks.dev.local
   (Záložní parser `.env` v `PublicBaseUrl` **smazat po #92**, až bude centrální bootstrap env / tajemství.)
 - `WEB_DEV_HOSTS` — všechna jména týmu v Apache `ServerAlias` a (pokud není `WEB_CERT_HOSTS`) v TLS SAN.
 - Mapování jména → LAN IP: DNS/DHCP, nebo aplikace na telefonu.
+- `WEB_AUTH_SYNC_BASE_URL` (výchozí `http://127.0.0.1/` v `docker-compose.yml`) — adresa, na kterou events volá auth při synchronizaci účtů (Z1b, `ConfigurationEvents::loginSync`). Bez ní PHP volá adresu z prohlížeče (`https://ps.dev.local/…` přes Caddy), což z kontejneru selže (self-signed certifikát) → hláška „Spojení s auth serverem se nezdařilo…“.
 - Po změně `.env`: `docker compose up -d --force-recreate web proxy` a ověření `docker compose exec web printenv WEB_PUBLIC_HOST`.
 
 1. Certifikáty: `generate-certs.ps1` / `.sh` (načte `.env`, preferujte **mkcert**).

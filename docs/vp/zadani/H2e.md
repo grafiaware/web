@@ -3,7 +3,7 @@
 - **Větev roadmapy:** V11 Profil (viz [ROADMAP.md](../ROADMAP.md)); dokončení H2c (#332) a H2d (#333)
 - **Issue:** #336
 - **Řešitel:** Claude (agent)
-- **Stav zadání:** schváleno (Petr 27. 12. 2026: „Teď udělej H2e“); verze A i B hotové, PR
+- **Stav zadání:** hotovo – sloučeno (#353, 27. 12. 2026), čeká jen nasazení na produkci
 
 ## Cíl
 
@@ -141,7 +141,10 @@ Nevratné: po DROP se staré sloupce obnoví jen ze zálohy. Pro návrat kódu n
     dokumentů zelené; + B → zelené; zpětný skript → B znovu. `VisitorJobRequestRepositoryTest` padá už před H2e
     (`setPositionName`). Unit testy 571 OK.
   - Čeká na potvrzení Petra: smazání šablon jiných sites (otázka 1).
-- Další krok: review PR; nasazení: kód, pak migrace A a B z Build panelu (B nevratné – záloha); ruční test na revoluce.org.
+- 27. 12. 2026: PR #353 sloučen; Petr: „H2e je funkční“. Šablony site VeletrhPrace se neupravují ani nemažou
+  (smaže je Petr; site je určená ke smazání, #354).
+- Další krok: produkce – kód, pak migrace A a B z Build panelu (B nevratné – záloha), viz `docs/vp/VYDANI.md` sekce 10.
+  Smazání routy `uploadvisitorfile` zůstává v #163.
 
 ## Otevřené otázky
 
