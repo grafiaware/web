@@ -36,8 +36,7 @@ final class RoleGrantPolicy {
      *  - auth_role_grantor: všechny role včetně rolí grantorů,
      *  - events_role_grantor: svou roli events_role_grantor + role dat events (representative, visitor),
      *  - red_role_grantor: svou roli red_role_grantor + role dat red (editor, supervisor – úpravy celého stromu menu,
-     *    nutná při prvním nasazení s prázdným menu),
-     *  - red_administrator (27. 12. 2026): role obsahu editor a supervisor (stránka Administrace → Administrace obsahu).
+     *    nutná při prvním nasazení s prázdným menu).
      * Odebrat roli = změnit roli účtu, který ji má: platí stejná matice. Vlastní roli nikdo nemění (ani neodebere),
      * takže kdo grantorovi roli odebírá, sám grantorem zůstává.
      */
@@ -46,8 +45,6 @@ final class RoleGrantPolicy {
         RoleEnum::AUTH_ROLE_GRANTOR => null,
         RoleEnum::RED_ROLE_GRANTOR => [RoleEnum::RED_ROLE_GRANTOR, RoleEnum::EDITOR, RoleEnum::SUPERVISOR],
         RoleEnum::EVENTS_ROLE_GRANTOR => [RoleEnum::EVENTS_ROLE_GRANTOR, RoleEnum::VISITOR, RoleEnum::REPRESENTATIVE],
-        // Petr, 27. 12. 2026: red_administrator v Administraci přiděluje role obsahu (editor, supervisor)
-        RoleEnum::RED_ADMINISTRATOR => [RoleEnum::EDITOR, RoleEnum::SUPERVISOR],
     ];
 
     /** Kdo smí měnit e-mail účtů (jen s přepínačem). */

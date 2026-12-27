@@ -52,7 +52,7 @@ final class RoleGrantPolicyTest extends TestCase
             'events' => [RoleEnum::EVENTS_ROLE_GRANTOR, ['events_role_grantor', 'representative', 'visitor']],
             'supervisor nespravuje účty' => [RoleEnum::SUPERVISOR, []],
             'events_administrator nespravuje účty' => [RoleEnum::EVENTS_ADMINISTRATOR, []],
-            'red_administrator – role obsahu (27. 12. 2026)' => [RoleEnum::RED_ADMINISTRATOR, ['editor', 'supervisor']],
+            'red_administrator nespravuje účty' => [RoleEnum::RED_ADMINISTRATOR, []],
             'nepřihlášený' => [null, []],
         ];
     }
@@ -128,20 +128,6 @@ final class RoleGrantPolicyTest extends TestCase
         $this->assertNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', RoleEnum::SUPERVISOR, null, self::A9_ROLES));
         $this->assertNotNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', null, RoleEnum::RED_ADMINISTRATOR, self::A9_ROLES));
         $this->assertNotNull($p->roleChangeDenial('r', RoleEnum::RED_ROLE_GRANTOR, 'b', null, RoleEnum::VISITOR, self::A9_ROLES));
-    }
-
-    /** red_administrator (Petr, 27. 12. 2026): přidělí a odebere editor a supervisor, jiné role ne, tabulku rolí ne. */
-    public function testRedAdministratorContentRoles(): void
-    {
-        $p = new RoleGrantPolicy(true);
-        $this->assertNull($p->roleChangeDenial('ra', RoleEnum::RED_ADMINISTRATOR, 'b', null, RoleEnum::EDITOR, self::A9_ROLES));
-        $this->assertNull($p->roleChangeDenial('ra', RoleEnum::RED_ADMINISTRATOR, 'b', RoleEnum::EDITOR, RoleEnum::SUPERVISOR, self::A9_ROLES));
-        $this->assertNull($p->roleChangeDenial('ra', RoleEnum::RED_ADMINISTRATOR, 'b', RoleEnum::SUPERVISOR, null, self::A9_ROLES));
-        $this->assertNotNull($p->roleChangeDenial('ra', RoleEnum::RED_ADMINISTRATOR, 'b', RoleEnum::VISITOR, RoleEnum::EDITOR, self::A9_ROLES),
-            'účet s rolí visitor nemění');
-        $this->assertNotNull($p->roleChangeDenial('ra', RoleEnum::RED_ADMINISTRATOR, 'b', null, RoleEnum::RED_ADMINISTRATOR, self::A9_ROLES));
-        $this->assertFalse($p->canManageRoleTable(RoleEnum::RED_ADMINISTRATOR));
-        $this->assertFalse((new RoleGrantPolicy(false))->canManageAccounts(RoleEnum::RED_ADMINISTRATOR), 'bez přepínače nic');
     }
 
     /** Příklad ze zadání: events_role_grantor neupraví editora; účtu bez role / visitor / representative ano. */
