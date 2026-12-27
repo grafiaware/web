@@ -114,7 +114,9 @@ class ConfigurationEvents extends ConfigurationConstants {
             // adresa auth pro volání ze serveru: null = adresa příchozího požadavku (stejný web). Když hosting nepustí volání
             // sám na sebe, např. 'authBaseUrl' => 'http://127.0.0.1/', 'authHost' => 'revoluce.org' (podle diagnostiky);
             // až auth poběží na jiné doméně, její adresa.
-            'authBaseUrl' => null,
+            // Docker: WEB_AUTH_SYNC_BASE_URL=http://127.0.0.1/ (docker-compose.yml) – volání přímo na Apache v kontejneru,
+            // adresa z požadavku (https přes Caddy, self-signed certifikát) z kontejneru nejde. Na serveru proměnná není.
+            'authBaseUrl' => \Web\Service\PublicBaseUrl::envValue('WEB_AUTH_SYNC_BASE_URL') ?: null,
             'authHost' => null,
         ];
     }

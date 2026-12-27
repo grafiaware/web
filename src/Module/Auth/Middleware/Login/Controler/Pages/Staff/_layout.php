@@ -24,7 +24,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
             h2 { font-size: 18px; margin: 24px 0 8px; }
             p { font-size: 16px; line-height: 1.5; }
             label { display: block; font-weight: bold; margin: 12px 0 6px; }
-            select, input[type=text], input[type=password], input[type=tel] { width: 100%; box-sizing: border-box; padding: 12px; font-size: 18px; border: 1px solid #aaa; border-radius: 4px; background: #fff; }
+            select, input[type=text], input[type=password], input[type=tel], input[type=number] { width: 100%; box-sizing: border-box; padding: 12px; font-size: 18px; border: 1px solid #aaa; border-radius: 4px; background: #fff; }
             button, .button { display: inline-block; box-sizing: border-box; padding: 12px 16px; font-size: 17px; font-weight: bold; color: #fff; background: #e8590c; border: 0; border-radius: 4px; cursor: pointer; text-decoration: none; text-align: center; }
             button.full, .button.full { width: 100%; margin-top: 14px; }
             button.secondary, .button.secondary { background: #666; }

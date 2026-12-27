@@ -11,21 +11,19 @@
  * okraje listu se neořezávají. Obsah je od řezu GAP mm; u okraje listu o STRIP mm blíž k okraji PDF, protože tiskárna
  * nechá na okraji nepotištěný pruh (počítá se 5 mm) a ten patří k okraji lístku.
  * Knihovny: public/assets/lib/jspdf-4.2.1.umd.min.js, qrcode-generator-2.0.4.js; písmo public/assets/fonts/liberation-sans.
+ * Písmo, QR, mřížka a řezové značky: pdf-sheet.js (PdfSheet, sdílené s kartičkami stanovišť) – načíst před tímto souborem.
  */
 (function () {
     'use strict';
 
-    var PT = 0.3528;            // 1 pt v mm
+    var S = window.PdfSheet;
     var LH = 1.2;               // výška řádku vůči velikosti písma
     var SCALES = [1, 0.93, 0.86, 0.8];   // nejmenší písmo ankety 80 % (4 na A4: 6,4 pt)
     var CHUNK = 25;             // lístků mezi aktualizacemi průběhu
     var GAP = 6;                // obsah lístku ↔ řez (mm)
     var STRIP = 5;              // nepotištěný pruh na okraji listu při tisku „Přizpůsobit“ (mm)
     var EDGE = GAP - STRIP;     // obsah lístku ↔ okraj PDF stránky (mm)
-    var MARK = 6;               // délka řezové značky na okraji stránky (mm)
-    var CROSS = 3;              // rameno křížku mezi lístky (mm)
-
-    var A4 = {w: 210, h: 297};
+    var A4 = S.A4;
     var LAYOUTS = {
         4: {
             slipW: 105, slipH: 148.5, cols: 2, font: 8, title: 10.5, field: 6.5,
@@ -41,30 +39,7 @@
         }
     };
 
-    function base64(buffer) {
-        var bytes = new Uint8Array(buffer), s = '';
-        for (var i = 0; i < bytes.length; i += 0x8000) {
-            s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        }
-        return btoa(s);
-    }
-
-    var fontCache = {};
-    function loadFont(url) {
-        if (!fontCache[url]) {
-            fontCache[url] = fetch(url, {credentials: 'same-origin'}).then(function (r) {
-                if (!r.ok) {
-                    throw new Error('Nepodařilo se načíst písmo (' + r.status + ').');
-                }
-                return r.arrayBuffer();
-            }).then(base64);
-        }
-        return fontCache[url];
-    }
-
-    function mm(pt) {
-        return pt * PT;
-    }
+    var mm = S.mm, loadFont = S.loadFont, qr = S.qr, plural = S.plural;
 
     /**
      * Anketní díl. draw=false jen změří; vrací y pod posledním prvkem.
@@ -202,49 +177,9 @@
         };
     }
 
-    /** Řezové značky stránky: čárky na okrajích v ose řezů, křížek v průsečíku řezů. */
+    /** Řezové značky stránky (mřížka lístků přes celý list): čárky na okrajích v ose řezů, křížek v průsečíku řezů. */
     function cutMarks(doc, L) {
-        var rows = Math.round(A4.h / L.slipH);
-        doc.setDrawColor(0);
-        doc.setLineWidth(0.25);
-        doc.setLineDashPattern([], 0);
-        for (var c = 1; c < L.cols; c++) {                  // svislé řezy: čárka nahoře a dole
-            var x = c * L.slipW;
-            doc.line(x, 0, x, MARK);
-            doc.line(x, A4.h - MARK, x, A4.h);
-        }
-        for (var r = 1; r < rows; r++) {                    // vodorovné řezy: čárka vlevo a vpravo
-            var y = r * L.slipH;
-            doc.line(0, y, MARK, y);
-            doc.line(A4.w - MARK, y, A4.w, y);
-            for (var c2 = 1; c2 < L.cols; c2++) {           // křížek mezi lístky
-                var cx = c2 * L.slipW;
-                doc.line(cx - CROSS, y, cx + CROSS, y);
-                doc.line(cx, y - CROSS, cx, y + CROSS);
-            }
-        }
-    }
-
-    function qr(doc, text, x, y, size) {
-        var q = qrcode(0, 'M');
-        q.addData(text);
-        q.make();
-        var n = q.getModuleCount(), m = size / n;
-        doc.setFillColor(0);
-        for (var r = 0; r < n; r++) {
-            var c = 0;
-            while (c < n) {
-                if (q.isDark(r, c)) {
-                    var start = c;
-                    while (c < n && q.isDark(r, c)) {
-                        c++;
-                    }
-                    doc.rect(x + start * m, y + r * m, (c - start) * m + 0.01, m + 0.01, 'F');   // přesah proti vlasovým mezerám
-                } else {
-                    c++;
-                }
-            }
-        }
+        S.cutMarks(doc, S.grid(L.slipW, L.slipH, L.cols, Math.round(A4.h / L.slipH)));
     }
 
     function slip(doc, data, ticket, L, scale, sx, sy, ins) {
@@ -308,11 +243,6 @@
         return y;
     }
 
-    /** Český tvar podle počtu: plural(2, 'strana', 'strany', 'stran'). */
-    function plural(n, one, few, many) {
-        return n + ' ' + (n === 1 ? one : (n >= 2 && n <= 4 ? few : many));
-    }
-
     function pause() {
         return new Promise(function (resolve) {
             setTimeout(resolve, 0);
@@ -326,10 +256,7 @@
         var L = LAYOUTS[data.perPage] || LAYOUTS[4];
         var doc = new jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: 'portrait', compress: true});
         doc.setProperties({title: 'Lístky – ' + data.lottery.name, creator: 'Losování (D1c)'});
-        doc.addFileToVFS('LS-Regular.ttf', fonts.regular);
-        doc.addFont('LS-Regular.ttf', 'LS', 'normal');
-        doc.addFileToVFS('LS-Bold.ttf', fonts.bold);
-        doc.addFont('LS-Bold.ttf', 'LS', 'bold');
+        S.addFonts(doc, fonts);
 
         var scale = fitScale(doc, data, L);
         if (scale === null) {

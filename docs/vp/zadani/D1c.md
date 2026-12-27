@@ -110,6 +110,7 @@ ALTER TABLE lottery_winner
 | GET | `/events/v1/lottery/:id/paper?q=` | obsluha | přehled, vyhledání podle čísla |
 
 - PDF lístků (rozhodl Petr 17. 11. 2026 po srovnání FPDF a jsPDF): `public/site/common/js/lottery-paper-pdf.js`
+  (od 27. 12. 2026 písmo, QR, mřížka a řezové značky ve společném `pdf-sheet.js`, sdíleném s kartičkami stanovišť B1)
   skládá PDF v prohlížeči z JSON (`LotteryPaperService::pdfData()` + adresy z kontroléru). QR vektorově
   (qrcode-generator, oprava M), písmo TTF přímo (Liberation Sans, SIL OFL), plné UTF-8. Když se anketa nevejde,
   písmo ankety se zmenší nejvýš na 80 %, jinak hláška (zvolit 2 na A4 nebo zkrátit otázky).

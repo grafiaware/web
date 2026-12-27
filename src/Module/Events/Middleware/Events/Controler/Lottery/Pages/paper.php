@@ -77,6 +77,7 @@ $tm = fn($v) => $v ? (new DateTimeImmutable($v))->format('G:i') : '–';
 </div>
 <script src="public/assets/lib/jspdf-4.2.1.umd.min.js"></script>
 <script src="public/assets/lib/qrcode-generator-2.0.4.js"></script>
+<script src="public/site/common/js/pdf-sheet.js"></script>
 <script src="public/site/common/js/lottery-paper-pdf.js"></script>
 <?php endif; ?>
 <?php endif; ?>
