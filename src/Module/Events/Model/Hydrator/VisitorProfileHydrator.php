@@ -30,9 +30,7 @@ class VisitorProfileHydrator extends TypeHydratorAbstract implements HydratorInt
                 ->setPostfix($this->getPhpValue ($rowData, 'postfix'))
                 ->setPhone($this->getPhpValue   ($rowData, 'phone'))
                 ->setCvEducationText($this->getPhpValue ($rowData,'cv_education_text'))
-                ->setCvSkillsText($this->getPhpValue    ($rowData,'cv_skills_text'))
-                ->setCvDocument($this->getPhpValue      ($rowData,'cv_document'))
-                ->setLetterDocument($this->getPhpValue  ($rowData,'letter_document'));
+                ->setCvSkillsText($this->getPhpValue    ($rowData,'cv_skills_text'));
         
      }
 
@@ -51,8 +49,6 @@ class VisitorProfileHydrator extends TypeHydratorAbstract implements HydratorInt
              $this->setSqlValue($rowData, 'phone', $visitorProfile->getPhone());
              $this->setSqlValue($rowData, 'cv_education_text', $visitorProfile->getCvEducationText());
              $this->setSqlValue($rowData, 'cv_skills_text', $visitorProfile->getCvSkillsText());
-             $this->setSqlValue($rowData, 'cv_document', $visitorProfile->getCvDocument());
-             $this->setSqlValue($rowData, 'letter_document', $visitorProfile->getLetterDocument());
                         
     }
 

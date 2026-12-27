@@ -16,9 +16,7 @@ $loginName = $statusViewModel->getUserLoginName();
 
 if (isset($role) && $role === RoleEnum::VISITOR) {
     echo Html::tag('div', ['class' => 'cascade', 'data-red-apiuri' => "events/v1/data/visitorprofile/$loginName"]);
-    if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty')) {
-        include __DIR__ . '/../profil-navstevnika/content/dokumenty.php';
-    }
+    include __DIR__ . '/../profil-navstevnika/content/dokumenty-vice.php';   // H2c, H2e
 } else {
     echo Html::tag('div', ['class' => 'ui blue segment'], Html::p('Stránka je určena pouze přihlášenému návštěvníkovi.'));
 }

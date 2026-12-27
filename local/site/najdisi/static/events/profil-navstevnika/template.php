@@ -46,10 +46,7 @@ echo Html::tag('div',
             'data-red-apiuri'=>"events/v1/data/visitorprofile/$loginName"
         ]
     );
-    // #180 (příprava): životopis a motivační dopis – jednoduchý formulář do rozhodnutí o UI (#170, Z15)
-    if (\Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.profil-dokumenty')) {
-        include __DIR__ . '/content/dokumenty.php';
-    }
+    include __DIR__ . '/content/dokumenty-vice.php';   // dokumenty profilu (H2c, H2e)
     }
 } else {
     echo Html::tag('div', ["class"=>"ui blue segment"],

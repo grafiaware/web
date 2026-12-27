@@ -206,7 +206,7 @@ class StandContactService {
      * @return array{profile: array<string, string>, documents: list<array{id: int, label: string, name: string}>}
      */
     public function visitorProfile(string $visitorLogin): array {
-        $p = $this->dao->row("SELECT prefix, name, surname, postfix, phone, cv_education_text, cv_skills_text, cv_document, letter_document
+        $p = $this->dao->row("SELECT prefix, name, surname, postfix, phone, cv_education_text, cv_skills_text
             FROM visitor_profile WHERE login_login_name = :l", ['l' => $visitorLogin]);
         $profile = [];
         $documents = [];
@@ -218,13 +218,13 @@ class StandContactService {
                     $profile[$label] = $value;
                 }
             }
-            foreach (['cv_document' => 'Životopis', 'letter_document' => 'Motivační dopis'] as $col => $label) {
-                if (!empty($p[$col])) {
-                    $d = $this->dao->row("SELECT id, document_filename FROM document WHERE id = :id", ['id' => (int) $p[$col]]);
-                    if ($d !== null) {
-                        $documents[] = ['id' => (int) $d['id'], 'label' => $label, 'name' => (string) ($d['document_filename'] ?: $label)];
-                    }
-                }
+            // H2e: jen dokumenty, které návštěvník označil „přikládat k zájmu o pozici“
+            foreach ($this->dao->rows("SELECT d.id, d.document_filename, t.title, l.label FROM visitor_profile_document l
+                    JOIN document d ON d.id = l.document_id JOIN document_type t ON t.code = l.document_type_code
+                    WHERE l.visitor_profile_login_login_name = :l AND l.job_request = 1 ORDER BY t.sort, l.sort, l.id",
+                    ['l' => $visitorLogin]) as $d) {
+                $label = trim($d['title'] . ($d['label'] ? ' (' . $d['label'] . ')' : ''));
+                $documents[] = ['id' => (int) $d['id'], 'label' => $label, 'name' => (string) ($d['document_filename'] ?: $label)];
             }
         }
         return ['profile' => $profile, 'documents' => $documents];
