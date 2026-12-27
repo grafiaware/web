@@ -32,8 +32,6 @@ class VisitorJobRequestDao extends DaoEditAbstract implements VisitorJobRequestD
             'phone',
             'cv_education_text',
             'cv_skills_text',
-            'cv_document',
-            'letter_document',
             'created'
         ];
     }

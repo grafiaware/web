@@ -22,8 +22,6 @@ class VisitorJobRequest extends PersistableEntityAbstract implements VisitorJobR
     private $phone;
     private $cvEducationText;
     private $cvSkillsText;
-    private $cvDocument;
-    private $letterDocument;
     private $created;
 
     public function getLoginLoginName() {
@@ -65,13 +63,7 @@ class VisitorJobRequest extends PersistableEntityAbstract implements VisitorJobR
         return $this->cvSkillsText;
     }
 
-    public function getCvDocument() {
-        return $this->cvDocument;
-    }
 
-    public function getLetterDocument() {
-        return $this->letterDocument;
-    }
     
     public function getCreated() {
         return $this->created;
@@ -128,15 +120,7 @@ class VisitorJobRequest extends PersistableEntityAbstract implements VisitorJobR
         return $this;
     }
 
-    public function setCvDocument($cvDocument): VisitorJobRequestInterface {
-        $this->cvDocument = $cvDocument;
-        return $this;
-    }
 
-    public function setLetterDocument($letterDocument): VisitorJobRequestInterface {
-        $this->letterDocument = $letterDocument;
-        return $this;
-    }
     
     public function setCreated($created): VisitorJobRequestInterface {
         $this->created = $created;

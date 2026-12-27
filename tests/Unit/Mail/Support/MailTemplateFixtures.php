@@ -165,8 +165,6 @@ final class MailTemplateFixtures
             ->setPhone('123456789')
             ->setCvEducationText('VS informatika')
             ->setCvSkillsText('PHP, SQL')
-            ->setCvDocument(null)
-            ->setLetterDocument(null)
             ->setCreated(new \DateTime('2026-01-01'));
     }
 

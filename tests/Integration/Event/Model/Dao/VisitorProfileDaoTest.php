@@ -104,8 +104,6 @@ class VisitorProfileDaoTest extends AppRunner {
     public function testInsert() {
         $rowData = new RowData();
         $rowData->import([ 'login_login_name' => self::$login_login_name_fk,
-                           'cv_document' => self::$documentPrimaryKey['id'],
-                           'letter_document' => self::$documentPrimaryKey['id']
                         ]);
         $this->dao->insert($rowData);
         $this->assertEquals(1, $this->dao->getRowCount());
@@ -117,10 +115,10 @@ class VisitorProfileDaoTest extends AppRunner {
         $this->assertInstanceOf(RowDataInterface::class, $visitorProfileRow);
     }
 
-    public function test10Columns() {
+    public function test8Columns() {
         $visitorProfilelRow = $this->dao->get(['login_login_name' => self::$login_login_name_fk]);
-        // Dao čte atributy bez sloupce email (zůstal v visitor_data / visitor_job_request).
-        $this->assertCount(10, $visitorProfilelRow);
+        // Dao čte atributy bez sloupce email (zůstal v visitor_data / visitor_job_request); H2e: bez cv_document, letter_document.
+        $this->assertCount(8, $visitorProfilelRow);
     }
 
 

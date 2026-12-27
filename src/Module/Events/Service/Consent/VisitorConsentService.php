@@ -53,11 +53,12 @@ class VisitorConsentService {
      *   skipped: list<string>}
      */
     public function exportData(string $loginName, int $maxBytes): array {
-        $p = $this->dao->row("SELECT prefix, name, surname, postfix, phone, cv_education_text, cv_skills_text, cv_document, letter_document
+        $p = $this->dao->row("SELECT prefix, name, surname, postfix, phone, cv_education_text, cv_skills_text
             FROM visitor_profile WHERE login_login_name = :l", ['l' => $loginName]);
         $profile = [];
         $documents = [];
         $skipped = [];
+        $total = 0;
         if ($p !== null) {
             $labels = ['prefix' => 'Titul před jménem', 'name' => 'Jméno', 'surname' => 'Příjmení', 'postfix' => 'Titul za jménem',
                 'phone' => 'Telefon', 'cv_education_text' => 'Vzdělání', 'cv_skills_text' => 'Dovednosti'];
@@ -66,39 +67,16 @@ class VisitorConsentService {
                     $profile[$label] = (string) $p[$col];
                 }
             }
-            $total = 0;
-            foreach (['cv_document' => 'Životopis', 'letter_document' => 'Motivační dopis'] as $col => $label) {
-                if (empty($p[$col])) {
-                    continue;
-                }
-                $d = $this->dao->row("SELECT content, document_filename, document_mimetype FROM document WHERE id = :id", ['id' => (int) $p[$col]]);
-                if ($d === null) {
-                    continue;
-                }
-                $name = (string) ($d['document_filename'] ?: $label);
-                $size = strlen((string) $d['content']);
-                if ($total + $size > $maxBytes) {
-                    $skipped[] = "$label – $name";
-                    continue;
-                }
-                $total += $size;
-                $documents[] = ['name' => $name, 'mime' => (string) ($d['document_mimetype'] ?: 'application/octet-stream'),
-                    'content' => (string) $d['content']];
-            }
         }
-        // H2c: další dokumenty profilu (certifikát, reference…) – životopis a dopis jsou výše
-        $exported = array_filter([(int) ($p['cv_document'] ?? 0), (int) ($p['letter_document'] ?? 0)]);
+        // H2c, H2e: dokumenty profilu (životopis, dopis, certifikát…)
         foreach ($this->linkedProfileDocuments($loginName) as $d) {
-            if (in_array((int) $d['id'], $exported, true)) {
-                continue;
-            }
             $name = (string) ($d['document_filename'] ?: $d['title']);
             $size = strlen((string) $d['content']);
-            if (($total ?? 0) + $size > $maxBytes) {
+            if ($total + $size > $maxBytes) {
                 $skipped[] = $d['title'] . " – $name";
                 continue;
             }
-            $total = ($total ?? 0) + $size;
+            $total += $size;
             $documents[] = ['name' => $name, 'mime' => (string) ($d['document_mimetype'] ?: 'application/octet-stream'),
                 'content' => (string) $d['content']];
         }
@@ -146,16 +124,7 @@ class VisitorConsentService {
     public function erase(string $loginName): array {
         return $this->dao->transaction(function () use ($loginName) {
             $docIds = [];
-            foreach ($this->dao->rows("SELECT cv_document, letter_document FROM visitor_profile WHERE login_login_name = :l
-                    UNION ALL SELECT cv_document, letter_document FROM visitor_job_request WHERE login_login_name = :l2",
-                    ['l' => $loginName, 'l2' => $loginName]) as $r) {
-                foreach (['cv_document', 'letter_document'] as $c) {
-                    if (!empty($r[$c])) {
-                        $docIds[(int) $r[$c]] = true;
-                    }
-                }
-            }
-            foreach ($this->linkedDocumentIds($loginName) as $id) {   // H2c, H2d: další dokumenty profilu a zájmů
+            foreach ($this->linkedDocumentIds($loginName) as $id) {   // H2c, H2d: dokumenty profilu a zájmů
                 $docIds[$id] = true;
             }
             $counts = [

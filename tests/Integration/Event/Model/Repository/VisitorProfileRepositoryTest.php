@@ -171,9 +171,6 @@ class VisitorProfileRepositoryTest extends AppRunner {
         $visitorProfile->setPhone('+999 888 777 666');
         $visitorProfile->setCvEducationText("Školy mám.");
         $visitorProfile->setCvSkillsText("Umím fčecko nejlýp.");
-        //dokument
-        $visitorProfile->setCvDocument(self::$idCvTouple['id']);
-        $visitorProfile->setLetterDocument(self::$idCvTouple['id']);
 
         $this->visitorProfileRepo->add($visitorProfile);
         $this->assertTrue($visitorProfile->isLocked());

@@ -20,8 +20,8 @@ use Test\AppRunner\AppRunner;
 use Test\Integration\Event\Container\TestDbEventsContainerConfigurator;
 
 /**
- * H2c (#332), H2d (#333): dokumenty profilu s typem a dokumenty zájmu o pozici.
- * Vyžaduje testovací DB events s migracemi 20261223000001–20261223000005.
+ * H2c (#332), H2d (#333), H2e (#336): dokumenty profilu s typem a dokumenty zájmu o pozici, volba „přikládat k zájmu“.
+ * Vyžaduje testovací DB events s migracemi 20261223000001–20261223000005 a 20261227000001 (B 20261227000011–12 nevadí).
  */
 final class DocumentServicesTest extends AppRunner {
 
@@ -97,7 +97,6 @@ final class DocumentServicesTest extends AppRunner {
         $profile = $this->profile();
 
         $this->assertNull($profileDocs->add($profile, 'cv', $this->file('cv1.pdf'), null));
-        $this->assertNotNull($profile->getCvDocument(), 'životopis i do starého sloupce');
         $this->assertNull($profileDocs->add($profile, 'cv', $this->file('cv2.pdf', 'nový'), null));   // max_count 1 → výměna
         $repo->flush();
         $rows = $profileDocs->list($profile);
@@ -117,6 +116,7 @@ final class DocumentServicesTest extends AppRunner {
         $this->assertSame('Řidičák', $cert['label']);
         $this->assertTrue($profileDocs->ownsDocument(self::$visitor, $cert['id']));
         $this->assertFalse($profileDocs->ownsDocument('cizi', $cert['id']));
+        $this->assertSame([1, 1, 0, 0, 0], array_map(fn($r) => (int) $r['job_request'], $rows), 'výchozí volba podle typu: životopis, dopis');
 
         // zájem o pozici: výchozí výběr = životopis a dopis, kopie, předáno firmě
         $jr = (new VisitorJobRequest())->setLoginLoginName(self::$visitor)->setJobId(self::$jobId);
@@ -125,8 +125,8 @@ final class DocumentServicesTest extends AppRunner {
         $messages = [];
         $copies = $jobDocs->copyFromProfile($jr, $profile, $default, $messages);
         $this->assertCount(2, $copies);
-        self::$dao->exec("INSERT INTO visitor_job_request (login_login_name, job_id, cv_document, letter_document) VALUES (:l, :j, :cv, :le)",
-            ['l' => self::$visitor, 'j' => self::$jobId, 'cv' => $jr->getCvDocument(), 'le' => $jr->getLetterDocument()]);
+        self::$dao->exec("INSERT INTO visitor_job_request (login_login_name, job_id) VALUES (:l, :j)",
+            ['l' => self::$visitor, 'j' => self::$jobId]);
         $jobDocs->link($jr, $copies, true);
         $sent = $jobDocs->list($jr, true);
         $this->assertCount(2, $sent);
@@ -153,23 +153,21 @@ final class DocumentServicesTest extends AppRunner {
         $jobDocs->markSent($jr, [(int) $unsent[0]['id']]);
         $this->assertCount(3, $jobDocs->list($jr, true));
         $this->assertSame([], $jobDocs->unsent($jr));
+
+        // H2e: volba „přikládat k zájmu“ – předvýběr a karta u stánku
+        $reference = array_values(array_filter($profileDocs->list($profile), fn($r) => $r['type'] === 'reference'))[0];
+        $this->assertTrue($profileDocs->setJobRequest($profile, (int) $reference['id'], true));
+        $letter = array_values(array_filter($profileDocs->list($profile), fn($r) => $r['type'] === 'letter'))[0];
+        $this->assertTrue($profileDocs->setJobRequest($profile, (int) $letter['id'], false));
+        $this->assertFalse($profileDocs->setJobRequest($profile, 999999999, true), 'cizí dokument');
+        $selected = $jobDocs->defaultSelection($profile);
+        $this->assertContains((int) $reference['id'], $selected);
+        $this->assertNotContains((int) $letter['id'], $selected);
+        $this->assertCount(2, $profileDocs->listByLogin(self::$visitor, true), 'životopis a reference');
+        $stand = self::$c->get(\Events\Service\Stand\StandContactService::class)->visitorProfile(self::$visitor);
+        $this->assertSame(['Životopis', 'Reference, doporučení'], array_column($stand['documents'], 'label'), 'firma u stánku vidí jen označené');
     }
 
-    public function testLegacyColumnsAreSynced(): void {
-        [$profileDocs, , $repo] = $this->services();
-        $login = self::PREFIX . 'legacy' . uniqid();
-        self::$dao->exec("INSERT INTO login (login_name) VALUES (:n)", ['n' => $login]);
-        self::$dao->exec("INSERT INTO document (content, document_filename, document_mimetype) VALUES ('x', 'stary.pdf', 'application/pdf')");
-        $docId = self::$dao->lastId();
-        self::$dao->exec("INSERT INTO visitor_profile (login_login_name, cv_document) VALUES (:n, :d)", ['n' => $login, 'd' => $docId]);
-        $p = new VisitorProfile();
-        $p->setLoginLoginName($login);
-        $p->setCvDocument($docId);
-        $rows = $profileDocs->list($p);
-        $this->assertCount(1, $rows, 'životopis nahraný starým formulářem se doplní do vazeb');
-        $this->assertSame('cv', $rows[0]['type']);
-        $this->assertCount(1, $profileDocs->list($p), 'podruhé se nepřidá');
-    }
 
     public function testConsentEraseDeletesLinkedDocuments(): void {
         [$profileDocs, , $repo] = $this->services();

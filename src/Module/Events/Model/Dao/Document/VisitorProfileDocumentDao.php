@@ -24,7 +24,7 @@ class VisitorProfileDocumentDao extends DaoEditAbstract implements DaoEditAutoin
     }
 
     public function getAttributes(): array {
-        return ['id', 'visitor_profile_login_login_name', 'document_id', 'document_type_code', 'label', 'sort', 'created'];
+        return ['id', 'visitor_profile_login_login_name', 'document_id', 'document_type_code', 'label', 'job_request', 'sort', 'created'];
     }
 
     public function getTableName(): string {

@@ -89,11 +89,6 @@ class DocumentSingleViewModel extends ViewModelSingleItemAbstract implements Vie
         //$parentId = 'visitor';
              // -----   z routy       
         
-        $requestedParTab = 'visitorprofile';
-        $requestedParTabRepo =  $this->visitorProfileRepo;
-        $requestedTypeDoc = VisitorProfileControler::TYPE_LETTER;
-        //$requestedTypeDoc = VisitorProfileControler::TYPE_CV;
-
         //------------------------------------------------------
                // unikátní jména souborů pro upload
         $userHash = $this->status->getUserLoginHash();
@@ -101,73 +96,6 @@ class DocumentSingleViewModel extends ViewModelSingleItemAbstract implements Vie
         $uploadedFilename = VisitorProfileControler::UPLOADED_KEY.$userHash;
         //-------------------------------------------------------------------------------------
         
-//        $editableItem = $this->isAdministratorEditor() || $this->isCurrentVisitor($parentId);           
-//        
-//        if (isset($parentId)) {
-//            $componentRouteSegment = "events/v1/$requestedParTab/$parentId/doctype/$requestedTypeDoc";   
-//            $visitorProfile = $requestedParTabRepo->get($parentId);
-//            
-//            if ($requestedTypeDoc == VisitorProfileControler::TYPE_LETTER) {
-//                $addHeadline = "Soubor typu:  motivační dopis ";
-//                $id = $visitorProfile->getLetterDocument();   
-//            }
-//            if ($requestedTypeDoc == VisitorProfileControler::TYPE_CV) {
-//                $addHeadline = "Soubor typu: životopis ";
-//                $id = $visitorProfile->getCvDocument();
-//            }
-//
-//            if (isset($id)) {                         
-//                /** @var DocumentInterface $document */
-//                $document = $this->documentRepo->get($id);     
-//            }
-//            if (isset($document)) {
-//                $documentArr = [
-//                    // conditions
-//                    'editable' => $editableItem,    // vstupní pole formuláře jsou editovatelná
-//                    //route
-//                'actionSave' => $componentRouteSegment."/$id",
-//                'actionRemove' => $componentRouteSegment."/$id/remove",
-//
-//                    'addHeadline' => $addHeadline,
-//                    'uploadedFilename' => $uploadedFilename,
-//                    'filename'    => $document->getDocumentFilename(),
-//                    'visitorDocumentId'   => $document->getId(),
-//                    'accept' => $accept,                
-//                ];           
-//            } elseif (  $requestedParTabRepo->get($parentId)) {  // validace id rodiče
-//                    $documentArr = [
-//                    // conditions
-//                        'editable' => true,
-//                        // text
-//                        'addHeadline' => 'Přidej dokument',                      
-//                        //route
-//                'actionAdd' => $componentRouteSegment,
-//                        // data
-//                        'addHeadline' => $addHeadline,                    
-//                        'uploadedFilename' => $uploadedFilename,
-//                        'accept' => $accept,                    
-//                        ];
-//                } else {
-//                    throw new UnexpectedValueException("Neexistuje profil návštěvníka s požadovaným id.");
-//                }
-//
-//        } else {
-//            $addHeadline = "Neexistuje profil návštěvníka (s požadovaným id).";
-//            
-//            $documentArr = [
-//                'editable' => false,
-//                'addHeadline' => $addHeadline, 
-//                'accept' => $accept, 
-//            ];
-//                //throw new UnexpectedValueException("Neexistuje profil návštěvníka s požadovaným id.");
-//        }  
-//        
-//// $documentArr = [];
-//       
-//        
-//        $this->appendData($documentArr);
-//        return parent::getIterator();    
-###############        
         $this->loadDocument();
         $componentRouteSegment = 'events/v1/document';   //TODO: getRouteSegment() do abstractu - obdobně jako ve ViewModelFamilyAbstract
 
