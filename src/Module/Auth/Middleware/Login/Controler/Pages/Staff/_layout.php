@@ -5,6 +5,7 @@
 /** @var string $body */
 /** @var array $messages [['severity', 'message']] */
 /** @var bool $wide */
+/** @var array<string, string> $adminNav href => text (jen administrátorské stránky) */
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 ?>
 <!DOCTYPE html>
@@ -44,6 +45,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
     </head>
     <body>
         <main>
+            <?php if (!empty($adminNav)): ?>
+                <p class="noprint"><?php foreach ($adminNav as $href => $text): ?><a href="<?= $h($href) ?>"><?= $h($text) ?></a> · <?php endforeach; ?><a href="auth/v1/admin/staff">Obsluha veletrhu</a></p>
+            <?php endif; ?>
             <?php foreach ($messages as $m): ?>
                 <div class="msg <?= $h($m['severity'] ?? '') ?>" role="status"><?= $h($m['message'] ?? '') ?></div>
             <?php endforeach; ?>

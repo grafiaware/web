@@ -67,6 +67,7 @@ class StaffAdminControler extends LoginControlerAbstract {
             return $this->denied($request);
         }
         return $this->staffPage($request, 'Obsluha veletrhu – administrace', 'admin.php', [
+            'adminNav' => true,
             'stations' => $this->staff->stations(),
             'persons' => $this->staff->persons(),
             'kinds' => StaffStationKind::LABELS,
@@ -154,7 +155,7 @@ class StaffAdminControler extends LoginControlerAbstract {
                 'qr' => $this->qr->generate($url)->getDataUri(),
             ];
         }
-        return $this->staffPage($request, 'Kartičky stanovišť – tisk', 'cards.php', ['cards' => $cards, 'wide' => true]);
+        return $this->staffPage($request, 'Kartičky stanovišť – tisk', 'cards.php', ['cards' => $cards, 'wide' => true, 'adminNav' => true]);
     }
 
     ### jména obsluhy ###
