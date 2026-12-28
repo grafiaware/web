@@ -9,17 +9,35 @@ záznam průchodu: [`docs/vp/zadani/T3.md`](../../zadani/T3.md), data: [`scripts
 
 | Scénář | Kdo | Zařízení | Doba |
 |---|---|---|---|
-| [S0](S0-organizator-priprava.md) | organizátor připraví veletrh | PC + telefon | 1 h |
-| [S1](S1-navstevnik-pred-veletrhem.md) | návštěvník před veletrhem | T-A | 1 h |
+| [S0](S0-organizator-priprava.md) | organizátor připraví veletrh (jednou za kolo testů, Petr nebo jeden tester) | PC + telefon | 45 min |
+| [S1](S1-navstevnik-pred-veletrhem.md) | návštěvník před veletrhem | T-A, PC jako monitor s QR | 1 h |
 | [S2](S2-zastupce-pred-veletrhem.md) | zástupce firmy před veletrhem | T-A nebo PC | 1 h |
-| [S3](S3-obsluha-vchod-infostanek.md) | obsluha vchodu a infostánku | T-A obsluha, T-B návštěvník | 1 h |
-| [S4 + S5](S4-S5-navstevnik-a-zastupce-na-stanku.md) | návštěvník u stánku a zástupce na stánku | T-A zástupce, T-B návštěvník | 1 h |
-| [S6](S6-kolo-losovani.md) | jedno kolo losování | T-A moderátor, T-B výdej, T-C výherce, PC promítání | 1 h |
+| [S3](S3-obsluha-vchod-infostanek.md) | obsluha vchodu a infostánku | T-A obsluha, T-B návštěvník, PC kartičky a lístky | 1 h |
+| [S4 + S5](S4-S5-navstevnik-a-zastupce-na-stanku.md) | návštěvník u stánku a zástupce na stánku | T-A zástupce, T-B návštěvník, T-C obsluha, PC kartičky a lístky | 1 h |
+| [S6](S6-kolo-losovani.md) | jedno kolo losování (kolo i promítání si připravíte sami) | PC organizátor a promítání, T-A moderátor, T-B výdej, T-C výherce | 1 h |
 | [S7](S7-organizator-behem-a-po.md) | organizátor během a po veletrhu | PC nebo T-A | 45 min |
-| [S8](S8-navstevnik-bez-mobilu.md) | návštěvník bez mobilu s útržkem | T-A obsluha, T-B zástupce | 30–45 min |
+| [S8](S8-navstevnik-bez-mobilu.md) | návštěvník bez mobilu s útržkem | T-A obsluha, T-B zástupce, PC kartičky a lístky | 30–45 min |
 
-Doporučené pořadí: S0 (jednou za kolo, jeden tester) → S1 → S2 → S3 → S4 + S5 → S6 → S8 → S7. Scénáře na sebe
-navazují daty (S1 a S2 vytvoří profil a firmu, se kterými pracují další). Mezi scénáři lze přestat a pokračovat jiný den.
+Doporučené pořadí: S0 (jednou za kolo testů) → S2.1–S2.5 a S2.8 → S1 → S2.6–S2.7 → S3 → S4 + S5 → S6 → S8 → S7.
+Scénáře na sebe navazují daty (S2 zveřejní firmu, S1 vytvoří profil a zájem, se kterými pracují další). Mezi scénáři
+lze přestat a pokračovat jiný den.
+
+## Pracoviště doma
+
+V první fázi simulace pracuje každý tester sám doma, v jiný den než ostatní. Má několik telefonů a PC. Co by na
+veletrhu bylo na papíře, na monitoru nebo na plátně, je na obrazovce PC:
+
+| Na veletrhu | Doma na PC | Scénář |
+|---|---|---|
+| monitor nebo plakát s QR k registraci | stránka `<web>/auth/v1/qrimage/register` přes celou obrazovku | S1 (příprava) |
+| kartičky stanovišť v ruce obsluhy | PDF kartiček (z S0), QR skenujete z obrazovky | S3, S4 + S5, S6, S7, S8 |
+| papírové anketní lístky a ústřižky | PDF vašich lístků (README, z S0), ústřižek skenujete z obrazovky | S3, S5, S8; S6 lístky 0101–0150 |
+| plátno s promítáním losování | okno promítání přes celou obrazovku; odkaz si vytvoříte sami účtem organizátora | S6 |
+| organizátor, který připraví kolo losování | společný účet organizátora na PC – kolo a ceny si přidáte sami | S6 |
+| třetí telefon (když ho nemáte) | **anonymní okno** prohlížeče – jiné přihlášení než běžné okno | S4 + S5, S6 |
+
+Na začátku scénářů, kde PC potřebujete, je oddíl **Příprava na PC** – udělejte ho před zahájením záznamu,
+nehodnotí se. Testovací schránku (`<web>/authmail/schranky`) můžete mít na telefonu i na PC.
 
 ## Jak scénář číst
 
@@ -82,7 +100,7 @@ průchodu se stejným kódem testera.
 | T4 | 0076–0100 |
 
 Lístky 0101–0150 hrají v losování za „dav“ (skript `listky-vydat-los.sql`) a používá je jen výdej výher v S6.
-PDF lístků a kartiček stanovišť dodá Petr (nebo tester S0). Z domova lze QR naskenovat z obrazovky PC.
+PDF lístků a kartiček stanovišť dodá Petr (nebo tester S0). Na veletrhu by byly vytištěné, doma je skenujete z obrazovky PC.
 
 **Co se nehodnotí.** Pomalý internet, problém telefonu (jiný než zobrazení webu) a chyby v datech připravených
 skripty zapište do poznámky, krok ale hodnoťte podle toho, jak se vám v něm pracovalo.
@@ -93,9 +111,14 @@ Kontrolní seznam předpokladů je v návrhu simulace (oddíl 6). Navíc ke scé
 
 - losy za stánky: `ConfigurationEvents::lottery()['standTickets']` nastavit na **1 stánek = 1 los** (tester má jen
   jeden účet zástupce, víc stánků nenavštíví),
-- stanoviště **„Konec dne – test“** (druh vchod) jen pro krok S7.6, aby zneplatnění kartičky nezrušilo stanoviště
-  ostatním testerům,
-- odkaz na promítání (S0.8) a adresu monitoru s QR (S0.9) předat testerům S6 – odkaz na promítání web ukáže jen jednou.
+- stanoviště **„Konec dne – T1“ … „T4“** (druh vchod), každý tester své, jen pro krok S7.6 – zneplatnění kartičky
+  tak nezruší stanoviště ostatním testerům,
+- `ConfigurationEvents::scan()['liveFrom']` na **první den** kola testů (testeři v různé dny – všechny dny pak jsou „ostré“),
+- skripty `scripts/simulace/` spustit **jednou** na začátku kola testů s `@los_dni` na celé kolo (výchozí 14 dní):
+  „dav“ i lístky 0101–0150 se pak losují v každém kole, které si testeři v S6 přidají,
+- aby S7.5 ukázal registrace z QR na monitoru (S1), nastavit u `qrMonitor['register']['url']` v `ConfigurationAuth`
+  trvalý odkaz F1 s cílem registrace (`events/v1/r/<kód>/qr`) – jinak se registrace z monitoru nepočítá k žádnému kanálu,
+- společný účet organizátora testeři používají v S6 i pro přidání kola a odkaz na promítání.
 
 Očekávané cesty a časové limity kroků pro záznam testu jsou v `app/Site/NajdiSi/ConfigurationTestRecord.php`
 (cesty jen u kroků s vlastní adresou – stránky webu z menu nemají stálou adresu podle obsahu).
