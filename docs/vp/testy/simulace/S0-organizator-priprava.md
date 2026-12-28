@@ -15,7 +15,7 @@ Firmy, pozice a program už jsou v systému.
 | Krok | Cíl | Kontrola | A–E |
 |---|---|---|---|
 | S0.1 | Dostat se do správy veletrhu. | Vidíte stránku se seznamem oblastí správy (program, firmy, veletrh). | |
-| S0.2 | Ověřit, že testovací firmy letošního ročníku mají své zástupce. | U každé testovací firmy je aspoň jeden zástupce (účet testera). | |
+| S0.2 | Ověřit, že každá testovací firma (z loňska – letos ji převezme zástupce v S2) má přiřazeného svého zástupce. | U každé testovací firmy je jako zástupce účet jednoho testera. | |
 | S0.3 | Připravit stanoviště obsluhy: vchod, infostánek, výdej výher, moderátor losování a navíc „Konec dne – test“ (druh vchod). Ke každému testerovi založit osobu obsluhy se jménem a čtyřmístným PINem. | Stanoviště a jména jsou v seznamu, u jmen je nastavený PIN. | |
 | S0.4 | Vytisknout přihlašovací kartičky všech stanovišť pro všechny testery – několik kartiček na jeden list A4. | Máte PDF s kartičkami (více na stránce, s řeznými značkami). Jednu kartičku naskenujte telefonem: otevře se stránka přihlášení na stanoviště. | |
 | S0.5 | Připravit losování o ceny: dnes dvě kola s odstupem 20–30 minut, v každém kole aspoň 5 cen, krátká anketa (aspoň jedna otázka) a zapojit se jde od dneška. | Losování je otevřené, v rozpisu dvě dnešní kola, u cen počty kusů. | |
