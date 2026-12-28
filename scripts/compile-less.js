@@ -1,3 +1,32 @@
+/*
+ * Kompilace LESS → CSS bez IDE (Node.js, balík `less` z package.json).
+ *
+ * K čemu: univerzální náhrada automatické kompilace v IDE – na serveru bez IDE, v CI, v Dockeru, po `git pull`
+ * nebo když IDE změnu less nezachytí. Výsledek je stejný jako z IDE: CSS se nepoužívá z repa (je v .gitignore),
+ * musí vzniknout kompilací.
+ *
+ * Použití (v kořeni repa, jednou `npm install`):
+ *
+ *   npm run less:build              jednorázově zkompiluje vše      (= node scripts/compile-less.js)
+ *   npm run less:watch              zkompiluje a dál hlídá změny    (= node scripts/compile-less.js --watch)
+ *
+ * Co kompiluje:
+ *   - vstupní soubory: každý `*.less` přímo v `local/site/common/less/`, který nezačíná podtržítkem
+ *     (`_něco.less` jsou části pro @import, samostatně se nekompilují),
+ *   - výstup: `public/site/common/css/<jméno>.css` + zdrojová mapa `<jméno>.css.map`,
+ *   - @import se hledá vedle souboru a v `local/site/` (odtud `site-name.less` = aktivní site a `site-definitions.less`),
+ *   - relativní url() se přepisují vůči výstupnímu CSS (`rewriteUrls: 'all'`).
+ *
+ * Režim --watch hlídá: `local/site/site-name.less`, `local/site/site-definitions.less`, `local/site/common/less/`,
+ * `local/site/<site>/less/` a `.less` v šablonách (`local/site/common/templates/`, `local/site/<site>/templates/`);
+ * složky `semantic/` (Fomantic) ne.
+ * Při změně zkompiluje znovu všechny vstupní soubory (150 ms po poslední změně).
+ *
+ * Jiné složky: zdroj a cíl jsou v konstantách `srcDir` a `destDir` níže; pro jinou dvojici složek je stačí změnit
+ * (nebo skript zkopírovat). Nový vstupní soubor (např. `test-record.less`) stačí uložit do `srcDir` – skript ho najde sám.
+ *
+ * Chyba kompilace: jednorázový běh skončí kódem 1 a vypíše chybu; v --watch se chyba vypíše a hlídání pokračuje.
+ */
 'use strict';
 
 const fs = require('fs');
