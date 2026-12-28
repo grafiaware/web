@@ -37,6 +37,7 @@ use Status\Middleware\PresentationStatus;
 use Status\Middleware\SecurityStatus;
 use Auth\Middleware\RememberLogin\RememberLogin;
 use Status\Middleware\UnlockStatus;
+use Application\TestRecord\TestRecordMiddleware;
 
 use Access\Enum\RoleEnum;
 
@@ -85,6 +86,7 @@ class SelectorItems {
     private function defineAllStacks(): array {
         $default = function () {
             return [
+                new TestRecordMiddleware(),  // T3: záznam průchodu testu (jen vp.zaznam-testu + cookie průchodu)
                 new ResponseTime(),
                 new MigrationDriftMiddleware(),
                 new SecurityStatus(),
@@ -110,6 +112,7 @@ class SelectorItems {
             '/red' =>
             function () {
                 return [
+                    new TestRecordMiddleware(),
                     new ResponseTime(),
                     new SecurityStatus(),
                     new FlashStatus(),
@@ -122,6 +125,7 @@ class SelectorItems {
             '/authmail' =>     // #201: e-maily (testovací e-mail auth, kampaně – dřív /sendmail), přístup jako /build (ADR 003); musí být před '/auth' (Selector: první shoda prefixu)
             function () {
                 return [
+                    new TestRecordMiddleware(),
                     new SecurityStatus(),
                     new FlashStatus(),
                     new PresentationStatus(),
@@ -133,6 +137,7 @@ class SelectorItems {
             '/auth' =>
             function () {
                 return [
+                    new TestRecordMiddleware(),
                     new ResponseTime(),
                     new SecurityStatus(),
                     new RememberLogin(),
@@ -145,6 +150,7 @@ class SelectorItems {
             '/events' =>
             function () {
                 return [
+                    new TestRecordMiddleware(),
                     new ResponseTime(),
                     new SecurityStatus(),
                     new RememberLogin(),
