@@ -39,6 +39,7 @@ class ConfigurationFeatures {
             'vp.administrace' => true,         // #170 (ADR 004) – administrace mimo menu Red: rozcestník events/v1/administrace, katalog v ConfigurationAdmin
             'vp.profily' => true,              // #170 (ADR 004) – profil návštěvníka a vystavovatele mimo menu Red: web/v1/navstevnik, web/v1/vystavovatel, tlačítka v panelu přihlášeného
             'vp.panel-uzivatele' => true,      // A11 (#107) – panel „Můj účet“: kolečko s iniciálami, editační akce v panelu místo tlačítek v bloku přihlášení
+            'vp.zaznam-testu' => true,         // T3 – záznam průchodu testu (simulace veletrhu): events/v1/zaznam-testu, tlačítko „Záznam testu“; jen testovací doména, nikdy produkce
         ];
     }
 }

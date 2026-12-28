@@ -24,6 +24,7 @@ use Events\Middleware\Events\Controler\Lottery\LotteryAdminControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryPaperControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryStaffControler;
 use Events\Middleware\Events\Controler\Lottery\ScanControler;
+use Events\Middleware\Events\Controler\Lottery\TestRecordControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
 use Events\Middleware\Events\Controler\Lottery\LotteryVisitorControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
@@ -157,6 +158,15 @@ final class EventsRouteCatalog implements ModuleRouteCatalogInterface {
             new RouteDefinition('POST', '/events/v1/scanner/manual', ScanControler::class, 'manual', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/scanner/search', ScanControler::class, 'search', null, 'vp.vstupenka'),
             new RouteDefinition('POST', '/events/v1/scan/claim/:winnerId', ScanControler::class, 'claim', MutationResponseMode::MACHINE_API, 'vp.vstupenka'),
+            // T3 (docs/vp/zadani/T3.md): záznam průchodu testu – jen testovací doména
+            new RouteDefinition('GET', '/events/v1/zaznam-testu', TestRecordControler::class, 'start', null, 'vp.zaznam-testu'),
+            new RouteDefinition('POST', '/events/v1/zaznam-testu/start', TestRecordControler::class, 'begin', MutationResponseMode::BROWSER_FORM, 'vp.zaznam-testu'),
+            new RouteDefinition('POST', '/events/v1/zaznam-testu/stop', TestRecordControler::class, 'stop', MutationResponseMode::BROWSER_FORM, 'vp.zaznam-testu'),
+            new RouteDefinition('POST', '/events/v1/zaznam-testu/udalost', TestRecordControler::class, 'event', MutationResponseMode::INLINE_SAVE, 'vp.zaznam-testu'),
+            new RouteDefinition('GET', '/events/v1/zaznam-testu/prehled', TestRecordControler::class, 'overview', null, 'vp.zaznam-testu'),
+            new RouteDefinition('GET', '/events/v1/zaznam-testu/prehled/:id', TestRecordControler::class, 'detail', null, 'vp.zaznam-testu'),
+            new RouteDefinition('GET', '/events/v1/zaznam-testu/prehled/:id/protokol', TestRecordControler::class, 'markdown', null, 'vp.zaznam-testu'),
+            new RouteDefinition('GET', '/events/v1/zaznam-testu/kroky', TestRecordControler::class, 'xlsx', null, 'vp.zaznam-testu'),
             new RouteDefinition('GET', '/events/v1/admin/scans', ScanControler::class, 'overview', null, 'vp.vstupenka'),
             new RouteDefinition('GET', '/events/v1/admin/scans/csv', ScanControler::class, 'csv', null, 'vp.vstupenka'),
             new RouteDefinition('POST', '/events/v1/admin/scans/deletetest', ScanControler::class, 'deleteTest', MutationResponseMode::BROWSER_FORM, 'vp.vstupenka'),

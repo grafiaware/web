@@ -11,6 +11,7 @@
     <body class="layout">
         <?php include "body/container.php"; ?>
         <?php include "body/scripts.php"; ?>
+        <?= \Application\TestRecord\TestRecordButton::html() /* T3: záznam testu – jen vp.zaznam-testu */ ?>
     </body>
 </html>
 

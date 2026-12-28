@@ -84,5 +84,6 @@
         } else { el.select(); document.execCommand('copy'); done(); }
     });
     </script>
+    <?= \Application\TestRecord\TestRecordButton::html() /* T3: záznam testu – jen vp.zaznam-testu */ ?>
 </body>
 </html>
