@@ -91,6 +91,18 @@ final class RoleGrantPolicyTest extends TestCase
             $p->roleChangeDenial('Spravce', RoleEnum::AUTH_ROLE_GRANTOR, 'spravce', RoleEnum::AUTH_ROLE_GRANTOR, null, self::A9_ROLES));
     }
 
+    /** Vlastní osobní jméno smí grantor zadat; cizí účet jen když smí spravovat jeho roli. */
+    public function testOwnDisplayNameEditableEvenWhenOwnRoleIsNot(): void
+    {
+        $p = new RoleGrantPolicy(true);
+        $this->assertTrue($p->canEditDisplayNameOf('spravce', RoleEnum::AUTH_ROLE_GRANTOR, 'Spravce', RoleEnum::AUTH_ROLE_GRANTOR, self::A9_ROLES));
+        $this->assertFalse($p->canEditRoleOf('spravce', RoleEnum::AUTH_ROLE_GRANTOR, 'spravce', RoleEnum::AUTH_ROLE_GRANTOR, self::A9_ROLES));
+        $this->assertTrue($p->canEditDisplayNameOf('spravce', RoleEnum::AUTH_ROLE_GRANTOR, 'jiny', RoleEnum::VISITOR, self::A9_ROLES));
+        $this->assertFalse($p->canEditDisplayNameOf('eg', RoleEnum::EVENTS_ROLE_GRANTOR, 'editor1', RoleEnum::EDITOR, self::A9_ROLES));
+        $this->assertTrue($p->canEditDisplayNameOf('eg', RoleEnum::EVENTS_ROLE_GRANTOR, 'eg', RoleEnum::EVENTS_ROLE_GRANTOR, self::A9_ROLES));
+        $this->assertFalse($p->canEditDisplayNameOf('vis', RoleEnum::VISITOR, 'vis', RoleEnum::VISITOR, self::A9_ROLES));
+    }
+
     /** Varianta B: auth_role_grantor jmenuje dalšího a ten smí odebrat roli původnímu. */
     public function testAuthGrantorAppointsAndRemovesAnother(): void
     {

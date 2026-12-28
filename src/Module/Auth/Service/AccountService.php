@@ -188,9 +188,17 @@ class AccountService {
         }
         $currentRole = ($credentials['role_fk'] ?? '') === '' ? null : (string) $credentials['role_fk'];
         $allRoles = $this->allRoles();
-        $denial = $this->policy->roleChangeDenial($actorLogin, $actorRole, $targetLogin, $currentRole, null, $allRoles);
-        if ($denial !== null) {
-            throw AccountException::forbidden($denial);
+        $isSelf = mb_strtolower($actorLogin) === mb_strtolower($targetLogin);
+        // Vlastní roli nikdo nemění; osobní jméno vlastního účtu ano (vedlejší údaj).
+        if ($isSelf) {
+            if (!$this->policy->canManageAccounts($actorRole)) {
+                throw AccountException::forbidden('Nemáte oprávnění měnit role účtů.');
+            }
+        } else {
+            $denial = $this->policy->roleChangeDenial($actorLogin, $actorRole, $targetLogin, $currentRole, null, $allRoles);
+            if ($denial !== null) {
+                throw AccountException::forbidden($denial);
+            }
         }
         $registration = $this->registrationDao->get(['login_name_fk' => $targetLogin]);
         $oldEmail = $registration !== null ? trim((string) $registration['email']) : '';
@@ -199,6 +207,9 @@ class AccountService {
         // kontroly před zápisem
         $newEmail = null;
         if ($email !== null && trim($email) !== $oldEmail) {
+            if ($isSelf) {
+                throw AccountException::forbidden('Vlastní e-mail v tabulce účtů měnit nemůžete.');
+            }
             if (!$this->policy->canEditEmail($actorRole)) {
                 throw AccountException::forbidden('E-mail účtů smí měnit jen správce účtů (auth_role_grantor).');
             }
@@ -212,6 +223,9 @@ class AccountService {
         }
         $newRole = null;
         if ($changeRole) {
+            if ($isSelf) {
+                throw AccountException::forbidden('Vlastní roli měnit nemůžete.');
+            }
             $newRole = ($role === null || $role === '') ? null : $role;
             if ($newRole !== null && !in_array($newRole, $allRoles, true)) {
                 throw AccountException::invalid("Role {$newRole} neexistuje.");
@@ -240,6 +254,9 @@ class AccountService {
             $this->accountChangeLog?->record($actorLogin, $targetLogin, $oldEmail === '' ? 'doplnění e-mailu' : 'změna e-mailu');
         }
         if ($displayName !== null) {
+            if (!$this->policy->canEditDisplayNameOf($actorLogin, $actorRole, $targetLogin, $currentRole, $allRoles)) {
+                throw AccountException::forbidden('Osobní jméno tohoto účtu měnit nemůžete.');
+            }
             $before = $this->displayNameService->get($targetLogin);
             $after = $this->displayNameService->set($targetLogin, $displayName);
             if ($before !== $after) {
