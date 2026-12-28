@@ -5,15 +5,19 @@ namespace Auth\Middleware\AuthMail\Controler;
 use Events\Service\Document\DocumentFile;
 use FrontControler\FrontControlerAbstract;
 use Mail\TestMode\MailCaptureStore;
+use Mail\TestMode\MailMailbox;
+use Mail\TestMode\MailMailboxes;
 use Mail\TestMode\MailTestConfig;
+use Mail\TestMode\MailTestException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Status\Model\Enum\FlashSeverityEnum;
 
 /**
  * #201: stránka /authmail – odeslání testovacího e-mailu při přípravě HTML e-mailů auth (registrace, heslo…),
  * aby šlo ověřit zobrazení v reálných poštovních klientech dřív, než se šablona použije.
  * Přístup hlídá OperatorAccess (OperatorArea::authMail), e-mail posílá RegistrationControler::testMail.
- * Schránka zachycených zpráv je jen za stejným přístupem.
+ * Schránky zachycených zpráv (jedna na adresu příjemce) jsou jen za stejným přístupem.
  */
 class AuthMailControler extends FrontControlerAbstract {
 
@@ -31,7 +35,7 @@ class AuthMailControler extends FrontControlerAbstract {
             . $flashes
             . '<p>Odešle šablonu <code>Auth/Middleware/Login/Controler/Messages/testmail.php</code> příjemcům ze skupiny '
             . '<code>testmail.to</code> (MailSettings) – pro kontrolu HTML e-mailu v poštovních klientech.</p>'
-            . '<p><a href="authmail/schranka">Schránka zachycených zpráv</a></p>'
+            . '<p><a href="authmail/schranky">Schránky zachycených zpráv</a></p>'
             . '<form method="POST" action="authmail/v1/testmail">'
             . '<p><label>key1 <input name="key1"></label></p>'
             . '<p><label>key2 <input name="key2"></label></p>'
@@ -42,32 +46,30 @@ class AuthMailControler extends FrontControlerAbstract {
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
 
-    public function mailbox(ServerRequestInterface $request): ResponseInterface {
+    /** Rozcestník: schránky podle adres příjemců s počtem nepřečtených zpráv. */
+    public function mailboxes(ServerRequestInterface $request): ResponseInterface {
         $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
-        $store = $this->store();
         $rows = '';
-        foreach ($store->list() as $item) {
-            $id = (string) ($item['id'] ?? '');
-            $to = $this->formatPairs($item['to'] ?? []);
-            $status = (string) ($item['status'] ?? '');
+        foreach ($this->mailboxList()->all() as $mailbox) {
+            $unread = $mailbox->unreadCount();
+            $label = '<a href="authmail/schranky/' . $e($mailbox->key) . '">' . $e($mailbox->label()) . '</a>';
             $rows .= '<tr>'
-                . '<td>' . $e($item['savedAt'] ?? '') . '</td>'
-                . '<td><a href="authmail/schranka/' . $e($id) . '">' . $e($item['subject'] ?? '') . '</a></td>'
-                . '<td>' . $e($to) . '</td>'
-                . '<td>' . $e($item['mode'] ?? '') . ' / ' . $e($status) . '</td>'
+                . '<td>' . ($unread > 0 ? '<strong>' . $label . '</strong>' : $label) . '</td>'
+                . '<td>' . ($unread > 0 ? '<strong>' . $unread . '</strong>' : '0') . '</td>'
+                . '<td>' . $mailbox->count() . '</td>'
+                . '<td>' . $e($mailbox->messages[0]['savedAt'] ?? '') . '</td>'
                 . '</tr>';
         }
-        if ($rows === '') {
-            $rows = '<tr><td colspan="4">Žádné zachycené zprávy.</td></tr>';
-        }
-        $html = $this->pageStart($request, 'Schránka zachycených zpráv')
+        $html = $this->pageStart($request, 'Schránky zachycených zpráv')
             . $this->testModeBanner()
-            . '<h1>Schránka zachycených zpráv</h1>'
+            . '<h1>Schránky zachycených zpráv</h1>'
             . $this->flashesHtml()
-            . '<p>Zprávy z testovacího režimu. Nejsou v document root a přílohy jdou stáhnout jen po přihlášení operátora.</p>'
+            . '<p>Každá adresa příjemce (To, CC i BCC) má vlastní schránku. Zpráva pro více příjemců je ve schránce každého z nich. '
+            . 'Zprávy nejsou v document root a přílohy jdou stáhnout jen po přihlášení operátora.</p>'
             . '<table border="1" cellpadding="6" cellspacing="0"><thead><tr>'
-            . '<th>Čas</th><th>Předmět</th><th>Původní To</th><th>Režim</th></tr></thead><tbody>'
-            . $rows . '</tbody></table>'
+            . '<th>Schránka</th><th>Nepřečtené</th><th>Celkem</th><th>Poslední zpráva</th></tr></thead><tbody>'
+            . ($rows !== '' ? $rows : '<tr><td colspan="4">Žádné zachycené zprávy.</td></tr>')
+            . '</tbody></table>'
             . '<form method="POST" action="authmail/v1/schranka/smazat-vse" style="margin-top:1em;">'
             . '<button type="submit">Smazat všechny zachycené zprávy</button></form>'
             . '<p><a href="authmail">Zpět na /authmail</a></p>'
@@ -75,15 +77,51 @@ class AuthMailControler extends FrontControlerAbstract {
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
 
-    public function mailboxMessage(ServerRequestInterface $request, $id): ResponseInterface {
+    /** Dřívější adresa společné schránky. */
+    public function mailboxesRedirect(ServerRequestInterface $request): ResponseInterface {
+        return $this->createResponseRedirectSeeOther($request, 'authmail/schranky');
+    }
+
+    public function mailbox(ServerRequestInterface $request, $mailbox): ResponseInterface {
+        $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
+        $box = $this->mailboxList()->get((string) $mailbox);
+        if ($box === null) {
+            return $this->mailboxNotFound($request, 'Schránka neexistuje nebo v ní už není žádná zpráva.');
+        }
+        $rows = '';
+        foreach ($box->messages as $item) {
+            $id = (string) ($item['id'] ?? '');
+            $link = '<a href="authmail/schranky/' . $e($box->key) . '/' . $e($id) . '">' . $e($this->subject($item)) . '</a>';
+            $rows .= '<tr>'
+                . '<td>' . $this->readForm($box, $item, 'seznam') . '</td>'
+                . '<td>' . $e($item['savedAt'] ?? '') . '</td>'
+                . '<td>' . ($item['read'] ? $link : '<strong>' . $link . '</strong>') . '</td>'
+                . '<td>' . $e($this->formatPairs($item['to'] ?? [])) . '</td>'
+                . '<td>' . $e($item['mode'] ?? '') . ' / ' . $e($item['status'] ?? '') . '</td>'
+                . '</tr>';
+        }
+        $html = $this->pageStart($request, 'Schránka ' . $box->label())
+            . $this->testModeBanner()
+            . '<p><a href="authmail/schranky">Zpět na schránky</a></p>'
+            . '<h1>Schránka: ' . $e($box->label()) . '</h1>'
+            . $this->flashesHtml()
+            . '<p>Nepřečtené: <strong>' . $box->unreadCount() . '</strong> z ' . $box->count() . '. '
+            . 'Otevření zprávy stav nemění, platí jen zaškrtnutí „zpráva přečtena“ v této schránce.</p>'
+            . '<table border="1" cellpadding="6" cellspacing="0"><thead><tr>'
+            . '<th>Přečteno</th><th>Čas</th><th>Předmět</th><th>Původní To</th><th>Režim</th></tr></thead><tbody>'
+            . $rows . '</tbody></table>'
+            . '</body></html>';
+        return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
+    }
+
+    public function mailboxMessage(ServerRequestInterface $request, $mailbox, $id): ResponseInterface {
         $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
         $id = (string) $id;
         $store = $this->store();
-        $meta = $store->get($id);
+        $box = $this->mailboxList()->get((string) $mailbox);
+        $meta = $box?->message($id);
         if ($meta === null) {
-            return $this->createStringOKResponse($this->pageStart($request, 'Zpráva nenalezena')
-                . '<p>Zpráva neexistuje.</p><p><a href="authmail/schranka">Zpět</a></p></body></html>')
-                ->withStatus(404);
+            return $this->mailboxNotFound($request, 'Zpráva v této schránce neexistuje.');
         }
         $htmlBody = $store->html($id) ?? '';
         $attachments = '';
@@ -96,10 +134,12 @@ class AuthMailControler extends FrontControlerAbstract {
             $attachments = '<li>žádné</li>';
         }
         $reason = (string) ($meta['refuseReason'] ?? '');
-        $html = $this->pageStart($request, (string) ($meta['subject'] ?? 'Zpráva'))
+        $html = $this->pageStart($request, $this->subject($meta))
             . $this->testModeBanner()
-            . '<p><a href="authmail/schranka">Zpět na seznam</a></p>'
-            . '<h1>' . $e($meta['subject'] ?? '') . '</h1>'
+            . '<p><a href="authmail/schranky">Schránky</a> / <a href="authmail/schranky/' . $e($box->key) . '">' . $e($box->label()) . '</a></p>'
+            . '<h1>' . $e($this->subject($meta)) . '</h1>'
+            . $this->flashesHtml()
+            . $this->readForm($box, $meta, 'zprava')
             . '<p>Čas: ' . $e($meta['savedAt'] ?? '') . '<br>'
             . 'Stav: ' . $e($meta['status'] ?? '') . ($reason !== '' ? ' – ' . $e($reason) : '') . '<br>'
             . 'From: ' . $e($this->formatPairs(isset($meta['from'][0]) ? [$meta['from']] : [])) . '<br>'
@@ -114,7 +154,8 @@ class AuthMailControler extends FrontControlerAbstract {
             . '<pre style="white-space:pre-wrap;border:1px solid #ccc;padding:8px;">' . $e($htmlBody) . '</pre>'
             . '<h2>Přílohy</h2><ul>' . $attachments . '</ul>'
             . '<form method="POST" action="authmail/v1/schranka/' . $e($id) . '/smazat">'
-            . '<button type="submit">Smazat tuto zprávu</button></form>'
+            . '<input type="hidden" name="schranka" value="' . $e($box->key) . '">'
+            . '<button type="submit">Smazat tuto zprávu ze všech schránek</button></form>'
             . '</body></html>';
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
@@ -147,20 +188,66 @@ class AuthMailControler extends FrontControlerAbstract {
             ->withHeader('Cache-Control', 'private, no-store');
     }
 
+    /** Stav přečtení určuje jen odeslaný checkbox; nezaškrtnutý prohlížeč neposílá. */
+    public function mailboxRead(ServerRequestInterface $request, $mailbox, $id): ResponseInterface {
+        $body = (array) $request->getParsedBody();
+        $read = isset($body['precteno']);
+        try {
+            if (!$this->mailboxList()->setRead((string) $mailbox, (string) $id, $read)) {
+                $this->addFlashMessage('Zpráva v této schránce neexistuje.', FlashSeverityEnum::WARNING);
+                return $this->createResponseRedirectSeeOther($request, 'authmail/schranky');
+            }
+            $this->addFlashMessage($read ? 'Zpráva označena jako přečtená.' : 'Zpráva označena jako nepřečtená.');
+        } catch (MailTestException $e) {
+            $this->addFlashMessage($e->getMessage(), FlashSeverityEnum::WARNING);
+        }
+        return $this->createResponseRedirectSeeOther($request, 'authmail/schranky/' . $mailbox
+            . (($body['zpet'] ?? '') === 'zprava' ? '/' . $id : ''));
+    }
+
     public function mailboxDelete(ServerRequestInterface $request, $id): ResponseInterface {
         $this->store()->delete((string) $id);
-        $this->addFlashMessage('Zachycená zpráva smazána.');
-        return $this->createResponseRedirectSeeOther($request, 'authmail/schranka');
+        $this->addFlashMessage('Zachycená zpráva smazána ze všech schránek.');
+        $key = (string) (((array) $request->getParsedBody())['schranka'] ?? '');
+        $box = $this->mailboxList()->get($key);
+        return $this->createResponseRedirectSeeOther($request, 'authmail/schranky' . ($box !== null ? '/' . $box->key : ''));
     }
 
     public function mailboxDeleteAll(ServerRequestInterface $request): ResponseInterface {
         $this->store()->deleteAll();
         $this->addFlashMessage('Všechny zachycené zprávy smazány.');
-        return $this->createResponseRedirectSeeOther($request, 'authmail/schranka');
+        return $this->createResponseRedirectSeeOther($request, 'authmail/schranky');
     }
 
-    private function store(): MailCaptureStore {
+    protected function store(): MailCaptureStore {
         return MailCaptureStore::fromConfig(MailTestConfig::fromLocalFile());
+    }
+
+    private function mailboxList(): MailMailboxes {
+        return new MailMailboxes($this->store());
+    }
+
+    /** @param array<string, mixed> $message */
+    private function readForm(MailMailbox $mailbox, array $message, string $back): string {
+        $e = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
+        return '<form method="POST" action="authmail/v1/schranky/' . $e($mailbox->key) . '/' . $e($message['id'] ?? '') . '/precteno">'
+            . '<input type="hidden" name="zpet" value="' . $e($back) . '">'
+            . '<label><input type="checkbox" name="precteno" value="1" autocomplete="off"' . ($message['read'] ? ' checked' : '')
+            . ' onchange="this.form.submit()"> zpráva přečtena</label>'
+            . '<noscript> <button type="submit">Uložit</button></noscript></form>';
+    }
+
+    private function mailboxNotFound(ServerRequestInterface $request, string $message): ResponseInterface {
+        return $this->createStringOKResponse($this->pageStart($request, 'Nenalezeno')
+            . '<p>' . htmlspecialchars($message, ENT_QUOTES) . '</p>'
+            . '<p><a href="authmail/schranky">Zpět na schránky</a></p></body></html>')
+            ->withStatus(404)->withHeader('Cache-Control', 'no-store');
+    }
+
+    /** @param array<string, mixed> $message */
+    private function subject(array $message): string {
+        $subject = trim((string) ($message['subject'] ?? ''));
+        return $subject === '' ? '(bez předmětu)' : $subject;
     }
 
     private function testModeBanner(): string {
