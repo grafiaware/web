@@ -28,6 +28,8 @@ use Build\Middleware\Build\Build;
 use Firewall\Middleware\OperatorAccess\OperatorAccess;
 use Firewall\Middleware\OperatorAccess\OperatorArea;
 use Auth\Middleware\AuthMail\AuthMail;
+use Firewall\Middleware\AuthMailAccess\AuthMailAccess;
+use Sendmail\Middleware\Sendmail\Sendmail;
 use Build\Middleware\MigrationDrift\MigrationDriftMiddleware;
 use ResponseTime\Middleware\ResponseTime;
 use Consent\Middleware\ConsentLogger\ConsentLogger;
@@ -122,16 +124,27 @@ class SelectorItems {
                     new Redactor(),
                 ];
             },
-            '/authmail' =>     // #201: e-maily (testovací e-mail auth, kampaně – dřív /sendmail), přístup jako /build (ADR 003); musí být před '/auth' (Selector: první shoda prefixu)
+            '/authmail' =>     // testovací e-mail auth a schránky; musí být před '/auth' (Selector: první shoda prefixu)
             function () {
                 return [
                     new TestRecordMiddleware(),
                     new SecurityStatus(),
                     new FlashStatus(),
                     new PresentationStatus(),
-                    new OperatorAccess(OperatorArea::authMail()),
+                    new AuthMailAccess(),
                     new UnlockStatus(),
                     new AuthMail(),
+                ];
+            },
+            '/sendmail' =>     // kampaně; přístup OperatorAccess (build_operator / global_build_operator), bez supervisora
+            function () {
+                return [
+                    new SecurityStatus(),
+                    new FlashStatus(),
+                    new PresentationStatus(),
+                    new OperatorAccess(OperatorArea::sendMail()),
+                    new UnlockStatus(),
+                    new Sendmail(),
                 ];
             },
             '/auth' =>

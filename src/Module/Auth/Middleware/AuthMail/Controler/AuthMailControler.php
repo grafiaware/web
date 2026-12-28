@@ -3,6 +3,8 @@
 namespace Auth\Middleware\AuthMail\Controler;
 
 use Events\Service\Document\DocumentFile;
+use Firewall\Middleware\AuthMailAccess\AuthMailAccess;
+use Firewall\Middleware\AuthMailAccess\AuthMailAccessPolicy;
 use FrontControler\FrontControlerAbstract;
 use Mail\TestMode\MailCaptureStore;
 use Mail\TestMode\MailMailbox;
@@ -16,8 +18,9 @@ use Status\Model\Enum\FlashSeverityEnum;
 /**
  * #201: stránka /authmail – odeslání testovacího e-mailu při přípravě HTML e-mailů auth (registrace, heslo…),
  * aby šlo ověřit zobrazení v reálných poštovních klientech dřív, než se šablona použije.
- * Přístup hlídá OperatorAccess (OperatorArea::authMail), e-mail posílá RegistrationControler::testMail.
- * Schránky zachycených zpráv (jedna na adresu příjemce) jsou jen za stejným přístupem.
+ * Přístup hlídá AuthMailAccess: operátor (role build_operator / global_build_operator),
+ * při zapnutém testovacím režimu i účet testera (jen čtení a označení přečtení).
+ * E-mail posílá RegistrationControler::testMail. Kampaně jsou na /sendmail.
  */
 class AuthMailControler extends FrontControlerAbstract {
 
@@ -36,12 +39,14 @@ class AuthMailControler extends FrontControlerAbstract {
             . '<p>Odešle šablonu <code>Auth/Middleware/Login/Controler/Messages/testmail.php</code> příjemcům ze skupiny '
             . '<code>testmail.to</code> (MailSettings) – pro kontrolu HTML e-mailu v poštovních klientech.</p>'
             . '<p><a href="authmail/schranky">Schránky zachycených zpráv</a></p>'
-            . '<form method="POST" action="authmail/v1/testmail">'
-            . '<p><label>key1 <input name="key1"></label></p>'
-            . '<p><label>key2 <input name="key2"></label></p>'
-            . '<p><button type="submit">Odeslat testovací e-mail</button></p>'
-            . '</form>'
-            . '<form method="POST" action="authmail/logout"><p><button type="submit">Odhlásit</button></p></form>'
+            . ($this->isOperator($request)
+                ? '<form method="POST" action="authmail/v1/testmail">'
+                    . '<p><label>key1 <input name="key1"></label></p>'
+                    . '<p><label>key2 <input name="key2"></label></p>'
+                    . '<p><button type="submit">Odeslat testovací e-mail</button></p>'
+                    . '</form>'
+                    . '<form method="POST" action="authmail/logout"><p><button type="submit">Odhlásit</button></p></form>'
+                : '<p>Účet testera smí schránky číst a označit zprávu za přečtenou. Mazání a odeslání testovacího e-mailu patří operátorovi.</p>')
             . '</body></html>';
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
@@ -70,8 +75,10 @@ class AuthMailControler extends FrontControlerAbstract {
             . '<th>Schránka</th><th>Nepřečtené</th><th>Celkem</th><th>Poslední zpráva</th></tr></thead><tbody>'
             . ($rows !== '' ? $rows : '<tr><td colspan="4">Žádné zachycené zprávy.</td></tr>')
             . '</tbody></table>'
-            . '<form method="POST" action="authmail/v1/schranka/smazat-vse" style="margin-top:1em;">'
-            . '<button type="submit">Smazat všechny zachycené zprávy</button></form>'
+            . ($this->isOperator($request)
+                ? '<form method="POST" action="authmail/v1/schranka/smazat-vse" style="margin-top:1em;">'
+                    . '<button type="submit">Smazat všechny zachycené zprávy</button></form>'
+                : '')
             . '<p><a href="authmail">Zpět na /authmail</a></p>'
             . '</body></html>';
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
@@ -153,9 +160,11 @@ class AuthMailControler extends FrontControlerAbstract {
             . '<h2>Zdroj HTML</h2>'
             . '<pre style="white-space:pre-wrap;border:1px solid #ccc;padding:8px;">' . $e($htmlBody) . '</pre>'
             . '<h2>Přílohy</h2><ul>' . $attachments . '</ul>'
-            . '<form method="POST" action="authmail/v1/schranka/' . $e($id) . '/smazat">'
-            . '<input type="hidden" name="schranka" value="' . $e($box->key) . '">'
-            . '<button type="submit">Smazat tuto zprávu ze všech schránek</button></form>'
+            . ($this->isOperator($request)
+                ? '<form method="POST" action="authmail/v1/schranka/' . $e($id) . '/smazat">'
+                    . '<input type="hidden" name="schranka" value="' . $e($box->key) . '">'
+                    . '<button type="submit">Smazat tuto zprávu ze všech schránek</button></form>'
+                : '')
             . '</body></html>';
         return $this->createStringOKResponse($html)->withHeader('Cache-Control', 'no-store');
     }
@@ -221,6 +230,11 @@ class AuthMailControler extends FrontControlerAbstract {
 
     protected function store(): MailCaptureStore {
         return MailCaptureStore::fromConfig(MailTestConfig::fromLocalFile());
+    }
+
+    /** Operátor (výchozí, i bez atributu z testů kontroleru). Tester vidí schránky bez mazání a testmailu. */
+    private function isOperator(ServerRequestInterface $request): bool {
+        return $request->getAttribute(AuthMailAccess::ACCESS_ATTRIBUTE) !== AuthMailAccessPolicy::ACCESS_TESTER;
     }
 
     private function mailboxList(): MailMailboxes {

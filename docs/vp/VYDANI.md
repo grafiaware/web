@@ -22,7 +22,8 @@ Zásady:
   `build_operator`. Supervisor k `/build` přístup nemá.
 - Na produkčním serveru (i na testovací subdoméně) Build panel nenabízí ničivé akce (`dropdb`, `droptables`, `dropusers`,
   `import`, `make`, `convert` – 403). Data nových databází se nahrávají dumpem, ne z Build panelu.
-  Odesílání e-mailů lze ověřit na `/authmail` (testovací e-mail, přihlášení stejné jako `/build`; #201).
+  Odesílání e-mailů lze ověřit na `/authmail` (testovací e-mail, přihlášení stejné jako `/build`).
+  Kampaně jsou na `/sendmail` (stejný operátorský přístup, bez supervisora).
 
 ## 1. Podmínka zahájení
 
@@ -98,7 +99,8 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily na testovací kopii: zapnout `app/Site/NajdiSi/ConfigurationMail.local.php` (výchozí režim `capture`,
-      prohlížeč `/authmail/schranky`). Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
+      prohlížeč `/authmail/schranky`; testerům lze dát účet `testerLoginName` / `testerPasswordHash`).
+      Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
       Před kontrolou klienta přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
       Na produkční složce webu musí testovací režim zůstat vypnutý (soubor chybí nebo `'enabled' => false`).
 

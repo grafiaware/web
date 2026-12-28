@@ -71,7 +71,8 @@ final class DeployCompositionTest extends TestCase {
         $this->assertContains('/authmail', $prefixes);
         $this->assertLessThan(array_search('/auth', $prefixes, true), array_search('/authmail', $prefixes, true));
         $this->assertContains('authmail', DeployComposition::forSite('NajdiSi')->apiModuleIds());
-        $this->assertNotContains('/sendmail', $prefixes, 'sendmail nahrazen authmail');
+        $this->assertContains('/sendmail', $prefixes);
+        $this->assertContains('sendmail', DeployComposition::forSite('NajdiSi')->apiModuleIds());
     }
 
     public function testInfraPrefixesAlwaysPresent(): void {
