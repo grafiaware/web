@@ -17,8 +17,9 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * #201: stack /authmail – e-maily: testovací e-mail šablon auth, kampaně (dřív stack /sendmail).
- * Přístup hlídá OperatorAccess před tímto middleware. Kontejner mail + auth, bez statických šablon.
+ * Stack /authmail – testovací e-mail šablon auth a schránky zachycených zpráv.
+ * Kampaně jsou na stacku /sendmail. Přístup hlídá AuthMailAccess před tímto middleware.
+ * Kontejner mail + auth, bez statických šablon.
  */
 class AuthMail extends AppMiddlewareAbstract implements MiddlewareInterface {
 

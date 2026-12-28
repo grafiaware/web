@@ -98,7 +98,7 @@ final class DeployComposition {
         return [
             ConfigSchema::MODULE_WEB => ['/', '/web', '/consent'],
             ConfigSchema::MODULE_RED => ['/red'],
-            ConfigSchema::MODULE_AUTH => ['/auth', '/authmail'],
+            ConfigSchema::MODULE_AUTH => ['/auth', '/authmail', '/sendmail'],
             ConfigSchema::MODULE_EVENTS => ['/events'],
             ConfigSchema::MODULE_BUILD => ['/build'],
             // budoucí příklad:
@@ -109,7 +109,7 @@ final class DeployComposition {
 
     /**
      * Konfigurační modul → API katalog id ({@see ModuleRouteCatalogs}).
-     * Consent jede s web; authmail (e-maily, dřív sendmail) s auth.
+     * Consent jede s web; authmail a sendmail s auth.
      *
      * @return array<string, list<string>>
      */
@@ -125,6 +125,7 @@ final class DeployComposition {
             ConfigSchema::MODULE_AUTH => [
                 ModuleRouteCatalogs::AUTH,
                 ModuleRouteCatalogs::AUTHMAIL,
+                ModuleRouteCatalogs::SENDMAIL,
             ],
             ConfigSchema::MODULE_EVENTS => [
                 ModuleRouteCatalogs::EVENTS,

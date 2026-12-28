@@ -4,6 +4,7 @@ namespace Application\Api;
 
 use Application\Api\Catalog\AuthRouteCatalog;
 use Application\Api\Catalog\AuthMailRouteCatalog;
+use Application\Api\Catalog\SendmailRouteCatalog;
 use Application\Api\Catalog\BuildRouteCatalog;
 use Application\Api\Catalog\ConsentRouteCatalog;
 use Application\Api\Catalog\EventsRouteCatalog;
@@ -21,6 +22,7 @@ final class ModuleRouteCatalogs {
 
     public const AUTH = 'auth';
     public const AUTHMAIL = 'authmail';
+    public const SENDMAIL = 'sendmail';
     public const WEB = 'web';
     public const RED = 'red';
     public const EVENTS = 'events';
@@ -39,6 +41,7 @@ final class ModuleRouteCatalogs {
         return [
             self::AUTH => AuthRouteCatalog::class,
             self::AUTHMAIL => AuthMailRouteCatalog::class,
+            self::SENDMAIL => SendmailRouteCatalog::class,
             self::WEB => WebRouteCatalog::class,
             self::RED => RedRouteCatalog::class,
             self::EVENTS => EventsRouteCatalog::class,
