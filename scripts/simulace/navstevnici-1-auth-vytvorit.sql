@@ -9,7 +9,12 @@
 SET @pocet = 200;                         -- 1 až 999
 SET @domena = 'example.test';             -- e-mail: sim.navstevnik.001@<domena>
 SET @se_souhlasem = 1;                    -- 1 = souhlas C1 udělen, 0 = bez souhlasu
-SET @verze_souhlasu = '2027-01-v1';       -- ConfigurationConsent: purposes.visitor_data.version (musí sedět, jinak „nové podmínky“)
+-- @verze_souhlasu = verze souhlasu C1, krok 1 (purpose 'visitor_data' = ConsentConfig::VISITOR_DATA – souhlas se zpracováním
+--                    osobních údajů po registraci a při přihlášení). Hodnota je v app/Site/NajdiSi/ConfigurationConsent.php,
+--                    consentTexts() → 'purposes' → 'visitor_data' → 'version' (k 28. 12. 2026 '2027-01-v1').
+--                    Musí souhlasit přesně, jinak web návštěvníka po přihlášení vyzve k souhlasu s „novými podmínkami“
+--                    a firmy na stánku jeho údaje neuvidí. Musí být stejná v obou skriptech (auth i events).
+SET @verze_souhlasu = '2027-01-v1';
 
 DROP TEMPORARY TABLE IF EXISTS sim_n;
 CREATE TEMPORARY TABLE sim_n (n INT NOT NULL PRIMARY KEY, login VARCHAR(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL, email VARCHAR(100) NOT NULL);

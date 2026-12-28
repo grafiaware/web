@@ -10,9 +10,20 @@
 
 SET @pocet = 200;
 SET @se_souhlasem = 1;
+-- @verze_souhlasu = verze souhlasu C1, krok 1 (purpose 'visitor_data' = ConsentConfig::VISITOR_DATA – souhlas se zpracováním
+--                    osobních údajů po registraci a při přihlášení). Hodnota je v app/Site/NajdiSi/ConfigurationConsent.php,
+--                    consentTexts() → 'purposes' → 'visitor_data' → 'version' (k 28. 12. 2026 '2027-01-v1').
+--                    Musí souhlasit přesně, jinak web návštěvníka po přihlášení vyzve k souhlasu s „novými podmínkami“
+--                    a firmy na stánku jeho údaje neuvidí. Musí být stejná v obou skriptech (auth i events).
 SET @verze_souhlasu = '2027-01-v1';
-SET @losovani_id = NULL;                  -- id losování (Administrace → Losování), NULL = nezapojovat
-SET @los_platny_dnes = 1;                 -- 1 = vydaný los platný dnes do 23:59 (bez skenu u vchodu)
+-- @losovani_id = lottery.id losování, do kterého se návštěvníci zapojí (DB events, tabulka lottery; zjistíte dotazem
+--                 SELECT id, name, test FROM lottery; nebo z adresy nastavení losování events/v1/lottery/<id>).
+--                 Losování může být ostré i zkušební (skript zapojí návštěvníky přímo, bez ankety).
+--                 NULL = návštěvníky do losování nezapojovat.
+SET @losovani_id = NULL;
+-- @los_platny_dnes = 1: návštěvníci mají vydaný los platný dnes 0:00–23:59 (jako po skenu u vchodu), takže se losuje
+--                   i bez skenování; 0 = jen zapojení, los vydá až obsluha skenem.
+SET @los_platny_dnes = 1;
 
 DROP TEMPORARY TABLE IF EXISTS sim_n;
 CREATE TEMPORARY TABLE sim_n (n INT NOT NULL PRIMARY KEY, login VARCHAR(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL);
