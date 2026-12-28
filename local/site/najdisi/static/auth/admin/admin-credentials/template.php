@@ -133,7 +133,8 @@ if ($pageAllowed) {
                         'roleEditable' => $roleEditable,
                         'grantableRoles' => $allowedRoles,
                         'emailEditable' => $roleEditable && $origin !== AccountOrigin::SELF && $policy->canEditEmail($userRole),
-                        'displayNameEditable' => $roleEditable && $displayNameEnabled,
+                        'displayNameEditable' => $displayNameEnabled
+                                && $policy->canEditDisplayNameOf($userLogin, $userRole, $login, $entity->getRoleFk(), $allRoleNames),
                         'displayName' => $profiles[$login]['displayName'] ?? '',
                     ];
                 }
