@@ -1,0 +1,44 @@
+# Simulace veletrhu – pomocné skripty
+
+Jen pro testovací doménu, ne pro produkci. Všechny skripty běží na MySQL 8 i MariaDB 10.2+.
+
+## Sada testovacích návštěvníků
+
+Losování, stánky a přehledy potřebují „dav“ registrovaných návštěvníků. Skripty založí účty `sim_navstevnik_001` …
+(výchozí 200) s rolí `visitor`, bez hesla, s potvrzenou registrací, profilem a volitelně souhlasem C1 a zapojením
+do losování.
+
+Přihlášení za takového návštěvníka (např. výherce v S6):
+1. Přihlášení → „Poslat přihlašovací odkaz“ na `sim.navstevnik.NNN@example.test`.
+2. Otevřít `…/authmail/schranky`, schránku `sim.navstevnik.NNN@example.test` a v ní poslední zprávu; po použití ji zaškrtnout „zpráva přečtena“.
+3. Zkopírovat adresu odkazu a vložit ji do adresního řádku prohlížeče na panelu s už otevřeným webem.
+
+| Pořadí | Skript | DB |
+|---|---|---|
+| 1 | `navstevnici-1-auth-vytvorit.sql` | auth |
+| 2 | `navstevnici-2-events-vytvorit.sql` | events |
+| smazání 1 | `navstevnici-smazat-events.sql` | events |
+| smazání 2 | `navstevnici-smazat-auth.sql` | auth |
+
+Parametry jsou na začátku skriptů (`@pocet`, `@se_souhlasem`, `@verze_souhlasu`, `@losovani_id`, `@los_platny_dnes`).
+
+- **Stejné hodnoty v obou DB:** `@pocet` a `@se_souhlasem` musí být v obou skriptech stejné.
+- **Verze souhlasu:** `@verze_souhlasu` musí odpovídat `ConfigurationConsent` → `purposes.visitor_data.version`.
+- **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id`, nebo další den, aby návštěvníci měli vydaný los platný i ten den (los vydaný nebo prodloužený obsluhou skenem se nemění).
+- **Co smaže mazání:** všechno, co návštěvníci `sim_` během simulace vytvořili (profily, dokumenty, zájmy, skeny, kontakty u stánků, losy, výhry, souhlasy). Ostatní účty se nezmění.
+
+## Losy papírových lístků (návštěvník bez mobilu)
+
+V losování S6 mají být mezi účastníky i papírové anketní lístky (D1c), aby moderátor vyvolal „Lístek č. …“
+a výdej výher naskenoval útržek. Sadu lístků vytvoří organizátor v S0 (aspoň 150), skript jen vydá los na dnešek.
+
+| Skript | DB | Co dělá |
+|---|---|---|
+| `listky-vydat-los.sql` | events | los platný dnes lístkům `@od_cisla` … (výchozí 0101–0150, `@papirovych_listku = 50`) |
+| `listky-zrusit-los.sql` | events | zruší jen tyto losy (`issued_by = 'simulace'`); lístky, skeny a výhry zůstanou |
+
+- Čísla pod `@od_cisla` (0001–0100) zůstávají testerům pro S3 a S8; lístek s už vydaným losem by u vchodu jen ohlásil, že platí.
+- Spustit znovu v každý den, kdy se hraje S6. Los, který mezitím vydala nebo prodloužila obsluha, skript nezmění.
+- Kontrolní výpis: `skript_dnes` menší než `@papirovych_listku` znamená, že sada má méně lístků.
+
+Ověřeno lokálně na MariaDB 10.11 (schéma z migrací): založení, opakované založení (posun platnosti losu na dnešek), smazání se zachováním jiného účtu; losy lístků: vydání, opakované vydání, lístek vydaný obsluhou beze změny, zrušení.

@@ -167,6 +167,7 @@ use Events\Middleware\Events\Controler\Lottery\LotteryModeratorControler;
 use Events\Service\Scan\ScanService;
 use Events\Model\Dao\Scan\VisitorScanDao;
 use Events\Middleware\Events\Controler\Lottery\ScanControler;
+use Events\Middleware\Events\Controler\Lottery\TestRecordControler;
 use Events\Service\Lottery\LotteryService;
 use Events\Middleware\Events\Controler\Reservation\ReservationAdminControler;
 use Events\Middleware\Events\Controler\Reservation\ReservationPublicControler;
@@ -719,6 +720,11 @@ class EventsContainerConfigurator extends ContainerConfiguratorAbstract {
                         $c->get(StatusFlashRepo::class), $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class),
                         $c->get(\Events\Service\Stand\StandContactService::class), $c->get(\Events\Service\Stand\StandMailer::class),
                         $c->get(AuthLookup::class), $c->get(\Events\Service\Consent\VisitorConsentService::class)))->injectContainer($c);
+            },
+            // T3: záznam průchodu testu (úložiště SQLite přes TestRecordContext)
+            TestRecordControler::class => function(ContainerInterface $c) {
+                return (new TestRecordControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),
+                        $c->get(StatusPresentationRepo::class), $c->get(LotteryService::class)))->injectContainer($c);
             },
             ScanControler::class => function(ContainerInterface $c) {
                 return (new ScanControler($c->get(StatusSecurityRepo::class), $c->get(StatusFlashRepo::class),

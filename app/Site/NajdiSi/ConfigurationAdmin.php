@@ -55,7 +55,7 @@ class ConfigurationAdmin {
                 'events' => [
                     'title' => 'Administrace veletrhu',
                     'roles' => [RoleEnum::EVENTS_ADMINISTRATOR],
-                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh', 'udrzba' => 'Údržba'],
+                    'groups' => ['program' => 'Program', 'firmy' => 'Firmy a zástupci', 'veletrh' => 'Veletrh', 'udrzba' => 'Údržba', 'testovani' => 'Testování'],
                 ],
                 // místo menu Red „menu red admin“
                 'red' => [
@@ -105,6 +105,8 @@ class ConfigurationAdmin {
                 // dříve jen v menu Red „menu events admin“ (zrušeno 27. 12. 2026)
                 'udrzba-firem' => ['title' => 'Údržba firem', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/admin/maintenance/edit companies'],
                 'synchronizace' => ['title' => 'Synchronizace', 'section' => 'events', 'group' => 'udrzba', 'module' => 'events', 'template' => 'events/synchro'],
+                // T3: záznamy průchodů testu (simulace veletrhu) – jen testovací doména
+                'zaznam-testu' => ['title' => 'Záznamy testu', 'section' => 'events', 'group' => 'testovani', 'url' => 'events/v1/zaznam-testu/prehled', 'feature' => 'vp.zaznam-testu'],
                 // Administrace veletrhu – hotové stránky s vlastním kontrolérem
                 'losovani' => ['title' => 'Losování', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/lottery', 'feature' => 'vp.losovani'],
                 'rezervace' => ['title' => 'Rezervace pro školy', 'section' => 'events', 'group' => 'veletrh', 'url' => 'events/v1/reservation', 'feature' => 'vp.rezervace'],

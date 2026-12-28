@@ -248,6 +248,22 @@ class ConfigurationCache {
         return self::$cache['admin'] = $result;
     }
 
+    /**
+     * T3: scénáře a kroky záznamu testu – volitelná třída Site\{Site}\ConfigurationTestRecord::scenarios();
+     * site bez ní vrací prázdné pole.
+     */
+    public static function testRecordScenarios(): array {
+        if (isset(self::$cache['testRecordScenarios'])) {
+            return self::$cache['testRecordScenarios'];
+        }
+        $fqcn = SiteModules::siteNamespace(ActiveSite::name()) . '\\ConfigurationTestRecord';
+        $result = (class_exists($fqcn) && method_exists($fqcn, 'scenarios')) ? $fqcn::scenarios() : [];
+        if (!is_array($result)) {
+            throw new LogicException("$fqcn::scenarios() must return array");
+        }
+        return self::$cache['testRecordScenarios'] = $result;
+    }
+
     public static function api() {
         return self::resolve('api');
     }

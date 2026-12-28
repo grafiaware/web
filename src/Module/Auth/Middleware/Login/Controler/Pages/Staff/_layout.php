@@ -53,5 +53,6 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
             <?php endforeach; ?>
             <?= $body ?>
         </main>
+        <?= \Application\TestRecord\TestRecordButton::html() /* T3: záznam testu – jen vp.zaznam-testu */ ?>
     </body>
 </html>

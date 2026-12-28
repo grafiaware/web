@@ -152,6 +152,7 @@ vždy, bez ohledu na editační přepínač (Petr je projde, zatím zůstávají
 | | | Firmy a zástupci | Firmy, Zástupci firem, Požadované vzdělání |
 | | | Veletrh | Losování, Rezervace pro školy, Přehled skenů, Kontakty ze stánků, Souhlasy návštěvníků\*, Odkazy a zdroje registrací\* |
 | | | Údržba | Údržba firem, Synchronizace |
+| | | Testování | Záznamy testu (T3, `vp.zaznam-testu`, jen testovací doména) |
 | **Administrace obsahu** | red_administrator | Statické stránky | Registr statických stránek (synchronizace statických stránek) |
 
 \* Stránka má vlastní role převzaté z kontroléru:
