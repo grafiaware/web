@@ -20,11 +20,12 @@ Přihlášení za takového návštěvníka (např. výherce v S6):
 | smazání 1 | `navstevnici-smazat-events.sql` | events |
 | smazání 2 | `navstevnici-smazat-auth.sql` | auth |
 
-Parametry jsou na začátku skriptů (`@pocet`, `@se_souhlasem`, `@verze_souhlasu`, `@losovani_id`, `@los_platny_dnes`).
+Parametry jsou na začátku skriptů (`@pocet`, `@se_souhlasem`, `@verze_souhlasu`, `@losovani_id`, `@los_dni`).
 
 - **Stejné hodnoty v obou DB:** `@pocet` a `@se_souhlasem` musí být v obou skriptech stejné.
 - **Verze souhlasu:** `@verze_souhlasu` musí odpovídat `ConfigurationConsent` → `purposes.visitor_data.version`.
-- **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id`, nebo další den, aby návštěvníci měli vydaný los platný i ten den (los vydaný nebo prodloužený obsluhou skenem se nemění).
+- **Los na celé kolo testů:** `@los_dni = 14` vydá los od dneška na 14 dní – návštěvníci hrají ve všech kolech, která si testeři v různé dny vytvoří, a skript se nespouští každý den.
+- **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id` nebo pro další kolo testů (platnost se nastaví znovu od dneška; los vydaný nebo prodloužený obsluhou skenem se nemění).
 - **Co smaže mazání:** všechno, co návštěvníci `sim_` během simulace vytvořili (profily, dokumenty, zájmy, skeny, kontakty u stánků, losy, výhry, souhlasy). Ostatní účty se nezmění.
 
 ## Losy papírových lístků (návštěvník bez mobilu)
@@ -34,11 +35,11 @@ a výdej výher naskenoval útržek. Sadu lístků vytvoří organizátor v S0 (
 
 | Skript | DB | Co dělá |
 |---|---|---|
-| `listky-vydat-los.sql` | events | los platný dnes lístkům `@od_cisla` … (výchozí 0101–0150, `@papirovych_listku = 50`) |
+| `listky-vydat-los.sql` | events | los na `@los_dni` dní lístkům `@od_cisla` … (výchozí 14 dní, 0101–0150, `@papirovych_listku = 50`) |
 | `listky-zrusit-los.sql` | events | zruší jen tyto losy (`issued_by = 'simulace'`); lístky, skeny a výhry zůstanou |
 
 - Čísla pod `@od_cisla` (0001–0100) zůstávají testerům pro S3 a S8; lístek s už vydaným losem by u vchodu jen ohlásil, že platí.
-- Spustit znovu v každý den, kdy se hraje S6. Los, který mezitím vydala nebo prodloužila obsluha, skript nezmění.
-- Kontrolní výpis: `skript_dnes` menší než `@papirovych_listku` znamená, že sada má méně lístků.
+- Spustit jednou na začátku kola testů (po vytvoření sady lístků v S0). Los, který mezitím vydala nebo prodloužila obsluha, skript nezmění.
+- Kontrolní výpis: `skript_platne` menší než `@papirovych_listku` znamená, že sada má méně lístků.
 
 Ověřeno lokálně na MariaDB 10.11 (schéma z migrací): založení, opakované založení (posun platnosti losu na dnešek), smazání se zachováním jiného účtu; losy lístků: vydání, opakované vydání, lístek vydaný obsluhou beze změny, zrušení.

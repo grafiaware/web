@@ -2,10 +2,10 @@
 
 - **Role:** S4 návštěvník (váš účet z S1) na T-B, S5 zástupce vaší firmy (účet z S2) na T-A – dva záznamy průchodu
 - **Zařízení:** T-A, T-B; pro obsluhu v S4.1, S4.5 a S4.7 třetí telefon T-C, nebo na T-A **anonymní okno** (jiné
-  přihlášení než zástupce – v běžném okně by se zástupce odhlásil); kartičky stanovišť Vchod, Infostánek, Výdej výher;
-  jeden papírový lístek z vašeho rozsahu čísel
-- **Předpoklad:** S1, S2 (firma zveřejněná, dvě zveřejněné pozice), S0 (dnešní kolo losování); losy za stánky
-  nastavené na 1 stánek = 1 los
+  přihlášení než zástupce – v běžném okně by se zástupce odhlásil); PC – na obrazovce PDF kartiček stanovišť (Vchod,
+  Infostánek, Výdej výher) a PDF vašich papírových lístků, skenujete z obrazovky
+- **Předpoklad:** S1, S2 (firma zveřejněná, dvě zveřejněné pozice), S0; losy za stánky nastavené na 1 stánek = 1 los.
+  S4.6–S4.7 (výhra) mají smysl jen ve dni, kdy hrajete i S6 – udělejte je po S6, nebo je přeskočte.
 - **Doba:** asi 1 hodina
 
 Scénáře se prochází společně, střídavě: tester drží v jedné ruce telefon návštěvníka a v druhé telefon zástupce.
