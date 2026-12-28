@@ -3,8 +3,10 @@
 - **Role:** zástupce firmy – váš účet `representative`, přiřazený k vaší testovací firmě (každý tester jiná firma)
 - **Zařízení:** T-A nebo PC (úpravy textů jdou lépe na PC; krok S2.8 na telefonu, kterým budete skenovat na stánku)
 - **Předpoklad:** firma vystavovala v minulém ročníku, má vyplněné IČ a pozice z minulého ročníku; v letošním ročníku
-  zatím není (převzetí udělá tester). S1 hotový (váš návštěvník projevil zájem o pozici vaší firmy) – jinak S2.6–S2.7
-  udělejte až po S1.
+  zatím není (převzetí udělá tester).
+- **Pořadí:** S2.1–S2.5 a S2.8 udělejte **před S1** (S1 potřebuje zveřejněnou firmu s pozicemi), S2.6–S2.7 **po S1**
+  (váš návštěvník mezitím projeví zájem o pozici). Po S2.5 a S2.8 záznam ukončete, po S1 zahajte nový záznam
+  scénáře S2 a v panelu vyberte krok S2.6.
 - **Doba:** asi 1 hodina
 
 Situace: Jste personalista firmy, která byla na veletrhu i loni. Organizátor vám dal přístup na web. Máte připravit

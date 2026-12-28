@@ -1,19 +1,26 @@
 # S1 – Návštěvník před veletrhem
 
 - **Role:** návštěvník – nový účet na **vlastní testovací e-mail** testera (dodá Petr; každý tester jiný)
-- **Zařízení:** T-A (telefon); plakát s QR (vytištěný nebo na obrazovce PC), dva soubory v telefonu (fotka nebo PDF
-  životopisu a jeden další dokument, např. certifikát)
-- **Předpoklad:** S0 hotový (losování otevřené); váš účet zástupce je přiřazený k vaší testovací firmě (S2 pak uvidí váš zájem)
+- **Zařízení:** T-A (telefon); PC jako monitor s QR kódem; dva soubory v telefonu (fotka nebo PDF životopisu
+  a jeden další dokument, např. certifikát)
+- **Předpoklad:** S0 hotový (losování otevřené); S2.1–S2.5 hotové – vaše firma je v letošním ročníku zveřejněná
+  s pozicemi (S1.7), S2.6–S2.7 pak uvidí váš zájem
 - **Doba:** asi 1 hodina
 
-Situace: Hledáte práci. Na zastávce jste viděl(a) plakát Veletrhu práce s QR kódem. Chcete se na veletrh připravit
-předem, aby vás firmy našly a abyste mohl(a) vyhrát v losování.
+Situace: Hledáte práci. Na úřadu práce jste na obrazovce viděl(a) QR kód Veletrhu práce. Chcete se na veletrh
+připravit předem, aby vás firmy našly a abyste mohl(a) vyhrát v losování.
+
+## Příprava na PC (nehodnotí se, před zahájením záznamu)
+
+1. Na PC otevřete `<web>/auth/v1/qrimage/register` a dejte prohlížeč na celou obrazovku (F11). PC teď představuje
+   monitor s QR kódem na úřadu nebo v hale.
+2. Pokud jste na T-A přihlášený/á jiným účtem (např. zástupce), odhlaste se.
 
 ## Kroky
 
 | Krok | Cíl | Kontrola | A–E |
 |---|---|---|---|
-| S1.1 | Z plakátu se dostat na registraci a zaregistrovat se svým e-mailem; registraci dokončit. | Jste přihlášený/á (vpravo nahoře kolečko s iniciálami). | |
+| S1.1 | Z QR kódu na obrazovce (PC) se dostat na registraci a zaregistrovat se svým e-mailem; registraci dokončit. | Jste přihlášený/á (vpravo nahoře kolečko s iniciálami). | |
 | S1.2 | Zařídit, abyste se na tomto telefonu nemusel(a) znovu přihlašovat, až přijdete na veletrh. | Při dokončení registrace (nebo přihlášení) jste zaškrtl(a) trvalé přihlášení; po zavření a otevření prohlížeče jste stále přihlášený/á. | |
 | S1.3 | Souhlasit se zpracováním osobních údajů, aby vaše údaje mohly vidět firmy. | Hláška „Děkujeme, souhlas je udělen.“ | |
 | S1.4 | Vyplnit svůj profil uchazeče: jméno, telefon, vzdělání, dovednosti. | Údaje jsou uložené a po obnovení stránky zůstanou. | |
@@ -30,7 +37,7 @@ předem, aby vás firmy našly a abyste mohl(a) vyhrát v losování.
 
 | Krok | Nápověda 1 – kde hledat | Nápověda 2 – postup |
 |---|---|---|
-| S1.1 | QR otevře web s oknem registrace. Potvrzení přijde e-mailem. | Naskenujte QR fotoaparátem → okno **Registrovat se**: E-mail (heslo nepovinné) → **Registrovat**. Pak e-mail v `<web>/authmail/schranky` (pokyn v README: zkopírovat adresu odkazu) → **Dokončit registraci**. |
+| S1.1 | QR otevře web s oknem registrace. Potvrzení přijde e-mailem. | Naskenujte QR na PC fotoaparátem T-A → okno **Registrovat se**: E-mail (heslo nepovinné) → **Registrovat**. Pak e-mail v `<web>/authmail/schranky` (pokyn v README: zkopírovat adresu odkazu) → **Dokončit registraci**. |
 | S1.2 | Volba je na stránce, kde registraci dokončujete, nebo v okně přihlášení. | Před **Dokončit registraci** zaškrtněte „Zůstat přihlášen/a na tomto zařízení“. Když jste ji vynechal(a): odhlásit se, přihlásit odkazem („Poslat přihlašovací odkaz“) a zaškrtnout ji tam. |
 | S1.3 | Stránka souhlasu se ukáže po dokončení registrace; jinak je v profilu. | Zaškrtněte políčko souhlasu → **Souhlasím**. Později: Můj účet (kolečko) → Můj profil → **Souhlas, stánky a losování**. |
 | S1.4 | Profil najdete u svého účtu. | Můj účet → **Můj profil** → **Pracovní údaje a dokumenty** → vyplnit Jméno, Příjmení, Telefon, Vzdělání, kurzy, Pracovní zkušenosti, dovednosti → Uložit. |

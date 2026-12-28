@@ -21,9 +21,11 @@ SET @verze_souhlasu = '2027-01-v1';
 --                 Losování může být ostré i zkušební (skript zapojí návštěvníky přímo, bez ankety).
 --                 NULL = návštěvníky do losování nezapojovat.
 SET @losovani_id = NULL;
--- @los_platny_dnes = 1: návštěvníci mají vydaný los platný dnes 0:00–23:59 (jako po skenu u vchodu), takže se losuje
---                   i bez skenování; 0 = jen zapojení, los vydá až obsluha skenem.
-SET @los_platny_dnes = 1;
+-- @los_dni = na kolik dní vydat los (od dneška 0:00 do posledního dne 23:59), jako po skenu u vchodu – návštěvníci
+--            hrají ve všech kolech v tomto období a skript není třeba spouštět každý den. Výchozí 14 = celé kolo
+--            testů z domova (testeři v různé dny). Losování bere účastníky podle času kola v platnosti losu.
+--            0 = jen zapojení, los vydá až obsluha skenem.
+SET @los_dni = 14;
 
 DROP TEMPORARY TABLE IF EXISTS sim_n;
 CREATE TEMPORARY TABLE sim_n (n INT NOT NULL PRIMARY KEY, login VARCHAR(50) CHARACTER SET utf8mb3 COLLATE utf8mb3_general_ci NOT NULL);
@@ -61,18 +63,18 @@ INSERT INTO visitor_consent_event (login_login_name_fk, purpose, version, action
   WHERE @se_souhlasem = 1
     AND NOT EXISTS (SELECT 1 FROM visitor_consent_event e WHERE e.login_login_name_fk = s.login AND e.purpose = 'visitor_data');
 
--- losování: los za zapojení (jako LotteryService::join, bez ankety) a vydaný los na dnešek
+-- losování: los za zapojení (jako LotteryService::join, bez ankety) a vydaný los na @los_dni dní
 INSERT IGNORE INTO lottery_ticket (lottery_id_fk, login_login_name_fk, reason)
   SELECT @losovani_id, login, 'registrace' FROM sim_n WHERE @losovani_id IS NOT NULL;
 
--- opakované spuštění další den posune platnost na ten den; los, který mezitím vydala nebo prodloužila obsluha
+-- opakované spuštění nastaví platnost znovu od dneška; los, který mezitím vydala nebo prodloužila obsluha
 -- skenem (issued_by <> 'simulace'), se nemění
 INSERT INTO lottery_presence (lottery_id_fk, login_login_name_fk, issued, issued_by, eligible_from, valid_until)
-  SELECT @losovani_id, login, NOW(), 'simulace', CONCAT(CURDATE(), ' 00:00:00'), CONCAT(CURDATE(), ' 23:59:59')
-  FROM sim_n WHERE @losovani_id IS NOT NULL AND @los_platny_dnes = 1
+  SELECT @losovani_id, login, NOW(), 'simulace', CONCAT(CURDATE(), ' 00:00:00'), CONCAT(DATE_ADD(CURDATE(), INTERVAL @los_dni - 1 DAY), ' 23:59:59')
+  FROM sim_n WHERE @losovani_id IS NOT NULL AND @los_dni > 0
   ON DUPLICATE KEY UPDATE
     eligible_from = IF(issued_by = 'simulace', CONCAT(CURDATE(), ' 00:00:00'), eligible_from),
-    valid_until = IF(issued_by = 'simulace', CONCAT(CURDATE(), ' 23:59:59'), valid_until);
+    valid_until = IF(issued_by = 'simulace', CONCAT(DATE_ADD(CURDATE(), INTERVAL @los_dni - 1 DAY), ' 23:59:59'), valid_until);
 
 SELECT (SELECT COUNT(*) FROM visitor_profile WHERE login_login_name LIKE 'sim\_navstevnik\_%') AS profilu_sim,
        (SELECT COUNT(*) FROM lottery_ticket WHERE login_login_name_fk LIKE 'sim\_navstevnik\_%') AS losu_sim,
