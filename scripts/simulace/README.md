@@ -10,7 +10,7 @@ do losování.
 
 Přihlášení za takového návštěvníka (např. výherce v S6):
 1. Přihlášení → „Poslat přihlašovací odkaz“ na `sim.navstevnik.NNN@example.test`.
-2. Otevřít `…/authmail/schranka` a najít e-mail.
+2. Otevřít `…/authmail/schranky`, schránku `sim.navstevnik.NNN@example.test` a v ní poslední zprávu; po použití ji zaškrtnout „zpráva přečtena“.
 3. Zkopírovat adresu odkazu a vložit ji do adresního řádku prohlížeče na panelu s už otevřeným webem.
 
 | Pořadí | Skript | DB |
