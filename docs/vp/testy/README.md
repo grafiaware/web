@@ -20,6 +20,8 @@ název `<kódy balíků>-test-<co se testuje>.md`.
 
 Vyplněné protokoly z proběhlých testů: [protokoly/](protokoly/README.md).
 
+Simulace veletrhu (testeři s telefony, hodnotí se, jak se v aplikaci vyznají): [simulace/](simulace/README.md).
+
 ## Celý test nad `master-vp` s postupným zapínáním přepínačů
 
 Scénáře jsou seřazené tak, aby šel celý `master-vp` otestovat znovu od začátku: začne se se vším vypnutým
