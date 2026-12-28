@@ -3,7 +3,8 @@
 namespace Mail\TestMode;
 
 /**
- * Souborové úložiště zachycených zpráv. Jedna zpráva = složka s meta.json, body.html a přílohami att-N.
+ * Souborové úložiště zachycených zpráv. Jedna zpráva = složka s meta.json, body.html a přílohami att-N,
+ * po označení „zpráva přečtena“ také read.json (klíče schránek, ve kterých je zpráva přečtená).
  * Cestu z URL nečte: identifikátor musí být 32 hex znaků a hledá se jen uvnitř úložiště.
  */
 final class MailCaptureStore {
@@ -153,6 +154,52 @@ final class MailCaptureStore {
         return null;
     }
 
+    /**
+     * Schránky, ve kterých je zpráva označená jako přečtená. Bez read.json je nepřečtená všude.
+     *
+     * @return list<string>
+     */
+    public function readMailboxKeys(string $id): array {
+        if (!$this->isSafeId($id)) {
+            return [];
+        }
+        $file = $this->messageDir($id) . '/read.json';
+        $raw = is_file($file) ? file_get_contents($file) : false;
+        return $raw === false ? [] : self::decodeKeys($raw);
+    }
+
+    /**
+     * Uloží stav přečtení zprávy v jedné schránce. Zámek chrání souběžné označení téže zprávy v jiné schránce.
+     *
+     * @return bool false = zpráva neexistuje
+     */
+    public function setRead(string $id, string $mailboxKey, bool $read): bool {
+        if ($this->get($id) === null) {
+            return false;
+        }
+        $file = $this->messageDir($id) . '/read.json';
+        $handle = @fopen($file, 'c+');
+        if ($handle === false) {
+            throw new MailTestException('Stav přečtení nelze uložit.');
+        }
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                throw new MailTestException('Stav přečtení nelze uložit.');
+            }
+            $keys = array_diff(self::decodeKeys((string) stream_get_contents($handle)), [$mailboxKey]);
+            if ($read) {
+                $keys[] = $mailboxKey;
+            }
+            $json = json_encode(array_values($keys), JSON_THROW_ON_ERROR);
+            if (!ftruncate($handle, 0) || !rewind($handle) || fwrite($handle, $json) !== strlen($json) || !fflush($handle)) {
+                throw new MailTestException('Stav přečtení nelze uložit.');
+            }
+        } finally {
+            fclose($handle);
+        }
+        return true;
+    }
+
     public function delete(string $id): bool {
         if (!$this->isSafeId($id)) {
             return false;
@@ -221,6 +268,12 @@ final class MailCaptureStore {
         }
         $meta = json_decode($raw, true);
         return is_array($meta) ? $meta : null;
+    }
+
+    /** @return list<string> */
+    private static function decodeKeys(string $raw): array {
+        $keys = json_decode($raw, true);
+        return is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
     }
 
     private function messageDir(string $id): string {
