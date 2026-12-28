@@ -97,7 +97,7 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily na testovací kopii: zapnout `app/Site/NajdiSi/ConfigurationMail.local.php` (výchozí režim `capture`,
-      prohlížeč `/authmail/schranka`). Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
+      prohlížeč `/authmail/schranky`). Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
       Před kontrolou klienta přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
       Na produkční složce webu musí testovací režim zůstat vypnutý (soubor chybí nebo `'enabled' => false`).
 
