@@ -1,9 +1,9 @@
 # S8 – Návštěvník bez mobilu s útržkem anketního lístku
 
 - **Role:** obsluha stanovišť (T-A) a zástupce vaší firmy (T-B); „návštěvník“ je ústřižek papírového lístku
-- **Zařízení:** T-A, T-B; kartičky Vchod, Infostánek, Výdej výher; ústřižky z vašeho rozsahu čísel (README) –
-  vytištěné, nebo PDF na obrazovce PC
-- **Předpoklad:** S0 (lístky 0001–0150), dnešní kolo losování; krok S8.6 jen po S6, ve kterém vyhrál a převzal
+- **Zařízení:** T-A, T-B; PC – na obrazovce PDF kartiček stanovišť (Vchod, Infostánek, Výdej výher) a PDF vašich
+  papírových lístků (README); kartičky i ústřižky skenujete z obrazovky
+- **Předpoklad:** S0 (lístky 0001–0150, losování s kolem na dnešek); krok S8.6 jen po S6, ve kterém vyhrál a převzal
   cenu papírový lístek
 - **Doba:** 30–45 minut
 
@@ -12,6 +12,12 @@ anketní lístek, vyplnila ho a chce se zapojit do losování. Ústřižek s vel
 vstupenka i los.
 
 Připojení lístku k účtu při pozdější registraci se netestuje (D1c etapa 2, po veletrhu).
+
+## Příprava na PC (nehodnotí se)
+
+1. Otevřete PDF kartiček stanovišť a PDF svých papírových lístků. Vyberte si dva lístky, které jste ještě nepoužil(a)
+   v S3 a S5 – jeden pro S8.1, S8.3–S8.5, druhý pro S8.2. Lístek si „vyplňte“ v duchu – web vyplněný díl nevidí.
+2. Pro S8.2 si představte, že QR ústřižku nejde načíst – použijte jen jeho číslo.
 
 ## Kroky
 
