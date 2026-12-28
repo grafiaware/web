@@ -108,6 +108,20 @@ final class RoleGrantPolicy {
     }
 
     /**
+     * Osobní jméno je vedlejší údaj (A8/A9): u vlastního účtu ho správce smí zadat i změnit,
+     * i když vlastní roli měnit nesmí. U cizího účtu platí stejná pravidla jako u úpravy role.
+     */
+    public function canEditDisplayNameOf(string $actorLogin, ?string $actorRole, string $targetLogin, ?string $targetRole, array $allRoles): bool {
+        if (!$this->canManageAccounts($actorRole)) {
+            return false;
+        }
+        if (mb_strtolower($actorLogin) === mb_strtolower($targetLogin)) {
+            return true;
+        }
+        return $this->canEditRoleOf($actorLogin, $actorRole, $targetLogin, $targetRole, $allRoles);
+    }
+
+    /**
      * Důvod, proč změnu role nelze provést, nebo null = smí. $newRole null nebo '' = odebrat roli.
      */
     public function roleChangeDenial(string $actorLogin, ?string $actorRole, string $targetLogin, ?string $targetRole,

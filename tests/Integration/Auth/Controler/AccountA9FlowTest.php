@@ -307,6 +307,30 @@ final class AccountA9FlowTest extends AppRunner
         $this->assertSame('visitor', $this->roleOf($admin));
     }
 
+    /** Po prvním přihlášení smí grantor na stránce Účty zadat vlastní osobní jméno; vlastní roli ani e-mail ne. */
+    public function testGrantorCanSetOwnDisplayNameButNotOwnRole(): void
+    {
+        $email = 'a9.own.' . uniqid() . '@example.test';
+        $grantor = $this->account('own', 'auth_role_grantor', $email, 'admin');
+        $this->loginAs($grantor, 'auth_role_grantor');
+
+        $this->accountControler('/auth/v1/account/:loginname/update')->update(
+            $this->createPostRequest(['displayName' => 'Správce Účtů']), $grantor);
+        $this->assertStringContainsString('změněno osobní jméno', $this->messages());
+        $this->assertSame('Správce Účtů', $this->container->get(LoginProfileDao::class)->getDisplayName($grantor));
+        $this->assertStringContainsString("$grantor → účet $grantor: osobní jméno", $this->allLogs());
+
+        $this->accountControler('/auth/v1/account/:loginname/update')->update(
+            $this->createPostRequest(['changeRole' => '1', 'selectRole' => 'visitor']), $grantor);
+        $this->assertStringContainsString('Vlastní roli měnit nemůžete', $this->messages());
+        $this->assertSame('auth_role_grantor', $this->roleOf($grantor));
+
+        $this->accountControler('/auth/v1/account/:loginname/update')->update(
+            $this->createPostRequest(['email' => 'jiny.' . uniqid() . '@example.test']), $grantor);
+        $this->assertStringContainsString('Vlastní e-mail', $this->messages());
+        $this->assertSame($email, $this->emailOf($grantor));
+    }
+
     public function testThrottleAcrossSessionsAndReset(): void
     {
         $login = $this->account('thr', 'visitor', 'thr.' . uniqid() . '@example.test', 'self');
