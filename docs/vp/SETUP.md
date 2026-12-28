@@ -83,6 +83,8 @@ Mail integrace (`--testsuite mail-integration`) potřebuje `docker-compose.mail-
 - Testovací kopie s kopií produkční DB: testovací režim pošty se zapíná jen souborem
   `app/Site/NajdiSi/ConfigurationMail.local.php` (vzor `.example`, není v gitu). Výchozí bez souboru = produkční odesílání.
   Výchozí zapnutý režim je zachycení do `_www_na_logs/MailCapture`, prohlížeč `/authmail/schranky`.
+  Při zapnutém režimu mohou schránky číst i testeři účtem HTTP Basic z `testerLoginName` / `testerPasswordHash`
+  (realm `Schránky testovací pošty`). Kampaně zůstávají na `/sendmail` jen pro operátora.
   Před kontrolou SMTP lze přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
   Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`. Na produkční složce musí zůstat vypnutý.
 

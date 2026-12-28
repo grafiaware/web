@@ -78,6 +78,7 @@ Když záznam nejde, pište hodnocení a poznámky do sloupce A–E na vytiště
 **E-maily.** Testovací web žádné e-maily neodesílá – ukládá je do testovací schránky:
 
 > E-mail najdete na `<web>/authmail/schranky` ve schránce své adresy (otevřete ji na stejném telefonu v novém panelu).
+> Při zapnutém testovacím režimu stačí společný účet testera (HTTP Basic). Přihlášení na webu v jiné záložce zůstane.
 > Odkaz v e-mailu **neotvírejte klepnutím**. Podržte prst na odkazu → **Kopírovat adresu odkazu**, přepněte na panel
 > s už otevřeným webem, vložte adresu do adresního řádku a potvrďte (Enter / Přejít).
 

@@ -1,7 +1,8 @@
 <?php
 /**
- * Hash hesla pro účty, které existují jen v konfiguraci na serveru (app/Site/<Site>/ConfigurationRoot.local.php):
- * global_role_grantor (sekce roleGrantor, A9) a global_build_operator (sekce buildOperator, ADR 003).
+ * Hash hesla pro účty, které existují jen v konfiguraci na serveru:
+ * global_role_grantor (sekce roleGrantor, A9) a global_build_operator (sekce buildOperator, ADR 003)
+ * v ConfigurationRoot.local.php, a účet testerů schránek (testerPasswordHash) v ConfigurationMail.local.php.
  *
  * Použití (na serveru nebo lokálně, PHP 8.4) – pro každý účet zvlášť:
  *     php scripts/global-account-hash.php
@@ -38,4 +39,6 @@ if (readHidden('Heslo znovu: ') !== $password) {
 }
 $hash = password_hash($password, PASSWORD_DEFAULT);
 fwrite(STDOUT, PHP_EOL . "Do ConfigurationRoot.local.php, do sekce účtu (roleGrantor / buildOperator), vložte:" . PHP_EOL . PHP_EOL
-    . "    'passwordHash' => '" . $hash . "'," . PHP_EOL . PHP_EOL);
+    . "    'passwordHash' => '" . $hash . "'," . PHP_EOL . PHP_EOL
+    . "Do ConfigurationMail.local.php (účet testerů schránek) vložte:" . PHP_EOL . PHP_EOL
+    . "    'testerPasswordHash' => '" . $hash . "'," . PHP_EOL . PHP_EOL);
