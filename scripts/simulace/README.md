@@ -24,7 +24,21 @@ Parametry jsou na začátku skriptů (`@pocet`, `@se_souhlasem`, `@verze_souhlas
 
 - **Stejné hodnoty v obou DB:** `@pocet` a `@se_souhlasem` musí být v obou skriptech stejné.
 - **Verze souhlasu:** `@verze_souhlasu` musí odpovídat `ConfigurationConsent` → `purposes.visitor_data.version`.
-- **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id`, nebo další den, aby návštěvníci měli vydaný los platný i ten den.
+- **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id`, nebo další den, aby návštěvníci měli vydaný los platný i ten den (los vydaný nebo prodloužený obsluhou skenem se nemění).
 - **Co smaže mazání:** všechno, co návštěvníci `sim_` během simulace vytvořili (profily, dokumenty, zájmy, skeny, kontakty u stánků, losy, výhry, souhlasy). Ostatní účty se nezmění.
 
-Ověřeno lokálně na MariaDB 10.11 (schéma z migrací): založení, opakované založení, smazání se zachováním jiného účtu.
+## Losy papírových lístků (návštěvník bez mobilu)
+
+V losování S6 mají být mezi účastníky i papírové anketní lístky (D1c), aby moderátor vyvolal „Lístek č. …“
+a výdej výher naskenoval útržek. Sadu lístků vytvoří organizátor v S0 (aspoň 150), skript jen vydá los na dnešek.
+
+| Skript | DB | Co dělá |
+|---|---|---|
+| `listky-vydat-los.sql` | events | los platný dnes lístkům `@od_cisla` … (výchozí 0101–0150, `@papirovych_listku = 50`) |
+| `listky-zrusit-los.sql` | events | zruší jen tyto losy (`issued_by = 'simulace'`); lístky, skeny a výhry zůstanou |
+
+- Čísla pod `@od_cisla` (0001–0100) zůstávají testerům pro S3 a S8; lístek s už vydaným losem by u vchodu jen ohlásil, že platí.
+- Spustit znovu v každý den, kdy se hraje S6. Los, který mezitím vydala nebo prodloužila obsluha, skript nezmění.
+- Kontrolní výpis: `skript_dnes` menší než `@papirovych_listku` znamená, že sada má méně lístků.
+
+Ověřeno lokálně na MariaDB 10.11 (schéma z migrací): založení, opakované založení (posun platnosti losu na dnešek), smazání se zachováním jiného účtu; losy lístků: vydání, opakované vydání, lístek vydaný obsluhou beze změny, zrušení.

@@ -65,9 +65,14 @@ INSERT INTO visitor_consent_event (login_login_name_fk, purpose, version, action
 INSERT IGNORE INTO lottery_ticket (lottery_id_fk, login_login_name_fk, reason)
   SELECT @losovani_id, login, 'registrace' FROM sim_n WHERE @losovani_id IS NOT NULL;
 
-INSERT IGNORE INTO lottery_presence (lottery_id_fk, login_login_name_fk, issued, issued_by, eligible_from, valid_until)
+-- opakované spuštění další den posune platnost na ten den; los, který mezitím vydala nebo prodloužila obsluha
+-- skenem (issued_by <> 'simulace'), se nemění
+INSERT INTO lottery_presence (lottery_id_fk, login_login_name_fk, issued, issued_by, eligible_from, valid_until)
   SELECT @losovani_id, login, NOW(), 'simulace', CONCAT(CURDATE(), ' 00:00:00'), CONCAT(CURDATE(), ' 23:59:59')
-  FROM sim_n WHERE @losovani_id IS NOT NULL AND @los_platny_dnes = 1;
+  FROM sim_n WHERE @losovani_id IS NOT NULL AND @los_platny_dnes = 1
+  ON DUPLICATE KEY UPDATE
+    eligible_from = IF(issued_by = 'simulace', CONCAT(CURDATE(), ' 00:00:00'), eligible_from),
+    valid_until = IF(issued_by = 'simulace', CONCAT(CURDATE(), ' 23:59:59'), valid_until);
 
 SELECT (SELECT COUNT(*) FROM visitor_profile WHERE login_login_name LIKE 'sim\_navstevnik\_%') AS profilu_sim,
        (SELECT COUNT(*) FROM lottery_ticket WHERE login_login_name_fk LIKE 'sim\_navstevnik\_%') AS losu_sim,

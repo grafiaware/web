@@ -68,12 +68,18 @@ class ConfigurationTestRecord {
             'S6' => ['title' => 'Jedno kolo losování (3 role)', 'steps' => $steps('S6', [
                 ['losování', ['Moderátor: kartička a dnešní kolo', 'Promítání na projektoru', 'Vylosovat a ohlásit výherce',
                     'Náhradník za nepřítomného', 'Výherce: přihlášení odkazem a vstupenka', 'Výdej výhry skenem',
-                    'Historie vylosovaných', 'Všechna kola, další kolo']],
+                    'Výherce lístek: vyvolat číslo', 'Výdej výhry na útržek', 'Historie vylosovaných', 'Všechna kola, další kolo']],
             ])],
             'S7' => ['title' => 'Organizátor během a po veletrhu', 'steps' => $steps('S7', [
                 ['administrace', ['Přehled skenů', 'Kontakty ze stánků všech firem', 'Výsledky losování a nevyzvednuté výhry',
                     'Souhlasy: smazat / poslat údaje', 'Odkazy a zdroje registrací']],
                 ['obsluha', ['Zneplatnit kartičky stanovišť']],
+            ])],
+            'S8' => ['title' => 'Návštěvník bez mobilu (útržek)', 'steps' => $steps('S8', [
+                ['obsluha', ['Vchod: anketní lístek, sken útržku', 'Vchod: číslo lístku ručně']],
+                ['stánek', ['Stánek: sken útržku, karta lístku']],
+                ['obsluha', ['Infostánek: hraje můj lístek?']],
+                ['obsluha', ['Výdej: útržek bez výhry', 'Výdej: útržek už převzaté výhry (po S6)']],
             ])],
         ];
     }
