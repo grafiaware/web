@@ -31,6 +31,43 @@ final class PathRulesTest extends TestCase
         $this->assertTrue($rules->isProtected('.htaccess'));
     }
 
+    public function testOnlyRootHtaccessIsProtected(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertTrue($rules->isProtected('.htaccess'));
+        $this->assertTrue($rules->isProtected('/.htaccess'));
+        $this->assertFalse($rules->isManagedRelative('.htaccess'));
+
+        foreach (['app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'] as $nested) {
+            $this->assertFalse($rules->isProtected($nested), $nested);
+            $this->assertTrue($rules->isManagedRelative($nested), $nested);
+        }
+
+        // sqlite/ zůstává celé chráněné
+        $this->assertTrue($rules->isProtected('sqlite/.htaccess'));
+    }
+
+    public function testAnchoredPatternDoesNotMatchBasename(): void
+    {
+        $rules = new PathRules(['app/'], ['/config.php'], ['/secret.txt']);
+
+        $this->assertTrue($rules->isExcluded('config.php'));
+        $this->assertFalse($rules->isExcluded('app/config.php'));
+        $this->assertTrue($rules->isProtected('secret.txt'));
+        $this->assertFalse($rules->isProtected('app/secret.txt'));
+
+        $unanchored = new PathRules(['app/'], [], ['secret.txt']);
+        $this->assertTrue($unanchored->isProtected('app/secret.txt'));
+    }
+
+    public function testSendmailCampaignDataIsNotManaged(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertFalse($rules->isManagedRelative('_sendmail/najdisi/kampan/data.csv'));
+    }
+
     public function testManagedAppAndVendor(): void
     {
         $rules = $this->najdisiRules();

@@ -149,6 +149,9 @@ Správně pro běžný test hosting: `'remote_root' => 'revoluce.org'`.
 
 Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
 
+Vnořené `.htaccess` v těchto stromech (`app/`, `src/`, `local/`, `public/`, `migrations/`) se nahrávají běžně.
+Z úložiště kampaní `_sendmail/` se nahrává jen `_sendmail/.htaccess`; data kampaní deploy nenahrává ani nemaže.
+
 ### Exclude (výchozí + per site)
 
 V configu: `DefaultPathSets::commonExcludes($site)` — `$site` = slug z klíče `site` profilu (viz migrace výše).
@@ -165,9 +168,21 @@ Lokální asset toolchain (jako Composer — běží jen na vývojářském stro
 
 Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, `local/site/<jiná>/`, `public/site/<jiná>/`; `public/site/oa/` mimo profil `otevreneateliery`).
 
-### Protect (sync-delete)
+### Protect (upload i sync-delete)
 
-Mimo mazání i když lokálně chybí: `active-site.php`, `*.local.php`, secrets, `_files/`, logy, dumpy, `.htaccess`, …
+Chráněná cesta se **nenahrává** (i když je v include) a sync-delete ji **nesmaže**, ani když lokálně chybí:
+`active-site.php`, `*.local.php`, secrets, `_files/`, `sqlite/`, `Sessions/`, logy, dumpy, kořenový `/.htaccess`, …
+
+Vzor bez úvodního `/` platí pro celou relativní cestu i pro samotný název souboru v libovolné hloubce (`*.local.php`).
+Vzor s úvodním `/` platí jen pro cestu od kořene projektu: `/.htaccess` chrání jen kořenový `.htaccess`,
+který se na hostingu spravuje ručně (Z13, [#69](https://github.com/grafiaware/web/issues/69)).
+
+Pokud máte v `deploy.local.php` vlastní seznam `protect` se vzorem `.htaccess`, změňte ho na `/.htaccess`,
+jinak se vnořené `.htaccess` nenahrají. Totéž platí pro vlastní seznam `include` bez `_sendmail/.htaccess`.
+
+Deploy nenahraje zákaz přístupu do `sqlite/` (chráněná složka) ani do `vendor/` (vzniká přes Composer, vlastní `.htaccess` nemá).
+Tyto složky chrání kořenový `.htaccess` se seznamem povolených cest (Z16, [#220](https://github.com/grafiaware/web/issues/220)).
+Ručně nahraný `vendor/.htaccess` by `--sync-delete --execute` smazal.
 
 ## Transporty
 

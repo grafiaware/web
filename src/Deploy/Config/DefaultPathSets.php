@@ -57,6 +57,8 @@ final class DefaultPathSets
             'public/',
             'migrations/',
             'vendor/',
+            // Z16: z úložiště kampaní jen zákaz přístupu; data kampaní deploy nenahrává ani nemaže.
+            '_sendmail/.htaccess',
         ];
     }
 
@@ -119,7 +121,7 @@ final class DefaultPathSets
     }
 
     /**
-     * Cesty, které sync-delete nikdy nesmaže (i když lokálně chybí).
+     * Cesty, které se nenahrávají a které sync-delete nikdy nesmaže (i když lokálně chybí).
      *
      * @return list<string>
      */
@@ -139,7 +141,8 @@ final class DefaultPathSets
             'Logs/',
             'sqlite/',
             '*.log',
-            '.htaccess',
+            // Jen kořenový .htaccess (na hostingu se spravuje ručně, Z13); vnořené .htaccess se nahrávají.
+            '/.htaccess',
             // CRON.* jsou sourozenci app rootu — sem jen pro jistotu, pokud by se objevily uvnitř listu
             'CRON.*',
         ];

@@ -6,6 +6,9 @@ namespace Deploy\Plan;
 
 /**
  * Include / exclude / protect vzory (glob vůči relativní cestě s `/`).
+ *
+ * Vzor exclude/protect platí pro celou relativní cestu i pro samotný název souboru v libovolné hloubce.
+ * Vzor s úvodním `/` (např. `/.htaccess`) platí jen pro cestu od kořene projektu.
  */
 final class PathRules
 {
@@ -88,11 +91,13 @@ final class PathRules
         $basename = basename($relativePath);
 
         foreach ($patterns as $pattern) {
+            // Vzor začínající „/“ je ukotvený ke kořeni projektu a neporovnává se se samotným názvem souboru.
+            $anchored = str_starts_with(str_replace('\\', '/', $pattern), '/');
             $pattern = $this->normalize($pattern);
             if ($pattern === '') {
                 continue;
             }
-            if ($this->matchGlob($pattern, $relativePath) || $this->matchGlob($pattern, $basename)) {
+            if ($this->matchGlob($pattern, $relativePath) || (!$anchored && $this->matchGlob($pattern, $basename))) {
                 return true;
             }
             // prefix adresáře „_files/“

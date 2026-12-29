@@ -132,6 +132,32 @@ final class FileManifestTest extends TestCase
         $this->assertNotContains('app/Site/active-site.php', $paths);
     }
 
+    public function testDefaultPathSetsUploadNestedHtaccessButNotRoot(): void
+    {
+        foreach (['local', 'public', 'migrations', 'sqlite', '_sendmail/najdisi/kampan'] as $dir) {
+            mkdir($this->root . '/' . $dir, 0777, true);
+        }
+        $nested = ['app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'];
+        foreach ([...$nested, '.htaccess', 'sqlite/.htaccess'] as $file) {
+            file_put_contents($this->root . '/' . $file, 'Require all denied');
+        }
+        file_put_contents($this->root . '/_sendmail/najdisi/kampan/data.csv', 'x');
+
+        $rules = new PathRules(
+            [...DefaultPathSets::commonIncludes(), '.htaccess'],
+            DefaultPathSets::commonExcludes('najdisi'),
+            DefaultPathSets::commonProtect(),
+        );
+        $paths = FileManifest::buildFromProjectRoot($this->root, $rules)->remotePaths();
+
+        foreach ($nested as $file) {
+            $this->assertContains($file, $paths);
+        }
+        $this->assertNotContains('.htaccess', $paths);
+        $this->assertNotContains('sqlite/.htaccess', $paths);
+        $this->assertNotContains('_sendmail/najdisi/kampan/data.csv', $paths);
+    }
+
     private function removeTree(string $dir): void
     {
         if (!is_dir($dir)) {
