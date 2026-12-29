@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Deploy\Transport;
 
+use Deploy\Exception\DeployConnectionException;
+
 /**
  * Zjištění, zda FTP server podporuje příkaz SIZE.
  */
@@ -37,6 +39,26 @@ final class FtpSizeSupport
         // Jiná nejednoznačná odpověď: rozhodne FEAT.
 
         return self::featAdvertisesSize($featReply);
+    }
+
+    /**
+     * Vyhodnotí odpověď na SIZE. Jen 550 znamená chybějící soubor; jiná odpověď je chyba spojení.
+     *
+     * @param list<string>|false|null $reply
+     * @throws DeployConnectionException
+     */
+    public static function parseSize(array|false|null $reply): ?int
+    {
+        $code = self::replyCode($reply);
+        if ($code === 213 && is_array($reply) && preg_match('/^213\s+(\d+)\s*$/', (string) end($reply), $m) === 1) {
+            return (int) $m[1];
+        }
+        if ($code === 550) {
+            return null;
+        }
+
+        $text = is_array($reply) && $reply !== [] ? implode(' ', $reply) : 'bez odpovědi';
+        throw new DeployConnectionException("Velikost souboru na serveru nelze zjistit ({$text}).");
     }
 
     /**
