@@ -86,6 +86,10 @@ final class DeployPlan
             if ($rules->isExcluded($remote)) {
                 continue;
             }
+            // Z16: kořenový .htaccess se nahrává, ale sync-delete ho nikdy nesmaže
+            if (strcasecmp($remote, '.htaccess') === 0 && !$rules->isProtected($remote)) {
+                continue;
+            }
             // Protected cesty sem patří — runner je označí a nesmaže (isManagedRelative je u protected false).
             if ($rules->isProtected($remote)) {
                 if (!$this->manifest->containsRemote($remote)) {

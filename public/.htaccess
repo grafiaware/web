@@ -1,2 +1,7 @@
 Options -Indexes
 Require all granted
+
+# Z16: v public/ se nespouští skripty
+<FilesMatch "(?i)\.(php[0-9]?|phtml|pht|phar|phps|cgi|pl|py|sh|shtml)(\.|$)">
+    Require all denied
+</FilesMatch>

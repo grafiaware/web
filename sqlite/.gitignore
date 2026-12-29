@@ -2,4 +2,6 @@
 # V gitu zůstává jen struktura složek (auth/, events/).
 *.sqlite
 test/.htaccess
+auth/.htaccess
+events/.htaccess
 !.gitkeep

@@ -28,7 +28,60 @@ final class PathRulesTest extends TestCase
         $this->assertTrue($rules->isProtected('app/Site/active-site.php'));
         $this->assertTrue($rules->isProtected('_files/upload/doc.pdf'));
         $this->assertTrue($rules->isProtected('something.local.php'));
-        $this->assertTrue($rules->isProtected('.htaccess'));
+        $this->assertFalse($rules->isProtected('.htaccess'));
+    }
+
+    public function testRootAndNestedHtaccessAreManaged(): void
+    {
+        $rules = $this->najdisiRules();
+
+        foreach (['.htaccess', 'app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'] as $nested) {
+            $this->assertFalse($rules->isProtected($nested), $nested);
+            $this->assertTrue($rules->isManagedRelative($nested), $nested);
+        }
+
+        // sqlite/ zůstává celé chráněné; jeho zákaz dodává denyFiles()
+        $this->assertTrue($rules->isProtected('sqlite/.htaccess'));
+    }
+
+    public function testDenyFilesOnlyForSelectedSiteLogs(): void
+    {
+        $this->assertSame(
+            ['vendor/.htaccess', 'sqlite/.htaccess', '_www_na_logs/.htaccess'],
+            array_keys(DefaultPathSets::denyFiles('najdisi'))
+        );
+        $this->assertSame(
+            ['vendor/.htaccess', 'sqlite/.htaccess', '_www_gr_logs/.htaccess'],
+            array_keys(DefaultPathSets::denyFiles('grafia'))
+        );
+        $this->assertSame(['vendor/.htaccess', 'sqlite/.htaccess'], array_keys(DefaultPathSets::denyFiles('neznama')));
+
+        $root = dirname(__DIR__, 3);
+        foreach (DefaultPathSets::siteDirectoryMap() as $slug => $appDir) {
+            $class = "Site\\$appDir\\ConfigurationConstants";
+            $logs = DefaultPathSets::siteLogsDirectoryMap()[$slug];
+            $this->assertSame(trim($class::WEB_BOOTSTRAP_LOGS, '/'), $logs);
+            foreach (DefaultPathSets::denyFiles($slug) as $source) {
+                $this->assertStringContainsString('Require all denied', (string) file_get_contents("$root/$source"));
+            }
+        }
+    }
+
+    public function testComposerPackageHtaccessIsExcluded(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertTrue($rules->isExcluded('vendor/acme/pkg/.htaccess'));
+        $this->assertTrue($rules->isExcluded('vendor/acme/pkg/public/.htaccess'));
+        $this->assertFalse($rules->isExcluded('vendor/.htaccess'));
+        $this->assertTrue($rules->isManagedRelative('vendor/.htaccess'));
+    }
+
+    public function testSendmailCampaignDataIsNotManaged(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertFalse($rules->isManagedRelative('_sendmail/najdisi/kampan/data.csv'));
     }
 
     public function testManagedAppAndVendor(): void

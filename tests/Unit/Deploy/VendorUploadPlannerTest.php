@@ -165,6 +165,16 @@ final class VendorUploadPlannerTest extends TestCase
         $this->assertSame(2, VendorUploadPlanner::vendorFileCount($manifest));
     }
 
+    public function testSkipStillUploadsVendorHtaccess(): void
+    {
+        $manifest = new FileManifest([
+            'vendor/.htaccess' => '/tmp/htaccess',
+            'vendor/autoload.php' => '/tmp/autoload.php',
+        ]);
+
+        $this->assertSame(['vendor/.htaccess'], array_keys(VendorUploadPlanner::uploadEntries($manifest, false)));
+    }
+
     public function testHashComposerLockReadsFile(): void
     {
         $root = $this->dir;

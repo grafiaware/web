@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Test\Unit\Deploy;
 
 use Deploy\Config\DefaultPathSets;
+use Deploy\Config\DeployProfile;
+use Deploy\Exception\DeployConfigException;
+use Deploy\Plan\DeployPlan;
+use Deploy\Plan\EnvironmentKind;
 use Deploy\Plan\FileManifest;
 use Deploy\Plan\PathRules;
+use Deploy\Plan\SyncDeleteMode;
 use PHPUnit\Framework\TestCase;
 
 final class FileManifestTest extends TestCase
@@ -130,6 +135,94 @@ final class FileManifestTest extends TestCase
         $this->assertNotContains('public/site/grafia/g.js', $paths);
         $this->assertNotContains('public/site/oa/o.js', $paths);
         $this->assertNotContains('app/Site/active-site.php', $paths);
+    }
+
+    public function testDefaultPathSetsUploadRootAndNestedHtaccess(): void
+    {
+        foreach (['local', 'public', 'migrations', 'sqlite', '_sendmail/najdisi/kampan'] as $dir) {
+            mkdir($this->root . '/' . $dir, 0777, true);
+        }
+        $nested = ['app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'];
+        foreach ([...$nested, '.htaccess', 'sqlite/.htaccess'] as $file) {
+            file_put_contents($this->root . '/' . $file, 'Require all denied');
+        }
+        file_put_contents($this->root . '/_sendmail/najdisi/kampan/data.csv', 'x');
+
+        $rules = new PathRules(
+            DefaultPathSets::commonIncludes(),
+            DefaultPathSets::commonExcludes('najdisi'),
+            DefaultPathSets::commonProtect(),
+        );
+        $manifest = FileManifest::buildFromProjectRoot($this->root, $rules);
+        $paths = $manifest->remotePaths();
+
+        $this->assertSame($this->root . '/.htaccess', $manifest->entries()['.htaccess']);
+        foreach ($nested as $file) {
+            $this->assertContains($file, $paths);
+        }
+
+        $profile = new DeployProfile('t', 'najdisi', EnvironmentKind::Test, 'x', 'ftp', $rules, []);
+        $plan = new DeployPlan($profile, $manifest, true, SyncDeleteMode::DryRun, false);
+        $this->assertSame([], $plan->orphanCandidates(['.htaccess']));
+
+        // ani když kořenový .htaccess lokálně chybí
+        $empty = new DeployPlan($profile, new FileManifest([]), true, SyncDeleteMode::DryRun, false);
+        $this->assertSame([], $empty->orphanCandidates(['.htaccess']));
+        $this->assertNotContains('sqlite/.htaccess', $paths);
+        $this->assertNotContains('_sendmail/najdisi/kampan/data.csv', $paths);
+    }
+
+    public function testDenyFilesAreUploadedWithoutTheirData(): void
+    {
+        $files = [
+            'src/.htaccess', 'sqlite/.htaccess', 'sqlite/auth/static_registry.sqlite',
+            '_www_na_logs/.htaccess', '_www_na_logs/Logs/App/x.txt', '_www_gr_logs/.htaccess',
+            'vendor/pkg/.htaccess',
+        ];
+        foreach ($files as $file) {
+            $dir = dirname($this->root . '/' . $file);
+            if (!is_dir($dir)) {
+                mkdir($dir, 0777, true);
+            }
+            file_put_contents($this->root . '/' . $file, 'x');
+        }
+
+        $rules = new PathRules(
+            DefaultPathSets::commonIncludes(),
+            DefaultPathSets::commonExcludes('najdisi'),
+            DefaultPathSets::commonProtect(),
+            DefaultPathSets::denyFiles('najdisi'),
+        );
+        $manifest = FileManifest::buildFromProjectRoot($this->root, $rules);
+        $entries = $manifest->entries();
+
+        $this->assertSame($this->root . '/src/.htaccess', $entries['vendor/.htaccess']);
+        $this->assertArrayHasKey('sqlite/.htaccess', $entries);
+        $this->assertArrayHasKey('_www_na_logs/.htaccess', $entries);
+        $this->assertArrayNotHasKey('sqlite/auth/static_registry.sqlite', $entries);
+        $this->assertArrayNotHasKey('_www_na_logs/Logs/App/x.txt', $entries);
+        $this->assertArrayNotHasKey('_www_gr_logs/.htaccess', $entries);
+        $this->assertArrayNotHasKey('vendor/pkg/.htaccess', $entries);
+
+        $profile = new DeployProfile('t', 'najdisi', EnvironmentKind::Test, 'x', 'ftp', $rules, []);
+        $plan = new DeployPlan($profile, $manifest, true, SyncDeleteMode::DryRun, false);
+        $orphans = $plan->orphanCandidates([
+            'vendor/.htaccess', 'sqlite/.htaccess', 'sqlite/events/static_registry.sqlite',
+            '_www_na_logs/.htaccess', '_www_na_logs/Logs/App/y.txt', '_www_gr_logs/Logs/App/y.txt',
+        ]);
+        foreach ($orphans as $orphan) {
+            $this->assertTrue($rules->isProtected($orphan), $orphan);
+        }
+        $this->assertNotContains('vendor/.htaccess', $orphans);
+        $this->assertNotContains('sqlite/.htaccess', $orphans);
+    }
+
+    public function testMissingDenyFileSourceFails(): void
+    {
+        $rules = new PathRules(['app/'], [], [], ['sqlite/.htaccess' => 'sqlite/.htaccess']);
+
+        $this->expectException(DeployConfigException::class);
+        FileManifest::buildFromProjectRoot($this->root, $rules);
     }
 
     private function removeTree(string $dir): void
