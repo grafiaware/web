@@ -24,7 +24,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
     <h1>Zahájit záznam testu</h1>
     <p class="muted">Na každém telefonu zahajte záznam zvlášť (každý telefon hraje jednu roli). Záznam neukládá hesla ani obsah formulářů,
         jen které stránky otevíráte a kdy, a co označíte tlačítkem.</p>
-    <form method="POST" action="events/v1/zaznam-testu/start" onsubmit="this.elements.screen.value = window.screen.width + '×' + window.screen.height;">
+    <form method="POST" action="events/v1/zaznam-testu/start" onsubmit="this.elements.screen.value = window.screen.width + '×' + window.screen.height;
+            document.cookie = 'vp_test_tester=' + encodeURIComponent(this.elements.tester.value.trim()) + '; Path=/; Max-Age=5184000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');">
         <label for="zt-tester">Váš kód testera</label>
         <input type="text" id="zt-tester" name="tester" maxlength="30" required value="<?= $h($tester) ?>" placeholder="např. T1">
         <label for="zt-scenario">Scénář</label>
