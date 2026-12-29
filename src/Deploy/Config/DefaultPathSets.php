@@ -49,6 +49,8 @@ final class DefaultPathSets
     public static function commonIncludes(): array
     {
         return [
+            // Z16: kořenový .htaccess z nasazované hostingové větve (včetně RewriteBase)
+            '.htaccess',
             'index.php',
             'robots.txt',
             'app/',
@@ -180,8 +182,6 @@ final class DefaultPathSets
             'Logs/',
             'sqlite/',
             '*.log',
-            // Jen kořenový .htaccess (na hostingu se spravuje ručně, Z13); vnořené .htaccess se nahrávají.
-            '/.htaccess',
             // CRON.* jsou sourozenci app rootu — sem jen pro jistotu, pokud by se objevily uvnitř listu
             'CRON.*',
         ];

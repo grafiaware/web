@@ -28,18 +28,14 @@ final class PathRulesTest extends TestCase
         $this->assertTrue($rules->isProtected('app/Site/active-site.php'));
         $this->assertTrue($rules->isProtected('_files/upload/doc.pdf'));
         $this->assertTrue($rules->isProtected('something.local.php'));
-        $this->assertTrue($rules->isProtected('.htaccess'));
+        $this->assertFalse($rules->isProtected('.htaccess'));
     }
 
-    public function testOnlyRootHtaccessIsProtected(): void
+    public function testRootAndNestedHtaccessAreManaged(): void
     {
         $rules = $this->najdisiRules();
 
-        $this->assertTrue($rules->isProtected('.htaccess'));
-        $this->assertTrue($rules->isProtected('/.htaccess'));
-        $this->assertFalse($rules->isManagedRelative('.htaccess'));
-
-        foreach (['app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'] as $nested) {
+        foreach (['.htaccess', 'app/.htaccess', 'src/.htaccess', 'local/.htaccess', 'public/.htaccess', 'migrations/.htaccess', '_sendmail/.htaccess'] as $nested) {
             $this->assertFalse($rules->isProtected($nested), $nested);
             $this->assertTrue($rules->isManagedRelative($nested), $nested);
         }
@@ -79,19 +75,6 @@ final class PathRulesTest extends TestCase
         $this->assertTrue($rules->isExcluded('vendor/acme/pkg/public/.htaccess'));
         $this->assertFalse($rules->isExcluded('vendor/.htaccess'));
         $this->assertTrue($rules->isManagedRelative('vendor/.htaccess'));
-    }
-
-    public function testAnchoredPatternDoesNotMatchBasename(): void
-    {
-        $rules = new PathRules(['app/'], ['/config.php'], ['/secret.txt']);
-
-        $this->assertTrue($rules->isExcluded('config.php'));
-        $this->assertFalse($rules->isExcluded('app/config.php'));
-        $this->assertTrue($rules->isProtected('secret.txt'));
-        $this->assertFalse($rules->isProtected('app/secret.txt'));
-
-        $unanchored = new PathRules(['app/'], [], ['secret.txt']);
-        $this->assertTrue($unanchored->isProtected('app/secret.txt'));
     }
 
     public function testSendmailCampaignDataIsNotManaged(): void

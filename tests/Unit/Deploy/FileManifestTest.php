@@ -137,7 +137,7 @@ final class FileManifestTest extends TestCase
         $this->assertNotContains('app/Site/active-site.php', $paths);
     }
 
-    public function testDefaultPathSetsUploadNestedHtaccessButNotRoot(): void
+    public function testDefaultPathSetsUploadRootAndNestedHtaccess(): void
     {
         foreach (['local', 'public', 'migrations', 'sqlite', '_sendmail/najdisi/kampan'] as $dir) {
             mkdir($this->root . '/' . $dir, 0777, true);
@@ -149,16 +149,25 @@ final class FileManifestTest extends TestCase
         file_put_contents($this->root . '/_sendmail/najdisi/kampan/data.csv', 'x');
 
         $rules = new PathRules(
-            [...DefaultPathSets::commonIncludes(), '.htaccess'],
+            DefaultPathSets::commonIncludes(),
             DefaultPathSets::commonExcludes('najdisi'),
             DefaultPathSets::commonProtect(),
         );
-        $paths = FileManifest::buildFromProjectRoot($this->root, $rules)->remotePaths();
+        $manifest = FileManifest::buildFromProjectRoot($this->root, $rules);
+        $paths = $manifest->remotePaths();
 
+        $this->assertSame($this->root . '/.htaccess', $manifest->entries()['.htaccess']);
         foreach ($nested as $file) {
             $this->assertContains($file, $paths);
         }
-        $this->assertNotContains('.htaccess', $paths);
+
+        $profile = new DeployProfile('t', 'najdisi', EnvironmentKind::Test, 'x', 'ftp', $rules, []);
+        $plan = new DeployPlan($profile, $manifest, true, SyncDeleteMode::DryRun, false);
+        $this->assertSame([], $plan->orphanCandidates(['.htaccess']));
+
+        // ani když kořenový .htaccess lokálně chybí
+        $empty = new DeployPlan($profile, new FileManifest([]), true, SyncDeleteMode::DryRun, false);
+        $this->assertSame([], $empty->orphanCandidates(['.htaccess']));
         $this->assertNotContains('sqlite/.htaccess', $paths);
         $this->assertNotContains('_sendmail/najdisi/kampan/data.csv', $paths);
     }

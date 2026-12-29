@@ -34,10 +34,10 @@ final class HtaccessRulesTest extends TestCase
         $dev = $this->directives('.htaccess');
         $docker = $this->directives('docker/apache/htaccess.dev');
 
-        $this->assertContains('RewriteBase "/web/"', $dev);
+        // master-vp má "/web/", hostingová větev si RewriteBase upravuje sama
         $this->assertContains('RewriteBase "/"', $docker);
         $this->assertSame(
-            str_replace('RewriteBase "/web/"', 'RewriteBase "/"', $dev),
+            preg_replace('#^RewriteBase "[^"]*"$#', 'RewriteBase "/"', $dev),
             $docker
         );
         $this->assertSame('RewriteRule ^ index.php [QSA,L]', end($dev));

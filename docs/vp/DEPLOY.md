@@ -147,7 +147,11 @@ Správně pro běžný test hosting: `'remote_root' => 'revoluce.org'`.
 
 ### Include (výchozí)
 
-Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+Kořenové entry (`.htaccess`, `index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+
+Kořenový `.htaccess` se nahrává z nasazované větve a přepíše soubor na hostingu. Sync-delete ho nikdy nesmaže.
+V `master-vp` má `RewriteBase "/web/"`, proto nasazujte z hostingové větve (např. `master-vp-all-flags-revoluce`)
+a před deployem v ní nastavte `RewriteBase "/"` a seznam povolených cest (Z16).
 
 Vnořené `.htaccess` v těchto stromech (`app/`, `src/`, `local/`, `public/`, `migrations/`) se nahrávají běžně.
 Z úložiště kampaní `_sendmail/` se nahrává jen `_sendmail/.htaccess`; data kampaní deploy nenahrává ani nemaže.
@@ -185,16 +189,14 @@ Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, 
 ### Protect (upload i sync-delete)
 
 Chráněná cesta se **nenahrává** (i když je v include) a sync-delete ji **nesmaže**, ani když lokálně chybí:
-`active-site.php`, `*.local.php`, secrets, `_files/`, `sqlite/`, `Sessions/`, logy, dumpy, kořenový `/.htaccess`, …
-
-Vzor bez úvodního `/` platí pro celou relativní cestu i pro samotný název souboru v libovolné hloubce (`*.local.php`).
-Vzor s úvodním `/` platí jen pro cestu od kořene projektu: `/.htaccess` chrání jen kořenový `.htaccess`,
-který se na hostingu spravuje ručně (Z13, [#69](https://github.com/grafiaware/web/issues/69)).
-
-Pokud máte v `deploy.local.php` vlastní seznam `protect` se vzorem `.htaccess`, změňte ho na `/.htaccess`,
-jinak se vnořené `.htaccess` nenahrají. Totéž platí pro vlastní seznam `include` bez `_sendmail/.htaccess`.
-
+`active-site.php`, `*.local.php`, secrets, `_files/`, `sqlite/`, `Sessions/`, logy, dumpy, …
 Výjimkou jsou zákazy přístupu z `denyFiles()` popsané výše (Z16, [#220](https://github.com/grafiaware/web/issues/220)).
+
+Vzor platí pro celou relativní cestu i pro samotný název souboru v libovolné hloubce (`*.local.php`).
+`.htaccess` chráněný není.
+
+Pokud máte v `deploy.local.php` vlastní seznamy, odeberte z `protect` vzor `.htaccess`
+a do `include` přidejte `.htaccess` a `_sendmail/.htaccess`.
 
 ## Transporty
 
