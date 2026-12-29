@@ -169,6 +169,7 @@ Není potřeba — provozní CLI nástroj, ne funkce site. Nemá routu ani `vp.*
 - **DEP-12:** ostrý běh po hlavičce vypadal jako hang — chyběl progress (`Připojuji se…`, `Nahráno N/M` + flush), report až na konci; FTP timeout konfigurovatelný (`credentials.timeout`, default 90); cache známých FTP složek při mkdir.
 - **Vendor na testu:** `vendor/` se na testovacím profilu nahraje jen když chybí uložený hash `composer.lock`, nebo se hash liší od minulého úspěšného přenosu na tentýž cíl (profil, host, port, `remote_root`) z tohoto stroje. Hash se ukládá lokálně do `deploy.vendor-lock.json` až po úspěšném nahrání. Produkce nahrává `vendor/` dál celý. Vynucení: `--force-vendor`.
 - **Kontrola po nahrání (29. 12. 2026):** `DeployRunner` po každém uploadu ověří existenci a velikost souboru na serveru (`TransportInterface::fileSize`) a `.htaccess` zkontroluje znovu na konci běhu. Chybějící nebo neúplný soubor je po jednom opakovaném dotazu chyba. Když FTP server `SIZE` nepodporuje, kontrola se s jedním upozorněním přeskočí.
+- **Obnova spojení (29. 12. 2026):** po selhání přenosu `DeployRunner` naváže nové spojení a soubor zkusí znovu; při opakovaných chybách běh zastaví. Chybějící soubor hlásí jen odpověď `550` na funkčním spojení.
 
 **Další krok:**  
 1. Ruční ověření proti testovacímu FTP (`najdisi-test` / `revoluce.org`) — po DEP-11/12 zkusit `remote_root` = `revoluce.org` (případně `/revoluce.org`); dry-run, upload (sledovat progress), sync-delete dry-run list.  
