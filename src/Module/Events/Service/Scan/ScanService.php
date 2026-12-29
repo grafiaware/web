@@ -137,7 +137,7 @@ class ScanService {
         if ($actor->isRepresentative()) {
             $out = ['ok' => true, 'result' => 'recorded', 'message' => 'Návštěvník zaznamenán.', 'name' => ''];
             if ($actor->companyId !== null && $this->standsEnabled()) {
-                $out += $this->standScan($actor, $login, $paperId, $test);
+                $out = $this->standScan($actor, $login, $paperId, $test) + $out;   // D2: zpráva o losu do hry má přednost
             }
             return $out;
         }
@@ -202,7 +202,7 @@ class ScanService {
 
     /**
      * B3: sken zástupcem – karta kontaktu, krok 2 souhlasu (C1: sken = odeslání údajů firmě, jen s platným souhlasem),
-     * losy za stánky (D2). Chyba karty nesmí shodit evidenci skenu.
+     * losy do hry stánků (D2). Chyba karty nesmí shodit evidenci skenu.
      *
      * @return array{contactId?: int, contactNumber?: int, standTickets?: int}
      */
@@ -217,6 +217,11 @@ class ScanService {
                     $this->consents->recordSent($login, \Access\Consent\ConsentConfig::STAND_SCAN, null, (int) $actor->companyId);
                 }
                 $out['standTickets'] = $this->stands->grantStandTickets($login, $test);
+                if ($out['standTickets'] > 0) {   // D2: hra stánků
+                    $n = (int) $out['standTickets'];
+                    $out['message'] = 'Návštěvník zaznamenán. Získal ' . $n . ' ' . ($n === 1 ? 'los' : ($n < 5 ? 'losy' : 'losů'))
+                        . ' do hry stánků.';
+                }
             }
             return $out;
         } catch (\Throwable $e) {

@@ -53,6 +53,7 @@ class LotteryAdminControler extends LotteryControlerAbstract {
             'questions' => $this->lotteries->questions($lid),
             'stations' => $this->lotteries->config()->stations,
             'isAdmin' => $this->isAdmin(),
+            'gameEnabled' => $this->lotteries->gameEnabled(),
         ]);
     }
 
@@ -105,8 +106,10 @@ class LotteryAdminControler extends LotteryControlerAbstract {
         if (!$this->isAdmin()) {
             return $this->denied($request);
         }
+        $kind = $this->param($request, 'kind', null);   // D2: druh kola (jen se zapnutou hrou stánků)
         $ok = $this->lotteries->saveRound((int) $id, $roundId === null ? null : (int) $roundId,
-            (string) $this->dateTimeParam($request, 'draw_at'), (bool) $this->param($request, 'substitute', false));
+            (string) $this->dateTimeParam($request, 'draw_at'), (bool) $this->param($request, 'substitute', false),
+            $kind === null || $kind === '' ? null : (string) $kind);
         $this->addFlashMessage($ok ? 'Kolo uloženo.' : 'Zadejte datum a čas kola (např. 10:30).', $ok ? FlashSeverityEnum::SUCCESS : FlashSeverityEnum::WARNING);
         return $this->createResponseRedirectSeeOther($request, "events/v1/lottery/{$id}#kola");
     }
@@ -200,12 +203,12 @@ class LotteryAdminControler extends LotteryControlerAbstract {
         }
         $out = fopen('php://temp', 'w+');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Cena', 'Kolo', 'Jméno', 'Lístek', 'Přihlašovací jméno', 'E-mail', 'Telefon', 'Vylosováno'], ';', '"', '\\');
+        fputcsv($out, ['Cena', 'Kolo', 'Losování', 'Jméno', 'Lístek', 'Přihlašovací jméno', 'E-mail', 'Telefon', 'Vylosováno'], ';', '"', '\\');
         foreach ($this->draws->winnersOfLottery((int) $id, true) as $w) {
             $login = (string) $w['login_login_name_fk'];
             // D1c: u lístku bez e-mailu dohledá kontakt organizátor v odevzdané anketě podle čísla
             $paper = $w['paper_number'] !== null ? LotteryPaperService::formatNumber((int) $w['paper_number']) : '';
-            fputcsv($out, [$w['prize_name'], $w['round_draw_at'] ?? '', $w['display_name'], $paper, $login,
+            fputcsv($out, [$w['prize_name'], $w['round_draw_at'] ?? '', LotteryService::kindLabel($w['round_kind'] ?? LotteryService::KIND_VISITORS), $w['display_name'], $paper, $login,
                 $login !== '' ? ($this->authLookup->emailOf($login) ?? '') : '', $this->lotteries->phoneOf($login), $w['drawn']], ';', '"', '\\');
         }
         rewind($out);

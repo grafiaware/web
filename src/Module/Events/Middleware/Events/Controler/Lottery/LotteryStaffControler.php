@@ -94,7 +94,7 @@ class LotteryStaffControler extends LotteryControlerAbstract {
             return $this->deniedPage($request);
         }
         $round = $this->lotteries->round((int) $roundId);
-        if ($round === null) {
+        if (!$this->lotteries->isUsableRound($round)) {   // D2: kolo hry stánků jen se zapnutou hrou
             return $this->page($request, 'Kolo', 'text.php', ['text' => 'Kolo neexistuje.'], 404);
         }
         $lottery = $this->lotteries->lottery((int) $round['lottery_id_fk']);
@@ -102,7 +102,8 @@ class LotteryStaffControler extends LotteryControlerAbstract {
         return $this->page($request, 'Losování kola', 'round.php', [
             'lottery' => $lottery,
             'round' => $round,
-            'rounds' => $this->lotteries->rounds((int) $lottery['id']),
+            'rounds' => $this->lotteries->usableRounds((int) $lottery['id']),
+            'gameEnabled' => $this->lotteries->gameEnabled(),
             'participants' => count($participants),
             'tickets' => array_sum($participants),
             'prizes' => $this->draws->availablePrizes($round),

@@ -67,6 +67,24 @@ final class LotteryScanServiceTest extends TestCase
         $this->assertSame(LotteryScanService::R_TOO_OLD, $scan->scan($id, $code, 'vchod', $tooOld, 'obsluha')['result']);
     }
 
+    /** D2: infostánek ukáže losy do hry stánků jen se zapnutou hrou. */
+    public function testRefreshMessageShowsGameTicketsOnlyWithGame(): void
+    {
+        $s = $this->lotteryService();
+        $scan = $this->lotteryScan($s);
+        $login = 'game_msg';
+        $this->ensureLogin($login);
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $s->saveRound($id, null, '2027-01-27T11:00', false);
+        $this->assertSame([], $s->join($id, $login, true, []));
+        $this->at('10:20');
+        $scan->manual($id, $login, true, 'obsluha');
+        $s->grantStandTickets($id, $login, 2);
+        $this->assertStringNotContainsString('Hra stánků', $scan->manual($id, $login, false, 'obsluha')['message']);
+        $s->setGameEnabled(true);
+        $this->assertStringContainsString('Hra stánků – losy do hry: 2.', $scan->manual($id, $login, false, 'obsluha')['message']);
+    }
+
     public function testManualAndPaperScan(): void
     {
         $s = $this->lotteryService();

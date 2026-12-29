@@ -89,7 +89,7 @@ class ConfigurationTestRecord {
             'S4' => ['title' => 'Návštěvník na veletrhu (s S5)', 'steps' => $steps('S4', [
                 ['vstupenka', [['Vstupenka u vchodu (i bez internetu)', 180, [self::TICKET, self::PROFILE]]]],
                 ['stánek', [['Sken u stánku', 60, [self::TICKET, self::PROFILE]],
-                    ['Los za stánek', 180, [self::PROFILE, 'events/v1/visitor/stands']],
+                    ['Los do hry stánků', 180, [self::PROFILE, 'events/v1/visitor/stands']],
                     ['Navštívené stánky a pozice', 180, [self::PROFILE, 'events/v1/visitor/stands']]]],
                 ['losování', [['Ověřit los na infostánku', 120, [self::TICKET, self::PROFILE]],
                     ['Vyhrál(a) jsem?', 180, [self::PROFILE]], ['Vyzvednout výhru', 120, [self::TICKET, self::PROFILE]]]],
