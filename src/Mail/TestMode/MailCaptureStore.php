@@ -247,8 +247,8 @@ final class MailCaptureStore {
             throw new MailTestException('Úložiště zachycených e-mailů nelze vytvořit.');
         }
         $htaccess = $this->directory . '/.htaccess';
-        if (!is_file($htaccess)) {
-            file_put_contents($htaccess, "Require all denied\nDeny from all\n");
+        if (!is_file($htaccess) && @file_put_contents($htaccess, "Require all denied\nDeny from all\n") === false && !is_file($htaccess)) {
+            throw new MailTestException('Zákaz přístupu k úložišti zachycených e-mailů nelze zapsat.');
         }
         $deny = $this->directory . '/index.html';
         if (!is_file($deny)) {

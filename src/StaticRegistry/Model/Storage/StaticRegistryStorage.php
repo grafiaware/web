@@ -30,6 +30,11 @@ class StaticRegistryStorage {
         if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
             throw new PDOException("Nelze vytvořit adresář pro SQLite databázi: $directory");
         }
+        // Z16: kořen aplikace je i kořen webu – soubor nesmí jít stáhnout, dokud není nasazený kořenový allowlist (Apache 2.4).
+        $deny = $directory . '/.htaccess';
+        if (!is_file($deny) && @file_put_contents($deny, "Require all denied\n") === false && !is_file($deny)) {
+            throw new PDOException("Nelze zapsat zákaz přístupu k SQLite databázi: $deny");
+        }
         $this->pdo = new PDO('sqlite:' . $dbFilePath);
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->initSchema();
