@@ -181,6 +181,44 @@ final class DeployRunnerTest extends TestCase
         $this->assertStringContainsString('Kontrola src/.htaccess na konci běhu', $report->render());
     }
 
+    public function testUnsupportedFileSizeWarnsOnceAndSkipsVerification(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->sizeSupported = false;
+        $transport->dropOnPut = ['src/.htaccess', 'src/a.php'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php']));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertCount(1, $report->warnings());
+        $this->assertSame(1, $transport->supportProbes);
+        $this->assertSame(0, $transport->sizeQueries);
+        $this->assertStringContainsString('-- Upozornění --', $report->render());
+        $this->assertStringContainsString('↑ src/.htaccess', $report->render());
+    }
+
+    public function testTransientVerificationFailureIsRetriedOnce(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->failNextSizeQueries = 1;
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, []));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertSame(2, $transport->sizeQueries);
+    }
+
+    public function testPersistentVerificationFailureStopsAfterOneRetry(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->dropOnPut = ['app/ok.php'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, []));
+
+        $this->assertSame('error', $report->status());
+        $this->assertSame(2, $transport->sizeQueries);
+    }
+
     /**
      * @param list<string> $remote
      * @param list<string> $paths
@@ -237,6 +275,14 @@ final class RecordingTransport implements TransportInterface
 
     public ?string $removeOnLaterPut = null;
 
+    public bool $sizeSupported = true;
+
+    public int $supportProbes = 0;
+
+    public int $sizeQueries = 0;
+
+    public int $failNextSizeQueries = 0;
+
     /**
      * @param list<string> $files
      */
@@ -281,7 +327,21 @@ final class RecordingTransport implements TransportInterface
 
     public function fileSize(string $remoteRelativePath): ?int
     {
+        $this->sizeQueries++;
+        if ($this->failNextSizeQueries > 0) {
+            $this->failNextSizeQueries--;
+
+            return null;
+        }
+
         return $this->sizes[$remoteRelativePath] ?? null;
+    }
+
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        $this->supportProbes++;
+
+        return $this->sizeSupported;
     }
 
     public function listFiles(string $remoteRelativePath = ''): array

@@ -30,6 +30,9 @@ final class DeployReport
     /** @var list<string> */
     private array $errors = [];
 
+    /** @var list<string> */
+    private array $warnings = [];
+
     private string $status = 'ok';
 
     public function markUploaded(string $path): void
@@ -66,6 +69,20 @@ final class DeployReport
     {
         $this->errors[] = $message;
         $this->status = 'error';
+    }
+
+    /** Upozornění, které nemění stav běhu. */
+    public function markWarning(string $message): void
+    {
+        $this->warnings[] = $message;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function warnings(): array
+    {
+        return $this->warnings;
     }
 
     public function setStatus(string $status): void
@@ -150,6 +167,13 @@ final class DeployReport
             $lines[] = '-- Protected (nesmazáno) --';
             foreach ($this->protectedSkipped as $path) {
                 $lines[] = '  ⚠ ' . $path;
+            }
+        }
+        if ($this->warnings !== []) {
+            $lines[] = '';
+            $lines[] = '-- Upozornění --';
+            foreach ($this->warnings as $warning) {
+                $lines[] = '  ⚠ ' . $warning;
             }
         }
         if ($this->errors !== []) {

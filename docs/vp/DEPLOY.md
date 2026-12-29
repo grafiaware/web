@@ -211,8 +211,12 @@ a do `include` přidejte `.htaccess` a `_sendmail/.htaccess`.
 `DeployRunner` po každém `put()` ověří, že soubor na serveru existuje a má stejnou velikost jako lokální
 (FTP `SIZE` přes `ftp_size`, SFTP `stat`). Chybějící soubor nebo jiná velikost je chyba `Upload …`
 a soubor se nevypíše mezi nahranými (`↑`). Soubory `.htaccess` se ověří ještě jednou na konci běhu,
-po případném sync-delete. FTP server musí podporovat příkaz `SIZE`, jinak skončí každý upload chybou.
+po případném sync-delete. Neúspěšná kontrola se jednou zopakuje, než se ohlásí jako chyba.
 Kontrola přidá jeden dotaz na server za každý nahrávaný soubor.
+
+Podporu `SIZE` zjistí `FtpTransport` jednou po prvním nahrání zkušebním `SIZE` a dotazem `FEAT`.
+Když ji server nepodporuje, report obsahuje jedno upozornění a kontrola se v tom běhu přeskočí.
+Náhradní kontrola výpisem složky se nepoužívá, protože některé FTP servery ve výpisu skrývají soubory začínající tečkou.
 
 ## IDE Run
 

@@ -23,6 +23,12 @@ interface TransportInterface
     public function fileSize(string $remoteRelativePath): ?int;
 
     /**
+     * Zda server umí vrátit velikost souboru. $probeRelativePath je právě nahraný soubor,
+     * na kterém se podpora vyzkouší. Výsledek platí pro celé spojení.
+     */
+    public function supportsFileSize(string $probeRelativePath): bool;
+
+    /**
      * Rekurzivní výpis souborů pod danou relativní cestou (prázdná = celý app root).
      * Vrací relativní cesty se `/` oddělovačem, bez úvodního lomítka.
      *

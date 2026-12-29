@@ -70,6 +70,7 @@ final class DeployRunner
                     );
                 }
                 $this->progress?->uploadStart(count($entries));
+                $verify = null;
                 foreach ($entries as $remote => $local) {
                     try {
                         $dir = dirname($remote);
@@ -77,10 +78,20 @@ final class DeployRunner
                             $this->transport->mkdir($dir);
                         }
                         $this->transport->put($local, $remote);
-                        $this->verifyUpload($local, $remote);
+                        if ($verify === null) {
+                            $verify = $this->transport->supportsFileSize($remote);
+                            if (!$verify) {
+                                $warning = 'Server nepodporuje zjištění velikosti souboru (FTP SIZE). Kontrola po nahrání je v tomto běhu vypnutá.';
+                                $report->markWarning($warning);
+                                $this->progress?->line('Upozornění: ' . $warning);
+                            }
+                        }
+                        if ($verify) {
+                            $this->verifyUpload($local, $remote);
+                        }
                         $report->markUploaded($remote);
                         $this->progress?->uploadedOne($remote);
-                        if (basename($remote) === '.htaccess') {
+                        if ($verify && basename($remote) === '.htaccess') {
                             $htaccess[$remote] = $local;
                         }
                     } catch (\Throwable $e) {
@@ -123,6 +134,10 @@ final class DeployRunner
             throw new DeployTransportException("Nelze zjistit velikost lokálního souboru: {$local}");
         }
         $actual = $this->transport->fileSize($remote);
+        if ($actual !== $expected) {
+            // Jeden opakovaný dotaz kvůli přechodným chybám nebo zpožděnému zápisu na serveru.
+            $actual = $this->transport->fileSize($remote);
+        }
         if ($actual === null) {
             throw new DeployTransportException('Soubor po nahrání na serveru chybí.');
         }

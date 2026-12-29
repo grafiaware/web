@@ -154,6 +154,11 @@ final class SftpTransport implements TransportInterface
         return is_array($stat) && isset($stat['size']) ? (int) $stat['size'] : null;
     }
 
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        return true;
+    }
+
     public function listFiles(string $remoteRelativePath = ''): array
     {
         $sftp = $this->requireSftp();
