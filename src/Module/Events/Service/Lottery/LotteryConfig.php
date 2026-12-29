@@ -28,14 +28,15 @@ final class LotteryConfig {
         public readonly string $joinedMailSender = 'info',
         public readonly string $timezone = 'Europe/Prague',
         public readonly int $paperPerPage = 4,   // D1c: lístků na stránku A4 při tisku (4 nebo 2)
-        public readonly int $standsPerTicket = 0,    // B3/D2: za každých N různých stánků 1 los navíc (0 = vypnuto)
-        public readonly int $maxStandTickets = 0,    // B3/D2: nejvýše M losů za stánky
+        public readonly int $standsPerTicket = 0,    // D2: hra stánků – za každých N různých stánků 1 los do hry (0 = vypnuto)
+        public readonly int $maxStandTickets = 0,    // D2: nejvýše M losů do hry
     ) {
     }
 
     public static function fromArray(array $c): self {
         $d = new self();
         $perPage = (int) ($c['paper']['perPage'] ?? $d->paperPerPage);
+        $game = $c['game'] ?? $c['standTickets'] ?? [];   // D2: 'game'; dříve 'standTickets'
         return new self(
             (int) ($c['presence']['issueMinMinutes'] ?? $d->issueMinMinutes),
             max(1, (int) ($c['presence']['issueRounds'] ?? $d->issueRounds)),
@@ -46,8 +47,8 @@ final class LotteryConfig {
             (string) ($c['mail']['sender'] ?? $d->joinedMailSender),
             (string) ($c['timezone'] ?? $d->timezone),
             in_array($perPage, [2, 4], true) ? $perPage : $d->paperPerPage,
-            max(0, (int) ($c['standTickets']['standsPerTicket'] ?? 0)),
-            max(0, (int) ($c['standTickets']['maxTickets'] ?? 0)),
+            max(0, (int) ($game['standsPerTicket'] ?? 0)),
+            max(0, (int) ($game['maxTickets'] ?? 0)),
         );
     }
 
@@ -55,7 +56,7 @@ final class LotteryConfig {
         return self::fromArray(ConfigurationCache::lottery());
     }
 
-    /** B3/D2: počet losů za $stands různých navštívených stánků. */
+    /** D2: počet losů do hry stánků za $stands různých navštívených stánků. */
     public function standTickets(int $stands): int {
         if ($this->standsPerTicket <= 0 || $this->maxStandTickets <= 0) {
             return 0;

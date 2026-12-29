@@ -45,6 +45,8 @@ Výchozí hodnoty ve vzoru:
 | `replyTo` | `rewrite` | `rewrite` přepíše Reply-To stejně jako ostatní adresy; `clear` Reply-To vyprázdní a původní hodnotu nechá jen v banneru. |
 | `maxMessages` | `200` | Kolik zachycených zpráv úložiště podrží, dohromady za všechny schránky. Starší se smažou. Hodnota menší než 1 se bere jako 200. |
 | `captureDirectory` | zakomentováno | Volitelná absolutní cesta úložiště mimo `public/`. |
+| `testerLoginName` | `mail_tester` | Společné přihlašovací jméno testerů ke schránkám. Platí jen při `'enabled' => true`. |
+| `testerPasswordHash` | prázdné | Hash hesla testerů (`php scripts/global-account-hash.php`). Prázdný hash účet vypne. Heslo do gitu nepatří. |
 
 Když `mode` ve zapnutém souboru chybí nebo je prázdný, použije se `capture`. Neznámý režim odeslání zastaví.
 
@@ -64,12 +66,26 @@ Tento režim ověří tok aplikace, obsah zprávy a odkazy v těle. Doručení p
 
 Zachycené a odmítnuté zprávy prohlížíte na `/authmail/schranky`. Odkaz je i na `/authmail`. Dřívější adresa `/authmail/schranka` na tuto stránku přesměruje.
 
-Přístup je stejný jako u `/authmail` a `/build`:
+`/authmail` slouží k testování a ke čtení zachycené pošty. Kampaně (`validate`, `campaign`, `send`) jsou na `/sendmail`
+a zůstávají jen pro operátora.
+
+Když je testovací režim **vypnutý**, přístup je stejný jako u `/build`:
 
 - uživatel webu s rolí `build_operator`, nebo
 - účet `global_build_operator` z `ConfigurationRoot.local.php` (na produkčním serveru HTTP Basic auth).
 
-Bez tohoto přístupu se schránky neotevřou.
+Operátor i tehdy může prohlížet dřív zachycené zprávy, mazat je a odeslat testovací e-mail. Účet testera v tomto stavu neplatí.
+
+Když je testovací režim **zapnutý**, schránky otevře i společný účet testerů:
+
+- HTTP Basic, jméno `testerLoginName` a heslo k `testerPasswordHash` z `ConfigurationMail.local.php`,
+- realm dialogu prohlížeče je `Schránky testovací pošty`, jiný než u `global_build_operator`, aby prohlížeč nepoužil operátorské údaje,
+- Basic nemění přihlášení na webu: v jiné záložce může zůstat účet návštěvníka nebo zástupce,
+- tester smí otevřít `/authmail`, `/authmail/schranky`, schránku, HTML zprávy a přílohy a označit zprávu za přečtenou,
+- tester nesmí mazat zprávy, odeslat testovací e-mail ani volat `/sendmail`.
+
+Operátor má při zapnutém testování plný přístup včetně mazání. Bez operátora a bez platného účtu testera se schránky neotevřou.
+POST dál vyžaduje stejný původ (ochrana proti požadavku z jiného webu).
 
 ### Rozcestník a schránky podle adres
 
@@ -102,13 +118,14 @@ Zachycená zpráva nese stejné údaje jako produkční e-mail: tokeny v odkazec
 
 Soubory leží mimo `public/`. U NajdiSi je výchozí cesta `_www_na_logs/MailCapture`.
 
-Kořenový `.htaccess` i hostingová kopie `__hosting/.htaccess` obsahují:
+Kořenový `.htaccess` a `docker/apache/htaccess.dev` zakazují `_www_*_logs/` v pravidle pro interní složky (Z16).
+Starší hostingová kopie `__hosting/.htaccess` obsahuje:
 
 ```
 RewriteRule ^_www_na_logs/ - [F,L]
 ```
 
-Požadavek na `_www_na_logs/` skončí zákazem (403). Při slučování produkčního `.htaccess` tento řádek zachovejte.
+Požadavek na `_www_na_logs/` skončí zákazem (403). Při úpravě produkčního `.htaccess` tento zákaz zachovejte.
 
 Úložiště si při prvním zápisu samo zapíše `.htaccess` se zákazem stažení. Přesto cestu `captureDirectory` volte mimo `public/` a mimo složku, kterou hosting servíruje jako statické soubory. Soubory v `_www_na_logs/` deploy nemaže.
 
@@ -176,7 +193,7 @@ Na testovací kopii s kopií produkční databáze a s funkčním SMTP proto př
 ## Krátký postup
 
 1. Na testovací kopii s kopií produkční DB před prvním tokem s e-mailem zapněte `ConfigurationMail.local.php` v režimu `capture`.
-2. Projděte registraci a další toky. Zprávy čtěte na `/authmail/schranky` ve schránce příjemce a zpracované označte „zpráva přečtena“. Odkazy z těla otevírejte v prohlížeči.
+2. Projděte registraci a další toky. Zprávy čtěte na `/authmail/schranky` ve schránce příjemce (operátor, nebo při zapnutém režimu účet testera) a zpracované označte „zpráva přečtena“. Odkazy z těla otevírejte v prohlížeči.
 3. Před kontrolou klienta přepněte na `rewrite-c` (nebo `rewrite-b`) a `mail.paramsname` na SMTP hostingu. Ověřte doručení do testovací schránky a allowlist (zpráva s cizí adresou skončí ve schránce původního příjemce jako `refused`).
 4. Po testu smažte všechny zachycené zprávy. Ověřte, že `_www_na_logs/` z webu nejde stáhnout.
 5. Produkční složka: testovací režim vypnutý, `mail.paramsname` na SMTP hostingu, Reply-To se při ostrém odesílání předá.

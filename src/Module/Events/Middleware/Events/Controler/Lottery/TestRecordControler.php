@@ -65,10 +65,10 @@ class TestRecordControler extends LotteryControlerAbstract {
         $ua = $request->getHeaderLine('User-Agent');
         $id = $this->storage()->startRun($tester, $scenario, $device, $ua, (string) $this->param($request, 'screen', ''));
         $this->addFlashMessage("Záznam testu běží ({$tester}, {$scenario}, {$device}). Tlačítko vlevo dole označuje kroky.", FlashSeverityEnum::SUCCESS);
+        // Jen jedna hlavička Set-Cookie: ResponseSender z pes-http pošle z více hodnot jen poslední.
+        // Kód testera (vp_test_tester) si proto ukládá formulář v Pages/zaznam-start.php.
         return $this->createResponseRedirectSeeOther($request, '')
-            ->withAddedHeader('Set-Cookie', TestRecordContext::cookieHeader($id, $this->secure($request)))
-            ->withAddedHeader('Set-Cookie', 'vp_test_tester=' . rawurlencode($tester) . '; Path=/; Max-Age=' . (60 * 24 * 3600) . '; SameSite=Lax'
-                . ($this->secure($request) ? '; Secure' : ''));
+            ->withAddedHeader('Set-Cookie', TestRecordContext::cookieHeader($id, $this->secure($request)));
     }
 
     /** POST events/v1/zaznam-testu/stop */

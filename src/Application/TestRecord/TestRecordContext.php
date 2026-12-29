@@ -42,10 +42,17 @@ final class TestRecordContext {
 
     public static function storage(): TestRecordStorage {
         if (self::$storage === null) {
-            $root = defined('PROJECT_PATH') ? (string) PROJECT_PATH : getcwd() . '/';
-            self::$storage = new TestRecordStorage($root . self::STORAGE_FILE);
+            self::$storage = new TestRecordStorage(self::storagePath());
         }
         return self::$storage;
+    }
+
+    /**
+     * Absolutní cesta k souboru úložiště v kořeni aplikace. Kořen se odvozuje z umístění této třídy,
+     * protože PROJECT_PATH je na hostingu (projekt = kořen webu) jen "/" (Z11).
+     */
+    public static function storagePath(): string {
+        return rtrim(str_replace('\\', '/', dirname(__DIR__, 3)), '/') . '/' . self::STORAGE_FILE;
     }
 
     /** Pro testy. */

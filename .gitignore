@@ -13,15 +13,18 @@ deploy.vendor-lock.json.tmp
 /tests/Test_reports/
 /tests/.phpunit.result.cache
 /_files/
-/_docs/
-/_db_dumps/
+/_docs/*
+!/_docs/.htaccess
+/_db_dumps/*
+!/_db_dumps/.htaccess
 # docker/migrations: SQL (dumpy s daty, baseline, init a granty s DB účty) nepatří do gitu – soubory jsou mimo repozitář
 /docker/migrations/**/*.sql
 !/docker/migrations/**/README.md
 /docker/migrations/*/dumps/*
 !/docker/migrations/*/dumps/.gitkeep
 /uri.log
-/_www_na_logs/
+/_www_na_logs/*
+!/_www_na_logs/.htaccess
 # A9: účet global_role_grantor – lokální konfigurace na serveru, nikdy do gitu (#92)
 app/Site/*/ConfigurationRoot.local.php
 # Testovací režim pošty – jen na testovací kopii, nikdy do gitu
@@ -31,5 +34,23 @@ app/Site/*/ConfigurationMail.local.php
 /panic.log
 
 # A10 – vlastní složka session (app.session.savePath)
-/Sessions/
+/Sessions/*
+!/Sessions/.htaccess
 /_www_oa_logs/Logs/
+
+# Z16: v runtime složkách je v gitu jen zákaz přístupu .htaccess
+/_www_oa_logs/*
+!/_www_oa_logs/.htaccess
+/_www_vp_logs/*
+!/_www_vp_logs/.htaccess
+/_www_tz_logs/*
+!/_www_tz_logs/.htaccess
+/_www_gr_logs/*
+!/_www_gr_logs/.htaccess
+/Logs/*
+!/Logs/.htaccess
+/PersistentLogs/*
+!/PersistentLogs/.htaccess
+# Z16: data kampaní sendmail (CSV s příjemci) nepatří do gitu
+/_sendmail/*
+!/_sendmail/.htaccess

@@ -145,6 +145,13 @@ final class OperatorAccessTest extends TestCase {
         $mail = new OperatorAccessPolicy(OperatorArea::authMail());
         $this->assertFalse($mail->isForbiddenOnProduction('/authmail/v1/testmail'));
         $this->assertFalse($mail->isForbiddenOnProduction('/authmail/make'), 'jen akce /build');
+
+        $send = new OperatorAccessPolicy(OperatorArea::sendMail());
+        $this->assertSame('/sendmail', $send->basePath('/sendmail/v1/send/kampan'));
+        $this->assertTrue($send->isAllowedSessionRole(RoleEnum::BUILD_OPERATOR));
+        $this->assertFalse($send->isAllowedSessionRole(RoleEnum::SUPERVISOR), 'kampaně bez supervisora');
+        $this->assertSame('Kampaně e-mailů', OperatorArea::sendMail()->title);
+        $this->assertNotSame(OperatorArea::authMail()->title, OperatorArea::sendMail()->title);
     }
 
     public function testRootLocalConfigurationFormats(): void {

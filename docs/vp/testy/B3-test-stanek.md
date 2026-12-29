@@ -6,7 +6,7 @@
 - **Přepínače (lokálně):** `vp.vstupenka`, `vp.losovani`, `vp.stanek`, `vp.souhlasy`, `vp.zajem-email`, `vp.profil-dokumenty`
 - **Příprava:** migrace v `/build` (events `20261211000002_b3_stand_contact`); firma A se 2 zveřejněnými pozicemi, zástupce A
   (vybraná firma A), firma B se zástupcem B; návštěvník N1 se souhlasem C1 a vyplněným profilem se životopisem,
-  návštěvník N2 bez souhlasu; ostré losování otevřené, N1 zapojený. Losy za stánky: `ConfigurationEvents::lottery()['standTickets']`
+  návštěvník N2 bez souhlasu; ostré losování otevřené, N1 zapojený. Losy do hry stánků (D2, `vp.hra-stanku`): `ConfigurationEvents::lottery()['game']`
   (pro test `standsPerTicket` 2, `maxTickets` 2). Ostré skeny: `scan.liveFrom` v minulosti.
 
 Výsledek u každého bodu: **OK** / **CHYBA** / **NEPROVEDENO** / **NEJASNÉ**.
@@ -43,13 +43,15 @@ Výsledek u každého bodu: **OK** / **CHYBA** / **NEPROVEDENO** / **NEJASNÉ**.
 | 3.3 | Zástupce A – Kontakty ze stánku → pozice 2 | „Zájem odeslán: 1“ | | |
 | 3.4 | N2 navštívené stánky | Firma A; místo „Mám zájem“ výzva k souhlasu | | |
 
-## 4. Losy za stánky (D2)
+## 4. Losy do hry stánků (D2, `vp.hra-stanku`)
 
 | # | Co udělat | Očekávaný výsledek | Výsledek | Poznámka |
 |---|---|---|---|---|
-| 4.1 | N1 po skenu u A a B (2 stánky) | Navštívené stánky: „Losů za stánky: 1“; v administraci losování N1 má 2 losy (registrace + stánek) | | |
-| 4.2 | Další 2 stánky (firmy C, D) | 2 losy za stánky; po dalších stáncích už ne (nejvýše 2) | | |
-| 4.3 | Zkušební skeny (`liveFrom` v budoucnu) | Losy jen ve zkušebním losování, ne v ostrém | | |
+| 4.0 | `vp.hra-stanku` vypnutý: sken N1 u A a B | Sken zaznamenán, Navštívené stánky bez řádku „Hra stánků“; losy do hry nevznikají | | |
+| 4.1 | `vp.hra-stanku` zapnutý: N1 po skenu u A a B (2 stánky) | Zpráva skenu „Získal 1 los do hry stánků.“; Navštívené stánky: „Hra stánků … Losy do hry: 1“ | | |
+| 4.2 | Další 2 stánky (firmy C, D) | 2 losy do hry; po dalších stáncích už ne (nejvýše 2) | | |
+| 4.3 | Zkušební skeny (`liveFrom` v budoucnu) | Losy do hry jen ve zkušebním losování, ne v ostrém | | |
+| 4.4 | Kolo „Hra stánků“ (administrace losování, druh losování) s cenou kola; moderátor losuje | Účastní se jen N1 (losy do hry, vstupenka u vchodu dnes); váha = losy do hry; papírové lístky ne. V kole losování návštěvníků má N1 váhu 1 | | |
 
 ## 5. Souhlas (C1) a vypnutý přepínač
 

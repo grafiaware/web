@@ -81,6 +81,12 @@ final class SftpTransport implements TransportInterface
         $this->connection = null;
     }
 
+    public function reconnect(): void
+    {
+        $this->disconnect();
+        $this->connect();
+    }
+
     public function put(string $localAbsolutePath, string $remoteRelativePath): void
     {
         $sftp = $this->requireSftp();
@@ -142,6 +148,21 @@ final class SftpTransport implements TransportInterface
         $url = $this->sftpUrl($sftp, $this->absoluteRemote($remoteRelativePath));
 
         return file_exists($url);
+    }
+
+    public function fileSize(string $remoteRelativePath): ?int
+    {
+        $sftp = $this->requireSftp();
+        $url = $this->sftpUrl($sftp, $this->absoluteRemote($this->normalizeRelative($remoteRelativePath)));
+        clearstatcache(true, $url);
+        $stat = @stat($url);
+
+        return is_array($stat) && isset($stat['size']) ? (int) $stat['size'] : null;
+    }
+
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        return true;
     }
 
     public function listFiles(string $remoteRelativePath = ''): array

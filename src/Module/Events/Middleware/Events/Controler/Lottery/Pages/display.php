@@ -42,7 +42,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
     function render(s) {
         el('lottery').textContent = s.lottery || '';
         if (s.winner) {
-            el('label').textContent = 'Vyhrává';
+            el('label').textContent = (s.winner.kind ? s.winner.kind + ' – v' : 'V') + 'yhrává';   // D2
             el('name').textContent = s.winner.name;
             el('prize').textContent = s.winner.prize;
             el('call').textContent = 'Dostavte se prosím na pódium.';

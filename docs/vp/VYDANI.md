@@ -22,7 +22,8 @@ Zásady:
   `build_operator`. Supervisor k `/build` přístup nemá.
 - Na produkčním serveru (i na testovací subdoméně) Build panel nenabízí ničivé akce (`dropdb`, `droptables`, `dropusers`,
   `import`, `make`, `convert` – 403). Data nových databází se nahrávají dumpem, ne z Build panelu.
-  Odesílání e-mailů lze ověřit na `/authmail` (testovací e-mail, přihlášení stejné jako `/build`; #201).
+  Odesílání e-mailů lze ověřit na `/authmail` (testovací e-mail, přihlášení stejné jako `/build`).
+  Kampaně jsou na `/sendmail` (stejný operátorský přístup, bez supervisora).
 
 ## 1. Podmínka zahájení
 
@@ -57,6 +58,7 @@ Kód se nasazuje celý (`master-vp`), funkce se zapínají přepínači. Rozhodn
 | `vp.qr-monitor` | B1 doplněk | vypnuto | QR na registraci pro monitor (`auth/v1/qrimage/register`); vypnuto = stránka 2026 |
 | `vp.zustat-prihlasen` | A10 | vypnuto | Zůstat přihlášen (návštěvníci, zástupci); platnost nejdéle do 28. 1. 2027 |
 | `vp.souhlasy` | C1 | vypnuto | souhlas návštěvníka, odvolání a smazání; publikování 1. verze cca 10. 1. 2027 (texty provizorní) |
+| `vp.losovani` = losování návštěvníků; `vp.hra-stanku` | D2 | vypnuto | hra stánků: losy do hry za návštěvy stánků, kola „hra stánků“ (s `vp.losovani` a `vp.stanek`); před zapnutím migrace `20261230000001_d2_round_kind` |
 | `vp.zaznam-testu` | T3 | **vždy vypnuto** | záznam průchodu testu (simulace veletrhu) – jen testovací doména, na produkci nikdy |
 
 Bez přepínače se s vydáním změní i opravy chyb (např. #171 kdo vidí zájemce, #188 přiřazení zástupce, #190 návrat
@@ -98,7 +100,8 @@ po odeslání formuláře) – viz seznam sloučených PR v `master-vp` od posle
 - [ ] `.htaccess` obsahuje `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` (předání Basic auth do PHP) –
       při slučování produkčního `.htaccess` zachovat.
 - [ ] E-maily na testovací kopii: zapnout `app/Site/NajdiSi/ConfigurationMail.local.php` (výchozí režim `capture`,
-      prohlížeč `/authmail/schranky`). Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
+      prohlížeč `/authmail/schranky`; testerům lze dát účet `testerLoginName` / `testerPasswordHash`).
+      Přepínač nezávisí na `PES_RUNNING_ON_PRODUCTION_HOST`.
       Před kontrolou klienta přepnout na `rewrite-c` nebo `rewrite-b` a `mail.paramsname` na SMTP hostingu.
       Na produkční složce webu musí testovací režim zůstat vypnutý (soubor chybí nebo `'enabled' => false`).
 

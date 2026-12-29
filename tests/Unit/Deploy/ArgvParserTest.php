@@ -59,6 +59,8 @@ final class ArgvParserTest extends TestCase
         $this->assertSame('najdisi', $najdisi->site());
         $this->assertSame('revoluce.org', $najdisi->remoteRoot());
         $this->assertSame('grafia', $grafia->site());
+        $this->assertArrayHasKey('_www_na_logs/.htaccess', $najdisi->pathRules()->denyFiles());
+        $this->assertArrayHasKey('_www_gr_logs/.htaccess', $grafia->pathRules()->denyFiles());
         $this->assertSame('najdisi-test', $loader->defaultProfileId());
     }
 

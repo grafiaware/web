@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Deploy\Transport;
 
+use Deploy\Exception\DeployConnectionException;
 use Deploy\Exception\DeployTransportException;
 use FTP\Connection;
 
@@ -17,6 +18,11 @@ final class FtpTransport implements TransportInterface
 
     /** @var array<string, true> Složky už ověřené / vytvořené v tomto spojení */
     private array $knownDirs = [];
+
+    private ?bool $sizeSupported = null;
+
+    /** Pracovní složka remote rootu po připojení. */
+    private ?string $rootCwd = null;
 
     public function __construct(
         private readonly string $host,
@@ -51,6 +57,7 @@ final class FtpTransport implements TransportInterface
         }
 
         $this->knownDirs = [];
+        $this->sizeSupported = null;
 
         $connection = $this->ssl
             ? @ftp_ssl_connect($this->host, $this->port, $this->timeout)
@@ -99,7 +106,22 @@ final class FtpTransport implements TransportInterface
             }
         }
 
+        $rootCwd = @ftp_pwd($connection);
+        $this->rootCwd = is_string($rootCwd) ? $rootCwd : null;
+        @ftp_raw($connection, 'TYPE I');
+
         $this->connection = $connection;
+    }
+
+    public function reconnect(): void
+    {
+        if ($this->connection instanceof Connection) {
+            // Rozbité spojení nemusí odpovědět na QUIT.
+            @ftp_set_option($this->connection, FTP_TIMEOUT_SEC, 2);
+        }
+        $this->disconnect();
+        sleep(1);
+        $this->connect();
     }
 
     public function disconnect(): void
@@ -119,8 +141,20 @@ final class FtpTransport implements TransportInterface
             $this->mkdir($dir);
         }
 
-        if (!@ftp_put($connection, $remoteRelativePath, $localAbsolutePath, FTP_BINARY)) {
-            throw new DeployTransportException("FTP upload selhal: {$remoteRelativePath}");
+        $warning = '';
+        set_error_handler(static function (int $errno, string $message) use (&$warning): bool {
+            $warning = $message;
+
+            return true;
+        });
+        try {
+            $ok = ftp_put($connection, $remoteRelativePath, $localAbsolutePath, FTP_BINARY);
+        } finally {
+            restore_error_handler();
+        }
+        if (!$ok) {
+            $detail = $warning !== '' ? " ({$warning})" : '';
+            throw new DeployTransportException("FTP upload selhal: {$remoteRelativePath}{$detail}");
         }
     }
 
@@ -167,6 +201,44 @@ final class FtpTransport implements TransportInterface
         }
 
         return $this->isDirectory($remoteRelativePath);
+    }
+
+    public function fileSize(string $remoteRelativePath): ?int
+    {
+        $connection = $this->requireConnection();
+        $path = $this->normalizeRelative($remoteRelativePath);
+        $size = FtpSizeSupport::parseSize(@ftp_raw($connection, 'SIZE ' . $path));
+        if ($size === null) {
+            // Chybějící soubor hlásíme jen na funkčním spojení ve správné složce.
+            $this->assertHealthy();
+        }
+
+        return $size;
+    }
+
+    private function assertHealthy(): void
+    {
+        $cwd = @ftp_pwd($this->requireConnection());
+        if (!is_string($cwd)) {
+            throw new DeployConnectionException('FTP spojení neodpovídá nebo je rozsynchronizované.');
+        }
+        if ($this->rootCwd !== null && $cwd !== $this->rootCwd) {
+            throw new DeployConnectionException("FTP spojení je ve složce {$cwd} místo {$this->rootCwd}.");
+        }
+    }
+
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        if ($this->sizeSupported !== null) {
+            return $this->sizeSupported;
+        }
+        $connection = $this->requireConnection();
+        $path = $this->normalizeRelative($probeRelativePath);
+        @ftp_raw($connection, 'TYPE I');
+        $sizeReply = @ftp_raw($connection, 'SIZE ' . $path);
+        $featReply = @ftp_raw($connection, 'FEAT');
+
+        return $this->sizeSupported = FtpSizeSupport::isSupported($sizeReply, $featReply);
     }
 
     public function listFiles(string $remoteRelativePath = ''): array
@@ -260,10 +332,12 @@ final class FtpTransport implements TransportInterface
         $connection = $this->requireConnection();
         $cwd = @ftp_pwd($connection);
         if ($cwd === false) {
-            return false;
+            throw new DeployConnectionException('FTP spojení neodpovídá nebo je rozsynchronizované.');
         }
         $ok = @ftp_chdir($connection, $remoteRelativePath);
-        @ftp_chdir($connection, $cwd);
+        if (!@ftp_chdir($connection, $cwd)) {
+            throw new DeployConnectionException("FTP návrat do složky {$cwd} selhal.");
+        }
         if ($ok) {
             $this->knownDirs[$remoteRelativePath] = true;
         }

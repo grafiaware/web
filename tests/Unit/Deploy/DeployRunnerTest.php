@@ -6,6 +6,8 @@ namespace Test\Unit\Deploy;
 
 use Deploy\Config\DeployProfile;
 use Deploy\DeployRunner;
+use Deploy\Exception\DeployConnectionException;
+use Deploy\Exception\DeployTransportException;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\EnvironmentKind;
 use Deploy\Plan\FileManifest;
@@ -146,8 +148,149 @@ final class DeployRunnerTest extends TestCase
         $this->assertSame('confirm-required', $report->status());
     }
 
+    public function testUploadMissingOnServerIsReportedAsError(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->dropOnPut = ['src/.htaccess'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertStringContainsString('Upload src/.htaccess: Soubor po nahrání na serveru chybí.', $report->render());
+        $this->assertStringNotContainsString('↑ src/.htaccess', $report->render());
+    }
+
+    public function testUploadWithWrongSizeIsReportedAsError(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->truncateOnPut = ['migrations/.htaccess'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['migrations/.htaccess']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertStringContainsString('nesouhlasí', $report->render());
+        $this->assertStringNotContainsString('↑ migrations/.htaccess', $report->render());
+    }
+
+    public function testHtaccessRemovedLaterInRunIsReportedAsError(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->removeOnLaterPut = 'src/.htaccess';
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertStringContainsString('Kontrola src/.htaccess na konci běhu', $report->render());
+    }
+
+    public function testUnsupportedFileSizeWarnsOnceAndSkipsVerification(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->sizeSupported = false;
+        $transport->dropOnPut = ['src/.htaccess', 'src/a.php'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php']));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertCount(1, $report->warnings());
+        $this->assertSame(1, $transport->supportProbes);
+        $this->assertSame(0, $transport->sizeQueries);
+        $this->assertStringContainsString('-- Upozornění --', $report->render());
+        $this->assertStringContainsString('↑ src/.htaccess', $report->render());
+    }
+
+    public function testTransientVerificationFailureIsRetriedOnce(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->failNextSizeQueries = 1;
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, []));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertSame(2, $transport->sizeQueries);
+        $this->assertSame(1, $transport->reconnects);
+    }
+
+    public function testPersistentVerificationFailureIsRetriedOnFreshConnection(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->dropOnPut = ['app/ok.php'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, []));
+
+        $this->assertSame('error', $report->status());
+        $this->assertSame(['app/ok.php', 'app/ok.php'], $transport->puts);
+        $this->assertSame(4, $transport->sizeQueries);
+    }
+
+    public function testBrokenConnectionIsRecoveredAndUploadRetried(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->breakOnPut = 'src/a.php';
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php', 'src/b.php']));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertSame(1, $transport->reconnects);
+        $this->assertStringContainsString('↑ src/b.php', $report->render());
+    }
+
+    public function testRunStopsWhenReconnectFails(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->breakOnPut = 'src/a.php';
+        $transport->reconnectFails = true;
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Execute, false, [], confirmed: true, paths: ['src/.htaccess', 'src/a.php', 'src/b.php']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertNotContains('src/b.php', $transport->puts);
+        $this->assertSame(0, $transport->listings);
+        $this->assertStringContainsString('Spojení se nepodařilo obnovit', $report->render());
+        $this->assertStringContainsString('nenahráno dalších 1 souborů', $report->render());
+        $this->assertStringNotContainsString('chybí', $report->render());
+    }
+
+    public function testRunStopsAfterConsecutiveFailures(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->failingPuts = ['src/a.php', 'src/b.php', 'src/c.php', 'src/d.php'];
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php', 'src/b.php', 'src/c.php', 'src/d.php']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertNotContains('src/d.php', $transport->puts);
+        $this->assertStringContainsString('Běh zastaven', $report->render());
+    }
+
+    public function testFinalCheckOnBrokenConnectionDoesNotReportMissingFile(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->breakAfterUploadOf = 'src/a.php';
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['src/.htaccess', 'src/a.php']));
+
+        $this->assertSame('ok', $report->status());
+        $this->assertSame(1, $transport->reconnects);
+    }
+
+    public function testFinalCheckReportsUnavailableConnectionOnce(): void
+    {
+        $transport = new RecordingTransport();
+        $transport->breakAfterUploadOf = 'src/a.php';
+        $transport->stayBroken = true;
+
+        $report = (new DeployRunner($transport))->run($this->plan(SyncDeleteMode::Off, false, [], paths: ['.htaccess', 'src/.htaccess', 'src/a.php']));
+
+        $this->assertSame('error', $report->status());
+        $this->assertCount(1, $report->errors());
+        $this->assertStringContainsString('nelze provést', $report->errors()[0]);
+        $this->assertStringNotContainsString('chybí', $report->render());
+    }
+
     /**
      * @param list<string> $remote
+     * @param list<string> $paths
      */
     private function plan(
         SyncDeleteMode $mode,
@@ -155,6 +298,7 @@ final class DeployRunnerTest extends TestCase
         array $remote,
         bool $confirmed = false,
         EnvironmentKind $environment = EnvironmentKind::Test,
+        array $paths = ['app/ok.php'],
     ): DeployPlan {
         unset($remote);
         $rules = new PathRules(['app/'], ['*.local.php'], ['app/Site/active-site.php']);
@@ -169,7 +313,7 @@ final class DeployRunnerTest extends TestCase
         );
         $tmp = sys_get_temp_dir() . '/deploy-ok-' . bin2hex(random_bytes(2)) . '.php';
         file_put_contents($tmp, 'ok');
-        $manifest = new FileManifest(['app/ok.php' => $tmp]);
+        $manifest = new FileManifest(array_fill_keys($paths, $tmp));
 
         return new DeployPlan($profile, $manifest, $dryRun, $mode, $confirmed);
     }
@@ -189,6 +333,42 @@ final class RecordingTransport implements TransportInterface
 
     public bool $connected = false;
 
+    /** @var array<string, int> */
+    public array $sizes = [];
+
+    /** @var list<string> */
+    public array $dropOnPut = [];
+
+    /** @var list<string> */
+    public array $truncateOnPut = [];
+
+    public ?string $removeOnLaterPut = null;
+
+    public bool $sizeSupported = true;
+
+    public int $supportProbes = 0;
+
+    public int $sizeQueries = 0;
+
+    public int $failNextSizeQueries = 0;
+
+    public int $reconnects = 0;
+
+    public bool $reconnectFails = false;
+
+    public ?string $breakOnPut = null;
+
+    public ?string $breakAfterUploadOf = null;
+
+    public bool $stayBroken = false;
+
+    public bool $broken = false;
+
+    /** @var list<string> */
+    public array $failingPuts = [];
+
+    public int $listings = 0;
+
     /**
      * @param list<string> $files
      */
@@ -206,9 +386,35 @@ final class RecordingTransport implements TransportInterface
         $this->connected = false;
     }
 
+    public function reconnect(): void
+    {
+        $this->reconnects++;
+        if ($this->reconnectFails) {
+            throw new DeployTransportException('server nedostupný');
+        }
+        if (!$this->stayBroken) {
+            $this->broken = false;
+        }
+    }
+
     public function put(string $localAbsolutePath, string $remoteRelativePath): void
     {
         $this->puts[] = $remoteRelativePath;
+        if ($this->breakOnPut === $remoteRelativePath) {
+            $this->breakOnPut = null;
+            $this->broken = true;
+        }
+        if ($this->broken || in_array($remoteRelativePath, $this->failingPuts, true)) {
+            throw new DeployTransportException("FTP upload selhal: {$remoteRelativePath}");
+        }
+        if ($this->removeOnLaterPut !== null && $this->removeOnLaterPut !== $remoteRelativePath) {
+            unset($this->sizes[$this->removeOnLaterPut]);
+        }
+        if (in_array($remoteRelativePath, $this->dropOnPut, true)) {
+            return;
+        }
+        $size = (int) filesize($localAbsolutePath);
+        $this->sizes[$remoteRelativePath] = in_array($remoteRelativePath, $this->truncateOnPut, true) ? $size - 1 : $size;
         if (!in_array($remoteRelativePath, $this->files, true)) {
             $this->files[] = $remoteRelativePath;
         }
@@ -216,6 +422,9 @@ final class RecordingTransport implements TransportInterface
 
     public function mkdir(string $remoteRelativePath): void
     {
+        if ($this->broken) {
+            throw new DeployTransportException("FTP mkdir selhal: {$remoteRelativePath}");
+        }
     }
 
     public function exists(string $remoteRelativePath): bool
@@ -223,8 +432,36 @@ final class RecordingTransport implements TransportInterface
         return in_array($remoteRelativePath, $this->files, true);
     }
 
+    public function fileSize(string $remoteRelativePath): ?int
+    {
+        $this->sizeQueries++;
+        if ($this->broken) {
+            throw new DeployConnectionException('FTP spojení neodpovídá.');
+        }
+        if ($this->breakAfterUploadOf === $remoteRelativePath) {
+            $this->breakAfterUploadOf = null;
+            $this->broken = true;
+        }
+        if ($this->failNextSizeQueries > 0) {
+            $this->failNextSizeQueries--;
+
+            return null;
+        }
+
+        return $this->sizes[$remoteRelativePath] ?? null;
+    }
+
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        $this->supportProbes++;
+
+        return $this->sizeSupported;
+    }
+
     public function listFiles(string $remoteRelativePath = ''): array
     {
+        $this->listings++;
+
         return $this->files;
     }
 

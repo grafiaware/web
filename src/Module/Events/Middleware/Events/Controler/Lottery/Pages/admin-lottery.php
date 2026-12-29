@@ -6,6 +6,7 @@
 /** @var array $questions */
 /** @var array $stations */
 /** @var bool $isAdmin */
+/** @var bool $gameEnabled D2: hra stánků zapnutá – druh kola (losování návštěvníků / hra stánků) */
 use Events\Service\Lottery\LotteryService;
 use Events\Service\Lottery\SurveyValidator;
 use Events\Service\Lottery\TextLimits;
@@ -13,6 +14,17 @@ $id = (int) $lottery['id'];
 $h = fn($v) => htmlspecialchars((string) $v);
 $t = fn($v) => (new DateTimeImmutable($v))->format('j. n. Y G:i');
 $dis = $isAdmin ? '' : 'disabled';
+$gameEnabled = !empty($gameEnabled);
+// D2: výběr druhu kola (jen se zapnutou hrou stánků)
+$kindSelect = function (?array $round) use ($h, $dis): string {
+    $cur = LotteryService::kindOf($round);
+    $o = '';
+    foreach (LotteryService::KINDS as $k => $label) {
+        $o .= '<option value="' . $h($k) . '"' . ($k === $cur ? ' selected' : '') . '>' . $h($label) . '</option>';
+    }
+    return '<div style="flex:0 1 200px"><label>Druh losování</label><select name="kind" ' . $dis . '>' . $o . '</select></div>';
+};
+$kindLabel = fn(array $r) => $gameEnabled ? LotteryService::kindLabel(LotteryService::kindOf($r)) : '';
 // Datum: kalendář type=date (zavře se kliknutím na den); čas: psaný z klávesnice (10:30) – bez vícekrokového dialogu datetime-local.
 $dt = function (string $name, ?string $value, string $defaultDate = '', bool $required = false) use ($h, $dis): string {
     $d = $value ? (new DateTimeImmutable($value))->format('Y-m-d') : $defaultDate;
@@ -60,10 +72,12 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
     <div class="card">
         <p class="row" style="align-items:center">
             <a class="btn small" style="flex:0 0 auto" href="events/v1/lottery/round/<?= (int) $r['id'] ?>">Losovat <?= (new DateTimeImmutable($r['draw_at']))->format('G:i') ?></a>
+            <?php if ($kindLabel($r) !== ''): ?><b><?= $h($kindLabel($r)) ?></b><?php endif; ?>
             <span class="muted"><?= $r['status'] === 'drawn' ? 'vylosováno ' . $t($r['drawn']) : 'plánováno' ?></span>
         </p>
         <form method="POST" action="events/v1/lottery/<?= $id ?>/round/<?= (int) $r['id'] ?>" class="row">
             <div><label>Datum a čas</label><?= $dt('draw_at', $r['draw_at'], '', true) ?></div>
+            <?php if ($gameEnabled && $r['status'] !== 'drawn'): ?><?= $kindSelect($r) ?><?php endif; ?>
             <label class="inline"><input type="checkbox" name="substitute" value="1" <?= (int) $r['substitute'] ? 'checked' : '' ?> <?= $dis ?>>losuje se náhradník</label>
             <?php if ($isAdmin): ?><button type="submit" class="small">Uložit</button><?php endif; ?>
         </form>
@@ -83,6 +97,7 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
     <div class="card new">
     <form method="POST" action="events/v1/lottery/<?= $id ?>/round" class="row">
         <div><label>Nové kolo</label><?= $dt('draw_at', null, $lastDate, true) ?></div>
+        <?php if ($gameEnabled): ?><?= $kindSelect(null) ?><?php endif; ?>
         <label class="inline"><input type="checkbox" name="substitute" value="1">losuje se náhradník</label>
         <button type="submit">Přidat kolo</button>
     </form>
@@ -92,7 +107,8 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
 
 <div class="card" id="ceny">
     <h2>Ceny</h2>
-    <p class="muted">Cena s kolem se losuje v tom kole, cena bez kola v kterémkoli kole podle pořadí (menší číslo dřív).</p>
+    <p class="muted">Cena s kolem se losuje v tom kole, cena bez kola v kterémkoli kole<?= $gameEnabled ? ' losování návštěvníků' : '' ?> podle pořadí (menší číslo dřív).
+        <?php if ($gameEnabled): ?>Kolo hry stánků losuje jen ceny přiřazené k tomuto kolu.<?php endif; ?></p>
     <?php foreach (array_merge($prizes, $isAdmin ? [null] : []) as $p): ?>
     <div class="card<?= $p ? '' : ' new' ?>">
     <form method="POST" action="events/v1/lottery/<?= $id ?>/prize<?= $p ? '/' . (int) $p['id'] : '' ?>" class="row">
@@ -101,7 +117,7 @@ $lastDate = $rounds ? (new DateTimeImmutable(end($rounds)['draw_at']))->format('
         <div style="flex:0 1 90px"><label>Pořadí</label><input type="number" name="priority" value="<?= (int) ($p['priority'] ?? 0) ?>" <?= $dis ?>></div>
         <div><label>Kolo</label><select name="round_id_fk" <?= $dis ?>><option value="0">kterékoli</option>
             <?php foreach ($rounds as $r): ?><option value="<?= (int) $r['id'] ?>" <?= (int) ($p['round_id_fk'] ?? 0) === (int) $r['id'] ? 'selected' : '' ?>>
-                <?= (new DateTimeImmutable($r['draw_at']))->format('G:i') ?><?= (int) $r['substitute'] ? ' (náhradník)' : '' ?></option><?php endforeach; ?></select></div>
+                <?= $kindLabel($r) !== '' ? $h($kindLabel($r)) . ' ' : '' ?><?= (new DateTimeImmutable($r['draw_at']))->format('G:i') ?><?= (int) $r['substitute'] ? ' (náhradník)' : '' ?></option><?php endforeach; ?></select></div>
         <?php if ($isAdmin): ?><button type="submit" class="small"><?= $p ? 'Uložit' : 'Přidat' ?></button><?php endif; ?>
         <?php if ($p): ?><span class="muted">vylosováno <?= (int) $p['won'] ?>×</span><?php endif; ?>
     </form>

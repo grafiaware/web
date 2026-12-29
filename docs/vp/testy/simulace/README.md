@@ -78,6 +78,7 @@ Když záznam nejde, pište hodnocení a poznámky do sloupce A–E na vytiště
 **E-maily.** Testovací web žádné e-maily neodesílá – ukládá je do testovací schránky:
 
 > E-mail najdete na `<web>/authmail/schranky` ve schránce své adresy (otevřete ji na stejném telefonu v novém panelu).
+> Při zapnutém testovacím režimu stačí společný účet testera (HTTP Basic). Přihlášení na webu v jiné záložce zůstane.
 > Odkaz v e-mailu **neotvírejte klepnutím**. Podržte prst na odkazu → **Kopírovat adresu odkazu**, přepněte na panel
 > s už otevřeným webem, vložte adresu do adresního řádku a potvrďte (Enter / Přejít).
 
@@ -109,7 +110,7 @@ skripty zapište do poznámky, krok ale hodnoťte podle toho, jak se vám v něm
 
 Kontrolní seznam předpokladů je v návrhu simulace (oddíl 6). Navíc ke scénářům:
 
-- losy za stánky: `ConfigurationEvents::lottery()['standTickets']` nastavit na **1 stánek = 1 los** (tester má jen
+- hra stánků (D2): `vp.hra-stanku` zapnout a `ConfigurationEvents::lottery()['game']` nastavit na **1 stánek = 1 los do hry** (tester má jen
   jeden účet zástupce, víc stánků nenavštíví),
 - stanoviště **„Konec dne – T1“ … „T4“** (druh vchod), každý tester své, jen pro krok S7.6 – zneplatnění kartičky
   tak nezruší stanoviště ostatním testerům,

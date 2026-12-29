@@ -78,11 +78,17 @@ return [
      uživatel, formulář upozorní, že se odhlásí z webu (Petr: rozdíl proti Basic auth je technický, ponechat).
   Přihlašování uživatelů webu tím není omezené na jméno a heslo: firewall se ptá jen na roli v session, Basic auth a formulář
   jsou záložní cesta pro účet z konfigurace.
-- **E-maily – stack `/authmail` místo `/sendmail`:** `GET /authmail` (formulář testovacího e-mailu),
+- **E-maily – `/authmail` a kampaně `/sendmail`:** `GET /authmail` (formulář testovacího e-mailu a odkaz na schránky),
   `POST /authmail/v1/testmail` (`RegistrationControler::testMail`, dřív `POST /auth/v1/testmail` bez přihlášení – ověření HTML
-  e-mailů auth v reálných poštovních klientech), kampaně `POST /authmail/v1/{validate|campaign|send}/:campaign`
-  (`Sendmail\…\MailControler`, dřív `/sendmail/v1/…` s firewallem supervisor – **supervisor přístup ztrácí**).
-  Middleware `Auth\Middleware\AuthMail\AuthMail`, katalog `AuthMailRouteCatalog` (modul auth); stack a katalog `sendmail` zrušeny.
+  e-mailů auth v reálných poštovních klientech). Kampaně jsou znovu na `POST /sendmail/v1/{validate|campaign|send}/:campaign`
+  (`Sendmail\…\MailControler`). Přístup ke kampaním je `OperatorAccess` (`OperatorArea::sendMail`, role `build_operator`
+  nebo HTTP Basic `global_build_operator`). Starý firewall supervisor se nevrací – supervisor přístup nemá.
+  `/authmail` při vypnutém testovacím režimu pošty hlídá stejný operátorský přístup jako dřív.
+  Při zapnutém testovacím režimu (`ConfigurationMail.local.php`, `'enabled' => true`) smí společný účet testerů
+  přes HTTP Basic (realm `Schránky testovací pošty`, jiný než operátor) číst schránky a označit zprávu za přečtenou.
+  Tester nesmí mazat, posílat testmail ani volat kampaně. Účet testera při vypnutém režimu neplatí.
+  Middleware `Auth\Middleware\AuthMail\AuthMail` a `Sendmail\Middleware\Sendmail\Sendmail`,
+  katalogy `AuthMailRouteCatalog` a `SendmailRouteCatalog`.
   Stack `/authmail` musí být v `SelectorItems` **před** `/auth` (Selector vybírá první prefix, kterým cesta začíná).
 - **Staré akce `/build` na produkci zakázané:** celý blok pod nadpisem „Panel“ až po „Migrace databází“ —
   `listconfig`, `createdb`, `dropdb`, `createusers`, `dropusers`, `droptables`, `import`, `make`, `convert` —

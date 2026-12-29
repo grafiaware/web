@@ -79,11 +79,16 @@ $dm = fn($dt) => (new DateTimeImmutable($dt))->format('j. n. G:i');
                     <?php else: ?>
                         <p>Los platí do <?= $hm($st['presence']['valid_until']) ?>, ale už nezbývá žádné kolo losování, ve kterém by hrál.</p>
                     <?php endif; ?>
+                    <?php if ($st['gameTickets'] !== null): /* D2: hra stánků – losy do hry za návštěvy stánků */ ?>
+                        <p><b>Hra stánků:</b> losy do hry <b><?= (int) $st['gameTickets'] ?></b>. Losy do hry získáte, když vám
+                            zástupci firem na stáncích naskenují vstupenku (<a href="events/v1/visitor/stands">Navštívené stánky</a>);
+                            hrají v kolech hry stánků.</p>
+                    <?php endif; ?>
                     <?php foreach ($st['wins'] as $w): ?>
                         <?php if ($w['status'] === LotteryDrawService::W_FORFEITED): ?>
                             <p>Výhra <?= htmlspecialchars($w['prize_name']) ?> propadla – nedostavili jste se.</p>
                         <?php elseif ($w['status'] === LotteryDrawService::W_DRAWN): ?>
-                            <div class="ui positive message"><b>Vyhráli jste: <?= htmlspecialchars($w['prize_name']) ?>!</b>
+                            <div class="ui positive message"><b>Vyhráli jste<?= $st['gameTickets'] !== null ? ' (' . htmlspecialchars(LotteryService::kindLabel($w['round_kind'] ?? LotteryService::KIND_VISITORS)) . ')' : '' ?>: <?= htmlspecialchars($w['prize_name']) ?>!</b>
                                 Přijďte si pro výhru k pódiu. Pokud to na místě nestihnete, ozveme se vám e-mailem.</div>
                         <?php else: ?>
                             <p>Výhra <?= htmlspecialchars($w['prize_name']) ?> – převzato.</p>

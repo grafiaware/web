@@ -237,8 +237,13 @@ class AppContainerConfigurator extends ContainerConfiguratorAbstract {
             if (is_dir($savePath) || @mkdir($savePath, 0770, true)) {
                 // kořen webu je kořen aplikace – soubory session nesmí jít stáhnout (Apache 2.4)
                 $deny = rtrim($savePath, '/\\') . '/.htaccess';
-                if (!is_file($deny)) {
-                    @file_put_contents($deny, "Require all denied\n");
+                $current = is_file($deny) ? @file_get_contents($deny) : false;
+                if ($current === false || !str_contains($current, 'Require all denied')) {
+                    $content = "Require all denied\n";
+                    if (@file_put_contents($deny, $content) !== strlen($content)) {
+                        // Z16: bez zákazu přístupu se do složky session neukládá
+                        throw new \RuntimeException("Nelze zapsat zákaz přístupu ke složce session: $deny");
+                    }
                 }
                 ini_set('session.save_path', $savePath);
             }

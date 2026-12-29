@@ -78,7 +78,7 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
         }
         $rounds = [];
         foreach ($this->lotteries->openLotteries() as $lottery) {
-            foreach ($this->lotteries->rounds((int) $lottery['id']) as $r) {
+            foreach ($this->lotteries->usableRounds((int) $lottery['id']) as $r) {   // D2: kola hry jen se zapnutou hrou
                 $r['lottery'] = $lottery;
                 $r['available'] = count($this->draws->availablePrizes($r));
                 $rounds[(int) $r['id']] = $r;
@@ -93,7 +93,8 @@ class LotteryModeratorControler extends LotteryControlerAbstract {
         $roundId = (int) $this->param($request, 'round', 0);
         $round = $rounds[$roundId] ?? $this->currentRound($shown);
         $data = ['rounds' => $shown, 'round' => $round, 'last' => null, 'roundWinners' => [], 'lotteryWinners' => [],
-            'participants' => 0, 'isAdmin' => $this->isAdmin(), 'allRounds' => $all, 'anyRounds' => (bool) $rounds];
+            'participants' => 0, 'isAdmin' => $this->isAdmin(), 'allRounds' => $all, 'anyRounds' => (bool) $rounds,
+            'gameEnabled' => $this->lotteries->gameEnabled()];
         if ($round !== null) {
             $data['roundWinners'] = $this->draws->winnersOfRound((int) $round['id']);
             $data['lotteryWinners'] = $this->history((int) $round['lottery']['id']);

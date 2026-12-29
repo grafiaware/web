@@ -5,23 +5,28 @@
 /** @var array $rounds */
 /** @var int $participants */
 /** @var int $tickets */
+/** @var bool $gameEnabled D2 */
 /** @var array $prizes */
 /** @var array $winners */
 use Events\Service\Lottery\LotteryDrawService;
+use Events\Service\Lottery\LotteryService;
 $t = fn($dt) => (new DateTimeImmutable($dt))->format('G:i');
 $rid = (int) $round['id'];
 $back = "events/v1/lottery/round/{$rid}";
+$kind = fn(array $r) => !empty($gameEnabled) ? LotteryService::kindLabel(LotteryService::kindOf($r)) . ' ' : '';   // D2
+$game = LotteryService::kindOf($round) === LotteryService::KIND_GAME;
 $latest = null;
 foreach ($winners as $w) { if ($w['status'] === LotteryDrawService::W_DRAWN) { $latest = $w; break; } }
 ?>
 <div class="card">
+    <?php if (!empty($gameEnabled)): ?><p class="muted" style="margin:0"><b><?= htmlspecialchars(LotteryService::kindLabel(LotteryService::kindOf($round))) ?></b></p><?php endif; ?>
     <h1><?= htmlspecialchars($lottery['name']) ?> – kolo <?= $t($round['draw_at']) ?></h1>
     <p class="row">
         <?php foreach ($rounds as $r): ?>
-            <a class="btn small <?= (int) $r['id'] === $rid ? '' : 'secondary' ?>" href="events/v1/lottery/round/<?= (int) $r['id'] ?>"><?= $t($r['draw_at']) ?><?= $r['status'] === 'drawn' ? ' ✓' : '' ?></a>
+            <a class="btn small <?= (int) $r['id'] === $rid ? '' : 'secondary' ?>" href="events/v1/lottery/round/<?= (int) $r['id'] ?>"><?= htmlspecialchars($kind($r)) ?><?= $t($r['draw_at']) ?><?= $r['status'] === 'drawn' ? ' ✓' : '' ?></a>
         <?php endforeach; ?>
     </p>
-    <p>Účastníků s platným losem: <b><?= $participants ?></b> (losů <?= $tickets ?>).
+    <p>Účastníků s platným losem: <b><?= $participants ?></b><?= $game ? ' (losů do hry ' . $tickets . ')' : '' ?>.
         <?= (int) $round['substitute'] === 1 ? '<b>V tomto kole se losuje náhradník.</b>' : 'Bez náhradníka.' ?></p>
 </div>
 <?php if ($latest): ?>

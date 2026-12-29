@@ -46,8 +46,13 @@ final class OperatorArea {
         ]);
     }
 
-    /** #201: e-maily /authmail – testovací e-mail šablon auth, kampaně (dřív /sendmail). */
+    /** E-maily /authmail – testovací e-mail šablon auth a schránky zachycených zpráv. */
     public static function authMail(): self {
         return new self('authmail', 'E-maily', RoleEnum::BUILD_OPERATOR);
+    }
+
+    /** Kampaně /sendmail – stejný operátorský přístup jako /build, bez supervisora. */
+    public static function sendMail(): self {
+        return new self('sendmail', 'Kampaně e-mailů', RoleEnum::BUILD_OPERATOR);
     }
 }

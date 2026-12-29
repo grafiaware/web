@@ -16,6 +16,10 @@
  *
  * replyTo: rewrite (výchozí) přepíše Reply-To stejně jako ostatní adresy; clear Reply-To vyprázdní
  * a původní hodnotu nechá jen v banneru.
+ *
+ * Účet testerů (jen při enabled => true): HTTP Basic na /authmail, realm „Schránky testovací pošty“.
+ * Smí číst schránky a označit zprávu za přečtenou. Hash: php scripts/global-account-hash.php
+ * Heslo do tohoto vzoru ani do gitu nepatří. Prázdný testerPasswordHash účet vypne.
  */
 return [
     'enabled' => false,
@@ -26,4 +30,6 @@ return [
     'replyTo' => 'rewrite',
     'maxMessages' => 200,
     // 'captureDirectory' => '/absolutni/cesta/mimo-public/MailCapture',
+    'testerLoginName' => 'mail_tester',
+    'testerPasswordHash' => '',
 ];
