@@ -18,6 +18,8 @@ final class FtpTransport implements TransportInterface
     /** @var array<string, true> Složky už ověřené / vytvořené v tomto spojení */
     private array $knownDirs = [];
 
+    private ?bool $sizeSupported = null;
+
     public function __construct(
         private readonly string $host,
         private readonly string $user,
@@ -51,6 +53,7 @@ final class FtpTransport implements TransportInterface
         }
 
         $this->knownDirs = [];
+        $this->sizeSupported = null;
 
         $connection = $this->ssl
             ? @ftp_ssl_connect($this->host, $this->port, $this->timeout)
@@ -167,6 +170,27 @@ final class FtpTransport implements TransportInterface
         }
 
         return $this->isDirectory($remoteRelativePath);
+    }
+
+    public function fileSize(string $remoteRelativePath): ?int
+    {
+        $size = @ftp_size($this->requireConnection(), $this->normalizeRelative($remoteRelativePath));
+
+        return $size >= 0 ? $size : null;
+    }
+
+    public function supportsFileSize(string $probeRelativePath): bool
+    {
+        if ($this->sizeSupported !== null) {
+            return $this->sizeSupported;
+        }
+        $connection = $this->requireConnection();
+        $path = $this->normalizeRelative($probeRelativePath);
+        @ftp_raw($connection, 'TYPE I');
+        $sizeReply = @ftp_raw($connection, 'SIZE ' . $path);
+        $featReply = @ftp_raw($connection, 'FEAT');
+
+        return $this->sizeSupported = FtpSizeSupport::isSupported($sizeReply, $featReply);
     }
 
     public function listFiles(string $remoteRelativePath = ''): array
