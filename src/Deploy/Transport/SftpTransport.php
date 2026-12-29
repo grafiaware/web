@@ -81,6 +81,12 @@ final class SftpTransport implements TransportInterface
         $this->connection = null;
     }
 
+    public function reconnect(): void
+    {
+        $this->disconnect();
+        $this->connect();
+    }
+
     public function put(string $localAbsolutePath, string $remoteRelativePath): void
     {
         $sftp = $this->requireSftp();
