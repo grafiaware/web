@@ -28,6 +28,13 @@ class LotteryService {
     public const STATUSES = [self::STATUS_DRAFT => 'příprava', self::STATUS_OPEN => 'otevřeno', self::STATUS_CLOSED => 'uzavřeno'];
 
     public const REASON_REGISTRATION = 'registrace';
+
+    /** D2 (#368): druh kola – losování návštěvníků (ze vstupenek, váha 1) / hra stánků (z losů do hry). */
+    public const KIND_VISITORS = 'navstevnici';
+    public const KIND_GAME = 'hra-stanku';
+    public const KINDS = [self::KIND_VISITORS => 'Losování návštěvníků', self::KIND_GAME => 'Hra stánků'];
+    /** D2: přepínač hry stánků (losování návštěvníků = vp.losovani). */
+    public const FEATURE_GAME = 'vp.hra-stanku';
     public const EVENT_ISSUE = 'vydani';
     public const EVENT_MANUAL = 'rucne';
 
@@ -153,22 +160,79 @@ class LotteryService {
         return $this->roundDao->rows("SELECT * FROM lottery_round WHERE lottery_id_fk = :l ORDER BY draw_at, id", ['l' => $lotteryId]);
     }
 
+    ### D2: druhy losování ############################################################
+
+    private ?bool $gameOverride = null;
+
+    /** D2: hra stánků zapnutá (vp.hra-stanku). Testy: setGameEnabled(). */
+    public function gameEnabled(): bool {
+        return $this->gameOverride ?? \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(self::FEATURE_GAME);
+    }
+
+    /** Jen pro testy: pevně zapnout / vypnout hru stánků (null = podle přepínače). */
+    public function setGameEnabled(?bool $enabled): static {
+        $this->gameOverride = $enabled;
+        return $this;
+    }
+
+    /** Druh kola; kolo bez sloupce kind (před migrací D2) nebo neznámý druh = losování návštěvníků. */
+    public static function kindOf(?array $round): string {
+        $kind = (string) ($round['kind'] ?? self::KIND_VISITORS);
+        return isset(self::KINDS[$kind]) ? $kind : self::KIND_VISITORS;
+    }
+
+    public static function kindLabel(string $kind): string {
+        return self::KINDS[$kind] ?? self::KINDS[self::KIND_VISITORS];
+    }
+
+    /** Kola losování návštěvníků (vydání a platnost losu, stav návštěvníka). */
+    public function visitorRounds(int $lotteryId): array {
+        return array_values(array_filter($this->rounds($lotteryId), fn($r) => self::kindOf($r) === self::KIND_VISITORS));
+    }
+
+    /** Kola, se kterými se pracuje (moderátor, losování z telefonu): s vypnutou hrou stánků jen kola návštěvníků. */
+    public function usableRounds(int $lotteryId): array {
+        return $this->gameEnabled() ? $this->rounds($lotteryId) : $this->visitorRounds($lotteryId);
+    }
+
+    /** Kolo lze losovat: kolo hry stánků jen se zapnutou hrou. */
+    public function isUsableRound(?array $round): bool {
+        return $round !== null && (self::kindOf($round) === self::KIND_VISITORS || $this->gameEnabled());
+    }
+
     public function round(int $roundId): ?array {
         return $this->roundDao->row("SELECT * FROM lottery_round WHERE id = :id", ['id' => $roundId]);
     }
 
-    public function saveRound(int $lotteryId, ?int $roundId, string $drawAt, bool $substitute): ?int {
+    /**
+     * $kind (D2): null = beze změny (nové kolo = losování návštěvníků); hra stánků jen se zapnutou hrou. Sloupec kind se
+     * zapisuje jen u kola hry stánků nebo při změně druhu – kód funguje i před migrací D2.
+     */
+    public function saveRound(int $lotteryId, ?int $roundId, string $drawAt, bool $substitute, ?string $kind = null): ?int {
         $at = self::dtOrNull($drawAt);
         if ($at === null) {
             return null;
         }
+        if ($kind !== null && (!isset(self::KINDS[$kind]) || ($kind === self::KIND_GAME && !$this->gameEnabled()))) {
+            $kind = null;
+        }
         if ($roundId === null) {
-            $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, substitute) VALUES (:l, :a, :s)",
-                ['l' => $lotteryId, 'a' => $at, 's' => $substitute ? 1 : 0]);
+            if ($kind === self::KIND_GAME) {
+                $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, kind, substitute) VALUES (:l, :a, :k, :s)",
+                    ['l' => $lotteryId, 'a' => $at, 'k' => $kind, 's' => $substitute ? 1 : 0]);
+            } else {
+                $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, substitute) VALUES (:l, :a, :s)",
+                    ['l' => $lotteryId, 'a' => $at, 's' => $substitute ? 1 : 0]);
+            }
             return $this->roundDao->lastId();
         }
-        $this->roundDao->exec("UPDATE lottery_round SET draw_at = :a, substitute = :s WHERE id = :id AND lottery_id_fk = :l",
-            ['a' => $at, 's' => $substitute ? 1 : 0, 'id' => $roundId, 'l' => $lotteryId]);
+        $current = $this->round($roundId);
+        if ($kind !== null && ($current === null || !array_key_exists('kind', $current) || $current['kind'] === $kind)) {
+            $kind = null;
+        }
+        $this->roundDao->exec("UPDATE lottery_round SET draw_at = :a, substitute = :s" . ($kind !== null ? ", kind = :k" : "")
+            . " WHERE id = :id AND lottery_id_fk = :l",
+            ['a' => $at, 's' => $substitute ? 1 : 0, 'id' => $roundId, 'l' => $lotteryId] + ($kind !== null ? ['k' => $kind] : []));
         return $roundId;
     }
 
@@ -183,8 +247,13 @@ class LotteryService {
             return null;
         }
         return $this->roundDao->transaction(function () use ($lotteryId, $roundId, $at, $round): int {
-            $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, substitute) VALUES (:l, :a, :s)",
-                ['l' => $lotteryId, 'a' => $at, 's' => (int) $round['substitute']]);
+            if (self::kindOf($round) === self::KIND_GAME) {   // D2: duplikát kola hry stánků je kolo hry stánků
+                $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, kind, substitute) VALUES (:l, :a, :k, :s)",
+                    ['l' => $lotteryId, 'a' => $at, 'k' => self::KIND_GAME, 's' => (int) $round['substitute']]);
+            } else {
+                $this->roundDao->exec("INSERT INTO lottery_round (lottery_id_fk, draw_at, substitute) VALUES (:l, :a, :s)",
+                    ['l' => $lotteryId, 'a' => $at, 's' => (int) $round['substitute']]);
+            }
             $newId = $this->roundDao->lastId();
             $this->prizeDao->exec("INSERT INTO lottery_prize (lottery_id_fk, round_id_fk, name, quantity, priority)
                 SELECT lottery_id_fk, :n, name, quantity, priority FROM lottery_prize WHERE round_id_fk = :r AND lottery_id_fk = :l ORDER BY id",
@@ -350,7 +419,7 @@ class LotteryService {
         return [];
     }
 
-    /** B3/D2: důvod losu za stánky – stanek-1, stanek-2, … (unikátní klíč lottery, login, reason). */
+    /** D2: důvod losu do hry stánků – stanek-1, stanek-2, … (unikátní klíč lottery, login, reason). */
     public const REASON_STAND_PREFIX = 'stanek-';
 
     /**
@@ -422,7 +491,7 @@ class LotteryService {
      */
     public function roundTimes(int $lotteryId, bool $onlyOpen = false, ?DateTimeImmutable $from = null): array {
         $ret = [];
-        foreach ($this->rounds($lotteryId) as $r) {
+        foreach ($this->visitorRounds($lotteryId) as $r) {   // D2: platnost losu podle kol losování návštěvníků
             $t = $this->time($r['draw_at']);
             if (!$onlyOpen || ($r['status'] !== 'drawn' && ($from === null || $t >= $from))) {
                 $ret[] = $t;
@@ -541,7 +610,7 @@ class LotteryService {
         $now = $this->now();
         $calc = PresenceCalculator::fromConfig($this->config);
         $presence = $this->presence($lotteryId, $loginName);
-        $rounds = $this->rounds($lotteryId);
+        $rounds = $this->visitorRounds($lotteryId);   // D2: los ze vstupenky hraje v losování návštěvníků
         $plays = [];
         $valid = false;
         if ($presence !== null) {
@@ -558,6 +627,8 @@ class LotteryService {
         return [
             'joined' => $this->isJoined($lotteryId, $loginName),
             'tickets' => $this->ticketCount($lotteryId, $loginName),
+            // D2: losy do hry stánků (null = hra vypnutá)
+            'gameTickets' => $this->gameEnabled() ? $this->standTicketCount($lotteryId, $loginName) : null,
             'presence' => $presence,
             'valid' => $valid && count($remaining) > 0,
             'expired' => $presence !== null && !$valid,   // platnost uplynula (prodloužit / vydat znovu)
@@ -568,9 +639,13 @@ class LotteryService {
     }
 
     public function winsOf(int $lotteryId, string $loginName): array {
-        return $this->winnerDao->rows("SELECT w.*, p.name AS prize_name, r.draw_at AS round_draw_at FROM lottery_winner w
+        $rows = $this->winnerDao->rows("SELECT w.*, p.name AS prize_name, r.draw_at AS round_draw_at FROM lottery_winner w
             JOIN lottery_prize p ON p.id = w.prize_id_fk LEFT JOIN lottery_round r ON r.id = w.round_id_fk
             WHERE w.lottery_id_fk = :l AND w.login_login_name_fk = :n ORDER BY w.drawn", ['l' => $lotteryId, 'n' => $loginName]);
+        foreach ($rows as &$w) {   // D2: druh losování výhry podle kola (SELECT * kola – funguje i před migrací)
+            $w['round_kind'] = self::kindOf($w['round_id_fk'] !== null ? $this->round((int) $w['round_id_fk']) : null);
+        }
+        return $rows;
     }
 
     /** Jméno a příjmení z profilu návštěvníka (prázdné = jen přihlašovací jméno). */

@@ -79,7 +79,7 @@ trait SqliteLotteryHarnessTrait
 
     private function lotteryService(): LotteryService
     {
-        return new LotteryService(
+        return (new LotteryService(
             $this->lotteryDao(LotteryDao::class),
             $this->lotteryDao(LotteryRoundDao::class),
             $this->lotteryDao(LotteryPrizeDao::class),
@@ -93,7 +93,7 @@ trait SqliteLotteryHarnessTrait
             $this->lotteryConfig,
             $this->lotteryRandom,
             fn () => $this->lotteryNow,
-        );
+        ))->setGameEnabled(false);   // D2: hra stánků v testech výslovně (setGameEnabled(true))
     }
 
     private function lotteryDraw(?LotteryService $service = null): LotteryDrawService
@@ -215,6 +215,7 @@ CREATE TABLE lottery_round (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   lottery_id_fk INTEGER NOT NULL,
   draw_at TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'navstevnici',
   substitute INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'planned',
   drawn TEXT NULL,

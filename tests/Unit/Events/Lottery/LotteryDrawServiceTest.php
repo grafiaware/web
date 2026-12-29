@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Test\Unit\Events\Lottery;
 
+use Events\Service\Lottery\LotteryService;
 use Events\Service\Lottery\Participant;
 use PHPUnit\Framework\TestCase;
 use Test\Unit\Events\Lottery\Support\SqliteLotteryHarnessTrait;
@@ -108,7 +109,8 @@ final class LotteryDrawServiceTest extends TestCase
         );
     }
 
-    public function testStandTicketsIncreaseDrawWeight(): void
+    /** D2: losování návštěvníků = vstupenka s váhou 1, losy do hry stánků šanci nezvyšují (hra vypnutá i zapnutá). */
+    public function testVisitorRoundHasWeightOneDespiteGameTickets(): void
     {
         $s = $this->lotteryService();
         $login = 'weight_v';
@@ -119,11 +121,98 @@ final class LotteryDrawServiceTest extends TestCase
         $this->assertSame([], $s->join($id, $login, true, []));
         $this->at('10:20');
         $s->presenceAction($id, $login, 'vchod', $this->now(), 'obsluha', true);
+        $this->assertSame(2, $s->grantStandTickets($id, $login, 2));
         $draw = $this->lotteryDraw($s);
         $round = $s->round($roundId);
-        $this->assertSame(1, $draw->participants($round)[Participant::visitor($login)]);
+        $this->assertSame(1, $draw->participants($round)[Participant::visitor($login)], 'hra vypnutá');
+        $s->setGameEnabled(true);
+        $this->assertSame(1, $draw->participants($round)[Participant::visitor($login)], 'hra zapnutá');
+    }
 
-        $this->assertSame(2, $s->grantStandTickets($id, $login, 2));
-        $this->assertSame(3, $draw->participants($round)[Participant::visitor($login)]);
+    /** D2: kolo hry stánků – jen návštěvníci s platnou vstupenkou a losy do hry, váha = losy do hry, bez lístků, jen ceny kola. */
+    public function testGameRoundParticipantsAndPrizes(): void
+    {
+        $s = $this->lotteryService()->setGameEnabled(true);
+        [$a, $b] = ['game_a', 'game_b'];
+        foreach ([$a, $b] as $login) {
+            $this->ensureLogin($login);
+        }
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $visitorRound = $s->saveRound($id, null, '2027-01-27T11:00', false);
+        $gameRound = $s->saveRound($id, null, '2027-01-27T11:30', false, LotteryService::KIND_GAME);
+        $this->assertSame(LotteryService::KIND_GAME, LotteryService::kindOf($s->round($gameRound)));
+        $s->savePrize($id, null, ['name' => 'Volná', 'quantity' => 3, 'round_id_fk' => 0]);
+        $s->savePrize($id, null, ['name' => 'Hra', 'quantity' => 1, 'round_id_fk' => $gameRound]);
+        foreach ([$a, $b] as $login) {
+            $this->assertSame([], $s->join($id, $login, true, []));
+        }
+        $papers = $this->lotteryPapers($s);
+        $papers->createSet($id, 1);
+        $paperId = (int) $papers->tickets($id)[0]['id'];
+        $this->at('10:20');
+        foreach ([$a, $b] as $login) {
+            $s->presenceAction($id, $login, 'vchod', $this->now(), 'obsluha', true);
+        }
+        $s->presenceActionPaper($id, $paperId, 'vchod', $this->now(), 'obsluha', true);
+        $s->grantStandTickets($id, $a, 2);
+
+        $draw = $this->lotteryDraw($s);
+        $this->assertSame([Participant::visitor($a) => 2], $draw->participants($s->round($gameRound)));
+        $this->assertSame([Participant::visitor($a) => 1, Participant::visitor($b) => 1, Participant::paper($paperId) => 1],
+            $draw->participants($s->round($visitorRound)));
+        $this->assertSame(['Hra'], array_column($draw->availablePrizes($s->round($gameRound)), 'name'));
+        $this->assertSame(['Volná'], array_column($draw->availablePrizes($s->round($visitorRound)), 'name'));
+        // platnost losu ze vstupenky se počítá jen z kol losování návštěvníků
+        $this->assertSame([$visitorRound], array_map(fn($r) => (int) $r['id'], $s->visitorStatus($id, $a)['plays']));
+        $this->assertSame(2, $s->visitorStatus($id, $a)['gameTickets']);
+    }
+
+    /** D2: jedna výhra na druh losování. */
+    public function testOneWinPerKind(): void
+    {
+        $s = $this->lotteryService()->setGameEnabled(true);
+        $a = 'kind_a';
+        $this->ensureLogin($a);
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $visitorRound = $s->saveRound($id, null, '2027-01-27T11:00', false);
+        $game1 = $s->saveRound($id, null, '2027-01-27T11:15', false, LotteryService::KIND_GAME);
+        $game2 = $s->saveRound($id, null, '2027-01-27T11:30', false, LotteryService::KIND_GAME);
+        $s->savePrize($id, null, ['name' => 'V', 'quantity' => 1, 'round_id_fk' => $visitorRound]);
+        $s->savePrize($id, null, ['name' => 'H1', 'quantity' => 1, 'round_id_fk' => $game1]);
+        $s->savePrize($id, null, ['name' => 'H2', 'quantity' => 1, 'round_id_fk' => $game2]);
+        $this->assertSame([], $s->join($id, $a, true, []));
+        $this->at('10:20');
+        $s->presenceAction($id, $a, 'vchod', $this->now(), 'obsluha', true);
+        $s->grantStandTickets($id, $a, 1);
+        $draw = $this->lotteryDraw($s);
+
+        $this->assertNotNull($draw->drawOne($visitorRound, null, 'm'));
+        $this->assertSame([Participant::visitor($a) => 1], $draw->participants($s->round($game1)), 'výhra v losování návštěvníků nebrání hře');
+        $this->assertNotNull($draw->drawOne($game1, null, 'm'));
+        $this->assertSame([], $draw->participants($s->round($game2)), 've hře stánků jen jednou');
+        $wins = $s->winsOf($id, $a);
+        $this->assertSame([LotteryService::KIND_VISITORS, LotteryService::KIND_GAME], array_column($wins, 'round_kind'));
+    }
+
+    /** D2: s vypnutou hrou kolo hry stánků nevznikne, existující se nelosuje a není v usableRounds; losy do hry nevznikají. */
+    public function testGameDisabled(): void
+    {
+        $s = $this->lotteryService();
+        $id = $s->saveLottery(null, ['name' => 'L', 'status' => 'open']);
+        $r = $s->saveRound($id, null, '2027-01-27T11:00', false, LotteryService::KIND_GAME);
+        $this->assertSame(LotteryService::KIND_VISITORS, LotteryService::kindOf($s->round($r)), 'bez hry jen losování návštěvníků');
+        $s->setGameEnabled(true);
+        $game = $s->saveRound($id, null, '2027-01-27T12:00', false, LotteryService::KIND_GAME);
+        $s->savePrize($id, null, ['name' => 'H', 'quantity' => 1, 'round_id_fk' => $game]);
+        $copy = $s->copyRound($id, $game, '2027-01-27T13:00');
+        $this->assertSame(LotteryService::KIND_GAME, LotteryService::kindOf($s->round($copy)), 'duplikát kola hry');
+        $this->assertCount(3, $s->usableRounds($id));
+        $s->setGameEnabled(false);
+        $this->assertSame([$r], array_map(fn($x) => (int) $x['id'], $s->usableRounds($id)));
+        $this->assertFalse($s->isUsableRound($s->round($game)));
+        $draw = $this->lotteryDraw($s);
+        $this->assertSame([], $draw->participants($s->round($game)));
+        $this->assertNull($draw->drawOne($game, null, 'm'));
+        $this->assertNull($s->visitorStatus($id, 'nikdo')['gameTickets']);
     }
 }

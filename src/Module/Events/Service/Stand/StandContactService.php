@@ -245,11 +245,12 @@ class StandContactService {
     }
 
     /**
-     * D2: losy za navštívené stánky – podle počtu různých firem (karty, ostré / zkušební zvlášť) v losováních, do kterých
-     * je návštěvník zapojený (stejný druh – ostré / zkušební). Vrací počet nově přidaných losů.
+     * D2: losy do hry stánků za navštívené stánky – podle počtu různých firem (karty, ostré / zkušební zvlášť) v losováních,
+     * do kterých je návštěvník zapojený (stejný druh – ostré / zkušební). Jen se zapnutou hrou stánků (vp.hra-stanku).
+     * Vrací počet nově přidaných losů do hry.
      */
     public function grantStandTickets(string $visitorLogin, bool $test): int {
-        if ($this->lotteries === null) {
+        if ($this->lotteries === null || !$this->lotteries->gameEnabled()) {
             return 0;
         }
         $stands = (int) ($this->dao->row("SELECT COUNT(DISTINCT company_id_fk) AS n FROM stand_contact
@@ -268,12 +269,16 @@ class StandContactService {
         return $added;
     }
 
-    /** D2 pro návštěvníka: počet stánků a kolik zbývá do dalšího losu. @return array{stands: int, tickets: int, toNext: ?int} */
+    /**
+     * D2 pro návštěvníka: počet stánků, losy do hry stánků a kolik stánků zbývá do dalšího losu do hry.
+     * S vypnutou hrou stánků 0 / null (stránka hru neukazuje).
+     * @return array{stands: int, tickets: int, toNext: ?int}
+     */
     public function standTicketProgress(string $visitorLogin, bool $test): array {
         $stands = (int) ($this->dao->row("SELECT COUNT(DISTINCT company_id_fk) AS n FROM stand_contact
             WHERE visitor_login = :v AND test = :t", ['v' => $visitorLogin, 't' => $test ? 1 : 0])['n'] ?? 0);
         $config = $this->lotteries?->config();
-        if ($config === null || $config->standsPerTicket <= 0 || $config->maxStandTickets <= 0) {
+        if ($config === null || $config->standsPerTicket <= 0 || $config->maxStandTickets <= 0 || !$this->lotteries->gameEnabled()) {
             return ['stands' => $stands, 'tickets' => 0, 'toNext' => null];
         }
         $tickets = $config->standTickets($stands);
