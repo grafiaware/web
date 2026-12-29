@@ -44,8 +44,41 @@ final class PathRulesTest extends TestCase
             $this->assertTrue($rules->isManagedRelative($nested), $nested);
         }
 
-        // sqlite/ zůstává celé chráněné
+        // sqlite/ zůstává celé chráněné; jeho zákaz dodává denyFiles()
         $this->assertTrue($rules->isProtected('sqlite/.htaccess'));
+    }
+
+    public function testDenyFilesOnlyForSelectedSiteLogs(): void
+    {
+        $this->assertSame(
+            ['vendor/.htaccess', 'sqlite/.htaccess', '_www_na_logs/.htaccess'],
+            array_keys(DefaultPathSets::denyFiles('najdisi'))
+        );
+        $this->assertSame(
+            ['vendor/.htaccess', 'sqlite/.htaccess', '_www_gr_logs/.htaccess'],
+            array_keys(DefaultPathSets::denyFiles('grafia'))
+        );
+        $this->assertSame(['vendor/.htaccess', 'sqlite/.htaccess'], array_keys(DefaultPathSets::denyFiles('neznama')));
+
+        $root = dirname(__DIR__, 3);
+        foreach (DefaultPathSets::siteDirectoryMap() as $slug => $appDir) {
+            $class = "Site\\$appDir\\ConfigurationConstants";
+            $logs = DefaultPathSets::siteLogsDirectoryMap()[$slug];
+            $this->assertSame(trim($class::WEB_BOOTSTRAP_LOGS, '/'), $logs);
+            foreach (DefaultPathSets::denyFiles($slug) as $source) {
+                $this->assertStringContainsString('Require all denied', (string) file_get_contents("$root/$source"));
+            }
+        }
+    }
+
+    public function testComposerPackageHtaccessIsExcluded(): void
+    {
+        $rules = $this->najdisiRules();
+
+        $this->assertTrue($rules->isExcluded('vendor/acme/pkg/.htaccess'));
+        $this->assertTrue($rules->isExcluded('vendor/acme/pkg/public/.htaccess'));
+        $this->assertFalse($rules->isExcluded('vendor/.htaccess'));
+        $this->assertTrue($rules->isManagedRelative('vendor/.htaccess'));
     }
 
     public function testAnchoredPatternDoesNotMatchBasename(): void

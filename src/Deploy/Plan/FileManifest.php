@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Deploy\Plan;
 
+use Deploy\Exception\DeployConfigException;
+
 /**
  * Seznam lokálních souborů k nahrání a jejich relativních remote cest.
  */
@@ -88,6 +90,17 @@ final class FileManifest
                 }
                 $entries[$relative] = $full;
             }
+        }
+
+        foreach ($rules->denyFiles() as $remote => $source) {
+            if ($remote === 'vendor/.htaccess' && !$rules->isManagedRelative($remote)) {
+                continue;
+            }
+            $absolute = $projectRoot . '/' . $source;
+            if (!is_file($absolute)) {
+                throw new DeployConfigException("Chybí zákaz přístupu $source pro $remote.");
+            }
+            $entries[$remote] = $absolute;
         }
 
         ksort($entries);

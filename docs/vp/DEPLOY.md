@@ -100,7 +100,7 @@ Jen profil s `environment` = `test` (například `najdisi-test`). Produkční pr
 2. Cíl je profil, host, port a `remote_root`. Jiný cíl znamená žádný minulý přenos a `vendor/` se nahraje celý.
 3. `vendor/` se na testu přeskočí jen když v `deploy.vendor-lock.json` je hash pro tento cíl a shoduje se s aktuálním `composer.lock`.
 4. Hash se zapíše až po ostrém běhu bez chyby `put`, ve kterém se `vendor/` opravdu nahrál. Dry-run stav nezapisuje. Po chybě nebo přerušení další běh `vendor/` nahraje znovu celý.
-5. Zbytek manifestu se nahrává celý. Sync-delete porovnává remote s celým manifestem, takže přeskočený `vendor/` není orphan.
+5. Zbytek manifestu se nahrává celý, včetně `vendor/.htaccess`. Sync-delete porovnává remote s celým manifestem, takže přeskočený `vendor/` není orphan.
 
 Vynucení plného nahrání vendoru na testu (oprava `vendor/` bez změny locku, nebo po zásahu na hostingu):
 
@@ -152,6 +152,20 @@ Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `loca
 Vnořené `.htaccess` v těchto stromech (`app/`, `src/`, `local/`, `public/`, `migrations/`) se nahrávají běžně.
 Z úložiště kampaní `_sendmail/` se nahrává jen `_sendmail/.htaccess`; data kampaní deploy nenahrává ani nemaže.
 
+### Zákazy přístupu mimo include
+
+`ConfigLoader` ke každému profilu doplní `DefaultPathSets::denyFiles($site)`. Tyto soubory se nahrají i přes exclude a protect:
+
+| Na hostingu | Lokální zdroj |
+|---|---|
+| `vendor/.htaccess` | `src/.htaccess` (`vendor/` vytváří Composer) |
+| `sqlite/.htaccess` | `sqlite/.htaccess` |
+| složka logů zvolené site, např. `_www_na_logs/.htaccess` pro `najdisi` | tentýž soubor v repozitáři |
+
+Data v `sqlite/` a ve složce logů deploy nenahrává ani nemaže. Složky logů ostatních sites se nezakládají.
+`vendor/.htaccess` se nahraje i v běhu, který `vendor/` přeskakuje, a sync-delete ho ponechá.
+`.htaccess` přibalené v balících Composeru (`vendor/*/.htaccess`) jsou vyloučené.
+
 ### Exclude (výchozí + per site)
 
 V configu: `DefaultPathSets::commonExcludes($site)` — `$site` = slug z klíče `site` profilu (viz migrace výše).
@@ -180,9 +194,7 @@ který se na hostingu spravuje ručně (Z13, [#69](https://github.com/grafiaware
 Pokud máte v `deploy.local.php` vlastní seznam `protect` se vzorem `.htaccess`, změňte ho na `/.htaccess`,
 jinak se vnořené `.htaccess` nenahrají. Totéž platí pro vlastní seznam `include` bez `_sendmail/.htaccess`.
 
-Deploy nenahraje zákaz přístupu do `sqlite/` (chráněná složka) ani do `vendor/` (vzniká přes Composer, vlastní `.htaccess` nemá).
-Tyto složky chrání kořenový `.htaccess` se seznamem povolených cest (Z16, [#220](https://github.com/grafiaware/web/issues/220)).
-Ručně nahraný `vendor/.htaccess` by `--sync-delete --execute` smazal.
+Výjimkou jsou zákazy přístupu z `denyFiles()` popsané výše (Z16, [#220](https://github.com/grafiaware/web/issues/220)).
 
 ## Transporty
 

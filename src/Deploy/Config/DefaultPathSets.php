@@ -87,6 +87,8 @@ final class DefaultPathSets
             // Gulp/Fomantic + LESS jen lokálně; na hostingu stačí build v public/…/semantic-ui/ a .css
             '**/semantic/**',
             '*.less',
+            // .htaccess přibalené v balících Composeru by mohly otevřít přístup; vendor/.htaccess dodá denyFiles().
+            'vendor/*/.htaccess',
             '_files/',
             '_db_dumps/',
             '_www_na_logs/',
@@ -118,6 +120,43 @@ final class DefaultPathSets
         }
 
         return $excludes;
+    }
+
+    /**
+     * Složka logů site (ConfigurationConstants::WEB_BOOTSTRAP_LOGS).
+     *
+     * @return array<string, string> slug => složka
+     */
+    public static function siteLogsDirectoryMap(): array
+    {
+        return [
+            'grafia' => '_www_gr_logs',
+            'najdisi' => '_www_na_logs',
+            'otevreneateliery' => '_www_oa_logs',
+            'veletrhprace' => '_www_vp_logs',
+            'tydenzdravi' => '_www_tz_logs',
+        ];
+    }
+
+    /**
+     * Z16: zákazy přístupu, které deploy nahraje i do složek mimo upload.
+     * Data v těchto složkách zůstávají mimo upload i mazání.
+     *
+     * @return array<string, string> remote cesta => lokální zdroj relativně ke kořeni projektu
+     */
+    public static function denyFiles(string $siteSlug): array
+    {
+        $files = [
+            // vendor/ vytváří Composer, vlastní .htaccess v něm nejde verzovat
+            'vendor/.htaccess' => 'src/.htaccess',
+            'sqlite/.htaccess' => 'sqlite/.htaccess',
+        ];
+        $logs = self::siteLogsDirectoryMap()[strtolower($siteSlug)] ?? null;
+        if ($logs !== null) {
+            $files["$logs/.htaccess"] = "$logs/.htaccess";
+        }
+
+        return $files;
     }
 
     /**
