@@ -118,13 +118,14 @@ Zachycená zpráva nese stejné údaje jako produkční e-mail: tokeny v odkazec
 
 Soubory leží mimo `public/`. U NajdiSi je výchozí cesta `_www_na_logs/MailCapture`.
 
-Kořenový `.htaccess` i hostingová kopie `__hosting/.htaccess` obsahují:
+Kořenový `.htaccess` a `docker/apache/htaccess.dev` zakazují `_www_*_logs/` v pravidle pro interní složky (Z16).
+Starší hostingová kopie `__hosting/.htaccess` obsahuje:
 
 ```
 RewriteRule ^_www_na_logs/ - [F,L]
 ```
 
-Požadavek na `_www_na_logs/` skončí zákazem (403). Při slučování produkčního `.htaccess` tento řádek zachovejte.
+Požadavek na `_www_na_logs/` skončí zákazem (403). Při úpravě produkčního `.htaccess` tento zákaz zachovejte.
 
 Úložiště si při prvním zápisu samo zapíše `.htaccess` se zákazem stažení. Přesto cestu `captureDirectory` volte mimo `public/` a mimo složku, kterou hosting servíruje jako statické soubory. Soubory v `_www_na_logs/` deploy nemaže.
 
