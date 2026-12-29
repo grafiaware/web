@@ -169,6 +169,13 @@ final class FtpTransport implements TransportInterface
         return $this->isDirectory($remoteRelativePath);
     }
 
+    public function fileSize(string $remoteRelativePath): ?int
+    {
+        $size = @ftp_size($this->requireConnection(), $this->normalizeRelative($remoteRelativePath));
+
+        return $size >= 0 ? $size : null;
+    }
+
     public function listFiles(string $remoteRelativePath = ''): array
     {
         $connection = $this->requireConnection();

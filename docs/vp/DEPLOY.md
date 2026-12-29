@@ -206,6 +206,14 @@ a do `include` přidejte `.htaccess` a `_sendmail/.htaccess`.
 | SFTP | kód `SftpTransport` ve stejné PR; vyžaduje `ext-ssh2`; **provozní config odložena** |
 | SSH | později |
 
+### Kontrola po nahrání
+
+`DeployRunner` po každém `put()` ověří, že soubor na serveru existuje a má stejnou velikost jako lokální
+(FTP `SIZE` přes `ftp_size`, SFTP `stat`). Chybějící soubor nebo jiná velikost je chyba `Upload …`
+a soubor se nevypíše mezi nahranými (`↑`). Soubory `.htaccess` se ověří ještě jednou na konci běhu,
+po případném sync-delete. FTP server musí podporovat příkaz `SIZE`, jinak skončí každý upload chybou.
+Kontrola přidá jeden dotaz na server za každý nahrávaný soubor.
+
 ## IDE Run
 
 Bez argumentů: default profil z configu (`najdisi-test`) + `--dry-run`.

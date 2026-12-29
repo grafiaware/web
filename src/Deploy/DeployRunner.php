@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Deploy;
 
 use Deploy\Cli\ProgressOutput;
+use Deploy\Exception\DeployTransportException;
 use Deploy\Plan\DeployPlan;
 use Deploy\Plan\SyncDeleteMode;
 use Deploy\Plan\VendorUploadPlanner;
@@ -56,6 +57,7 @@ final class DeployRunner
             return $report;
         }
 
+        $htaccess = [];
         try {
             if (!$plan->isDryRun()) {
                 $entries = $plan->uploadEntries();
@@ -75,8 +77,12 @@ final class DeployRunner
                             $this->transport->mkdir($dir);
                         }
                         $this->transport->put($local, $remote);
+                        $this->verifyUpload($local, $remote);
                         $report->markUploaded($remote);
                         $this->progress?->uploadedOne($remote);
+                        if (basename($remote) === '.htaccess') {
+                            $htaccess[$remote] = $local;
+                        }
                     } catch (\Throwable $e) {
                         $report->markError("Upload {$remote}: " . $e->getMessage());
                     }
@@ -84,6 +90,15 @@ final class DeployRunner
             }
 
             $this->handleSyncDelete($plan, $report);
+
+            // Soubory .htaccess ověřit znovu na konci běhu, kdyby je server mezitím odstranil.
+            foreach ($htaccess as $remote => $local) {
+                try {
+                    $this->verifyUpload($local, $remote);
+                } catch (\Throwable $e) {
+                    $report->markError("Kontrola {$remote} na konci běhu: " . $e->getMessage());
+                }
+            }
         } finally {
             $this->transport->disconnect();
         }
@@ -97,6 +112,23 @@ final class DeployRunner
         }
 
         return $report;
+    }
+
+    /** Úspěšný návrat put() nestačí: soubor musí na serveru existovat a mít stejnou velikost. */
+    private function verifyUpload(string $local, string $remote): void
+    {
+        clearstatcache(true, $local);
+        $expected = @filesize($local);
+        if ($expected === false) {
+            throw new DeployTransportException("Nelze zjistit velikost lokálního souboru: {$local}");
+        }
+        $actual = $this->transport->fileSize($remote);
+        if ($actual === null) {
+            throw new DeployTransportException('Soubor po nahrání na serveru chybí.');
+        }
+        if ($actual !== $expected) {
+            throw new DeployTransportException("Velikost na serveru {$actual} B nesouhlasí s lokální {$expected} B.");
+        }
     }
 
     private function handleSyncDelete(DeployPlan $plan, DeployReport $report): void
