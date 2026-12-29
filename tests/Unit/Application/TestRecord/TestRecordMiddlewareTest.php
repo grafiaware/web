@@ -38,6 +38,7 @@ final class TestRecordMiddlewareTest extends TestCase
         TestRecordContext::forceEnabled(null);
         if (is_file($this->file)) {
             unlink($this->file);
+            unlink(dirname($this->file) . '/.htaccess');
             rmdir(dirname($this->file));
         }
     }

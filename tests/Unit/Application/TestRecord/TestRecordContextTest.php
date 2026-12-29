@@ -61,5 +61,6 @@ final class TestRecordContextTest extends TestCase
         $this->assertSame(0, $code, implode("\n", $output));
         $this->assertSame($expected, implode("\n", $output));
         $this->assertFileExists($expected);
+        $this->assertSame("Require all denied\n", file_get_contents(dirname($expected) . '/.htaccess'));
     }
 }

@@ -21,6 +21,11 @@ class TestRecordStorage {
         if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
             throw new RuntimeException("Nelze vytvořit adresář pro záznam testu: $directory");
         }
+        // Kořen aplikace je i kořen webu – soubor se záznamy nesmí jít stáhnout (vzor složky session, Apache 2.4).
+        $deny = $directory . '/.htaccess';
+        if (!is_file($deny) && @file_put_contents($deny, "Require all denied\n") === false && !is_file($deny)) {
+            throw new RuntimeException("Nelze zapsat zákaz přístupu k záznamu testu: $deny");
+        }
         $this->pdo = new PDO('sqlite:' . $dbFilePath);
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
