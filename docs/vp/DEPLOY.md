@@ -211,12 +211,21 @@ a do `include` přidejte `.htaccess` a `_sendmail/.htaccess`.
 `DeployRunner` po každém `put()` ověří, že soubor na serveru existuje a má stejnou velikost jako lokální
 (FTP `SIZE` přes `ftp_size`, SFTP `stat`). Chybějící soubor nebo jiná velikost je chyba `Upload …`
 a soubor se nevypíše mezi nahranými (`↑`). Soubory `.htaccess` se ověří ještě jednou na konci běhu,
-po případném sync-delete. Neúspěšná kontrola se jednou zopakuje, než se ohlásí jako chyba.
+po případném sync-delete. Neúspěšná kontrola se jednou zopakuje na novém spojení, než se ohlásí jako chyba.
+Chybějící soubor se hlásí jen tehdy, když server na funkčním spojení odpoví `550`. Jiná odpověď nebo výpadek
+spojení je chyba spojení a závěrečná kontrola v takovém případě skončí hláškou, že ji nelze provést.
 Kontrola přidá jeden dotaz na server za každý nahrávaný soubor.
 
 Podporu `SIZE` zjistí `FtpTransport` jednou po prvním nahrání zkušebním `SIZE` a dotazem `FEAT`.
 Když ji server nepodporuje, report obsahuje jedno upozornění a kontrola se v tom běhu přeskočí.
 Náhradní kontrola výpisem složky se nepoužívá, protože některé FTP servery ve výpisu skrývají soubory začínající tečkou.
+
+### Obnova spojení
+
+Když nahrání souboru selže, `DeployRunner` naváže nové spojení a soubor zkusí ještě jednou.
+Když selže i druhý pokus, zapíše chybu a pokračuje na novém spojení. Běh se zastaví, pokud se spojení
+nepodaří obnovit, selžou 3 soubory po sobě nebo se vyčerpá limit 20 obnovení. Po zastavení se neprovádí
+sync-delete ani závěrečná kontrola `.htaccess`.
 
 ## IDE Run
 
