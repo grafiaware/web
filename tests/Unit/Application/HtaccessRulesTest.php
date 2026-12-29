@@ -34,13 +34,15 @@ final class HtaccessRulesTest extends TestCase
         $dev = $this->directives('.htaccess');
         $docker = $this->directives('docker/apache/htaccess.dev');
 
-        // master-vp má "/web/", hostingová větev si RewriteBase upravuje sama
+        // master-vp má "/web/", hostingová větev si RewriteBase upravuje sama a může doplnit např. Expires*
         $this->assertContains('RewriteBase "/"', $docker);
+        $devRules = $this->rewriteRules($dev);
         $this->assertSame(
-            preg_replace('#^RewriteBase "[^"]*"$#', 'RewriteBase "/"', $dev),
-            $docker
+            $this->rewriteRules($docker),
+            preg_replace('#^RewriteBase "[^"]*"$#', 'RewriteBase "/"', $devRules)
         );
-        $this->assertSame('RewriteRule ^ index.php [QSA,L]', end($dev));
+        $this->assertSame('RewriteRule ^ index.php [QSA,L]', end($devRules));
+        $this->assertMatchesRegularExpression('/^Options .*-Indexes/m', implode("\n", $dev));
         $this->assertStringNotContainsString('!-f', implode("\n", $dev));
     }
 
@@ -105,6 +107,18 @@ final class HtaccessRulesTest extends TestCase
     {
         $lines = file(self::root() . '/' . $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
         return array_values(array_filter($lines, static fn (string $l): bool => !str_starts_with($l, '#')));
+    }
+
+    /**
+     * @param list<string> $directives
+     * @return list<string>
+     */
+    private function rewriteRules(array $directives): array
+    {
+        return array_values(array_filter(
+            $directives,
+            static fn (string $l): bool => str_starts_with(trim($l), 'Rewrite')
+        ));
     }
 
     /** Vyhodnotí pravidla kořenového .htaccess pro cestu, která na disku neexistuje. */
