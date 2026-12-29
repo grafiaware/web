@@ -137,7 +137,7 @@ final class ConfigLoader
             environment: $environment,
             remoteRoot: $remoteRoot,
             transport: $transport,
-            pathRules: new PathRules($includes, $excludes, $protect),
+            pathRules: new PathRules($includes, $excludes, $protect, DefaultPathSets::denyFiles($site)),
             credentials: $credentials,
         );
     }

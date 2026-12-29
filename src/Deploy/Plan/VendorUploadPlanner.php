@@ -118,7 +118,8 @@ final class VendorUploadPlanner
 
         $entries = [];
         foreach ($manifest->entries() as $remote => $local) {
-            if (self::isVendorRemotePath($remote)) {
+            // Z16: zákaz přístupu do vendor/ se nahraje i při přeskočeném vendoru
+            if (self::isVendorRemotePath($remote) && $remote !== 'vendor/.htaccess') {
                 continue;
             }
             $entries[$remote] = $local;

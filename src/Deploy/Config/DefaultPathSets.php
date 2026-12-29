@@ -49,6 +49,8 @@ final class DefaultPathSets
     public static function commonIncludes(): array
     {
         return [
+            // Z16: kořenový .htaccess z nasazované hostingové větve (včetně RewriteBase)
+            '.htaccess',
             'index.php',
             'robots.txt',
             'app/',
@@ -57,6 +59,8 @@ final class DefaultPathSets
             'public/',
             'migrations/',
             'vendor/',
+            // Z16: z úložiště kampaní jen zákaz přístupu; data kampaní deploy nenahrává ani nemaže.
+            '_sendmail/.htaccess',
         ];
     }
 
@@ -85,6 +89,8 @@ final class DefaultPathSets
             // Gulp/Fomantic + LESS jen lokálně; na hostingu stačí build v public/…/semantic-ui/ a .css
             '**/semantic/**',
             '*.less',
+            // .htaccess přibalené v balících Composeru by mohly otevřít přístup; vendor/.htaccess dodá denyFiles().
+            'vendor/*/.htaccess',
             '_files/',
             '_db_dumps/',
             '_www_na_logs/',
@@ -119,7 +125,44 @@ final class DefaultPathSets
     }
 
     /**
-     * Cesty, které sync-delete nikdy nesmaže (i když lokálně chybí).
+     * Složka logů site (ConfigurationConstants::WEB_BOOTSTRAP_LOGS).
+     *
+     * @return array<string, string> slug => složka
+     */
+    public static function siteLogsDirectoryMap(): array
+    {
+        return [
+            'grafia' => '_www_gr_logs',
+            'najdisi' => '_www_na_logs',
+            'otevreneateliery' => '_www_oa_logs',
+            'veletrhprace' => '_www_vp_logs',
+            'tydenzdravi' => '_www_tz_logs',
+        ];
+    }
+
+    /**
+     * Z16: zákazy přístupu, které deploy nahraje i do složek mimo upload.
+     * Data v těchto složkách zůstávají mimo upload i mazání.
+     *
+     * @return array<string, string> remote cesta => lokální zdroj relativně ke kořeni projektu
+     */
+    public static function denyFiles(string $siteSlug): array
+    {
+        $files = [
+            // vendor/ vytváří Composer, vlastní .htaccess v něm nejde verzovat
+            'vendor/.htaccess' => 'src/.htaccess',
+            'sqlite/.htaccess' => 'sqlite/.htaccess',
+        ];
+        $logs = self::siteLogsDirectoryMap()[strtolower($siteSlug)] ?? null;
+        if ($logs !== null) {
+            $files["$logs/.htaccess"] = "$logs/.htaccess";
+        }
+
+        return $files;
+    }
+
+    /**
+     * Cesty, které se nenahrávají a které sync-delete nikdy nesmaže (i když lokálně chybí).
      *
      * @return list<string>
      */
@@ -139,7 +182,6 @@ final class DefaultPathSets
             'Logs/',
             'sqlite/',
             '*.log',
-            '.htaccess',
             // CRON.* jsou sourozenci app rootu — sem jen pro jistotu, pokud by se objevily uvnitř listu
             'CRON.*',
         ];

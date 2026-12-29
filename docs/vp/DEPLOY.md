@@ -100,7 +100,7 @@ Jen profil s `environment` = `test` (například `najdisi-test`). Produkční pr
 2. Cíl je profil, host, port a `remote_root`. Jiný cíl znamená žádný minulý přenos a `vendor/` se nahraje celý.
 3. `vendor/` se na testu přeskočí jen když v `deploy.vendor-lock.json` je hash pro tento cíl a shoduje se s aktuálním `composer.lock`.
 4. Hash se zapíše až po ostrém běhu bez chyby `put`, ve kterém se `vendor/` opravdu nahrál. Dry-run stav nezapisuje. Po chybě nebo přerušení další běh `vendor/` nahraje znovu celý.
-5. Zbytek manifestu se nahrává celý. Sync-delete porovnává remote s celým manifestem, takže přeskočený `vendor/` není orphan.
+5. Zbytek manifestu se nahrává celý, včetně `vendor/.htaccess`. Sync-delete porovnává remote s celým manifestem, takže přeskočený `vendor/` není orphan.
 
 Vynucení plného nahrání vendoru na testu (oprava `vendor/` bez změny locku, nebo po zásahu na hostingu):
 
@@ -147,7 +147,28 @@ Správně pro běžný test hosting: `'remote_root' => 'revoluce.org'`.
 
 ### Include (výchozí)
 
-Kořenové entry (`index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+Kořenové entry (`.htaccess`, `index.php`, `robots.txt`), celé stromy `app/`, `src/`, `local/`, `public/`, `migrations/`, `vendor/` — výběr site řeší exclude.
+
+Kořenový `.htaccess` se nahrává z nasazované větve a přepíše soubor na hostingu. Sync-delete ho nikdy nesmaže.
+V `master-vp` má `RewriteBase "/web/"`, proto nasazujte z hostingové větve (např. `master-vp-all-flags-revoluce`)
+a před deployem v ní nastavte `RewriteBase "/"` a seznam povolených cest (Z16).
+
+Vnořené `.htaccess` v těchto stromech (`app/`, `src/`, `local/`, `public/`, `migrations/`) se nahrávají běžně.
+Z úložiště kampaní `_sendmail/` se nahrává jen `_sendmail/.htaccess`; data kampaní deploy nenahrává ani nemaže.
+
+### Zákazy přístupu mimo include
+
+`ConfigLoader` ke každému profilu doplní `DefaultPathSets::denyFiles($site)`. Tyto soubory se nahrají i přes exclude a protect:
+
+| Na hostingu | Lokální zdroj |
+|---|---|
+| `vendor/.htaccess` | `src/.htaccess` (`vendor/` vytváří Composer) |
+| `sqlite/.htaccess` | `sqlite/.htaccess` |
+| složka logů zvolené site, např. `_www_na_logs/.htaccess` pro `najdisi` | tentýž soubor v repozitáři |
+
+Data v `sqlite/` a ve složce logů deploy nenahrává ani nemaže. Složky logů ostatních sites se nezakládají.
+`vendor/.htaccess` se nahraje i v běhu, který `vendor/` přeskakuje, a sync-delete ho ponechá.
+`.htaccess` přibalené v balících Composeru (`vendor/*/.htaccess`) jsou vyloučené.
 
 ### Exclude (výchozí + per site)
 
@@ -165,9 +186,17 @@ Lokální asset toolchain (jako Composer — běží jen na vývojářském stro
 
 Per profil: všechny cizí site složky podle mapy výše (`app/Site/<jiná>/`, `local/site/<jiná>/`, `public/site/<jiná>/`; `public/site/oa/` mimo profil `otevreneateliery`).
 
-### Protect (sync-delete)
+### Protect (upload i sync-delete)
 
-Mimo mazání i když lokálně chybí: `active-site.php`, `*.local.php`, secrets, `_files/`, logy, dumpy, `.htaccess`, …
+Chráněná cesta se **nenahrává** (i když je v include) a sync-delete ji **nesmaže**, ani když lokálně chybí:
+`active-site.php`, `*.local.php`, secrets, `_files/`, `sqlite/`, `Sessions/`, logy, dumpy, …
+Výjimkou jsou zákazy přístupu z `denyFiles()` popsané výše (Z16, [#220](https://github.com/grafiaware/web/issues/220)).
+
+Vzor platí pro celou relativní cestu i pro samotný název souboru v libovolné hloubce (`*.local.php`).
+`.htaccess` chráněný není.
+
+Pokud máte v `deploy.local.php` vlastní seznamy, odeberte z `protect` vzor `.htaccess`
+a do `include` přidejte `.htaccess` a `_sendmail/.htaccess`.
 
 ## Transporty
 

@@ -13,12 +13,22 @@ final class PathRules
      * @param list<string> $includePrefixes cesty/prefixy k zahrnutí (např. app/, vendor/)
      * @param list<string> $excludePatterns glob vzory vyloučené z uploadu i z managed stromu
      * @param list<string> $protectPatterns glob vzory, které sync-delete nikdy nesmaže
+     * @param array<string, string> $denyFiles remote cesta => lokální zdroj; nahraje se i přes exclude/protect
      */
     public function __construct(
         private readonly array $includePrefixes,
         private readonly array $excludePatterns,
         private readonly array $protectPatterns,
+        private readonly array $denyFiles = [],
     ) {
+    }
+
+    /**
+     * @return array<string, string> remote cesta => lokální zdroj relativně ke kořeni projektu
+     */
+    public function denyFiles(): array
+    {
+        return $this->denyFiles;
     }
 
     /**

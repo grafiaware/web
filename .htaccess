@@ -1,28 +1,39 @@
-# Prevent viewing of .htaccess file
+# Z16 (#220): z webu jsou dostupné jen povolené cesty, vše ostatní obslouží aplikace.
 
-# Prevent directory listings
-Options All -Indexes
-Options +FollowSymLinks
+# Bez výpisu adresářů
+Options -Indexes +FollowSymLinks
 
 RewriteEngine On
+RewriteBase "/web/"
 
 # ADR 003: hlavička Authorization (HTTP Basic auth Build panelu /build) i při PHP jako CGI/FPM
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-RewriteBase "/web/"
+# Skryté soubory a složky kromě .well-known v kořeni
+RewriteRule ^\.well-known/(.+/)?\. - [F,L]
+RewriteRule ^(?!\.well-known/)(.*/)?\. - [F,L]
 
-#RewriteRule ^(.*) indexunderreconstuction.html [QSA,L]
+# Ve veřejných složkách nespouštět skripty
+RewriteRule ^(public|_files|\.well-known)/.*\.(php[0-9]?|phtml|pht|phar|phps|cgi|pl|py|sh|shtml)([./]|$) - [F,L,NC]
 
-#RewriteCond $1 !^(index\.php|public|robots\.txt)
+# Známé interní složky: 403 i bez vlastního .htaccess (sqlite/, vendor/, logy…)
+RewriteRule ^(app|bootstrap|local|src|vendor|sqlite|migrations|docs|scripts|docker|tests|Logs|PersistentLogs|Sessions|_www_[a-z]+_logs|_db_dumps|_docs|_sendmail|_selenium|__hosting|nbproject|node_modules)(/|$) - [F,L,NC]
 
-#RewriteRule ^(.*)\\.(gif|png|jpg|jpeg|css|js|swf|ico|bmp|less)$ /public/$1.$2 [L,NC]
-
+# Veřejné soubory
 RewriteRule ^public/ - [L]
-RewriteRule ^_files/ - [L]
-RewriteRule ^_www_na_logs/ - [F,L]
+RewriteRule ^_files/common/(images|movies)/ - [L]
+RewriteRule ^_files/(?!common/)[^/]+/(files|images|movies|download|presenter)/ - [L]
+RewriteRule ^_files/(?!common/)[^/]+/upload/red/ - [L]
+RewriteRule ^\.well-known/ - [L]
+RewriteRule ^(index\.php|robots\.txt|favicon\.ico)$ - [L]
 
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+# Zbytek _files/ (sendmail, attachments, upload/events…) je neveřejný
+RewriteRule ^_files(/|$) - [F,L,NC]
+
+# Přesměrování z tištěných QR kódů, jen pokud na serveru jsou
+RewriteCond %{REQUEST_FILENAME} -d [OR]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(qr/register|qr/ukraina|ukraina)/(index\.php)?$ - [L]
+
+# Vše ostatní obslouží aplikace
 RewriteRule ^ index.php [QSA,L]
-
-# RewriteRule ^((?s).*)$ index.php?_uri=/$1 [QSA,L]

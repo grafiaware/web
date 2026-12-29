@@ -47,9 +47,11 @@ class CampaignProvider implements CampaignProviderInterface {
     private function configData($campaignName) {
         switch ($campaignName) {
             case self::CAMPAIGN_ANKETY_2025:  // konstanta definována v interface
+                $directory = ConfigurationCache::mail()['filesDirectory'];
+                self::denyWebAccess($directory);
                 $data = [
-                    'sourceCsvFilepath' => ConfigurationCache::mail()['filesDirectory'] . "VPV_ankety_2025/VPV_ankety.csv",
-                    'verifiedCsvFilepath' => ConfigurationCache::mail()['filesDirectory'] . "VPV_ankety_2025/VPV_ankety_validated.csv",
+                    'sourceCsvFilepath' => $directory . "VPV_ankety_2025/VPV_ankety.csv",
+                    'verifiedCsvFilepath' => $directory . "VPV_ankety_2025/VPV_ankety_validated.csv",
                     'csvFileRowIdCallback' => function($row) {return $row["Časová značka"];},
                     'emailCallback' => function($row) {return $row["E-mail:"];},
                     'userCallback' => function($row) {return isset($row["Příjmení"]) ? ($row["Příjmení"].' '.$row["Jméno"]) : $row["E-mail:"];},
@@ -64,5 +66,24 @@ class CampaignProvider implements CampaignProviderInterface {
                 throw new UnexpectedValueException("Neznámé jméno konfigurace kampaně '$campaignName'");
         }
         return $data;
+    }
+
+    /**
+     * Z16: úložiště kampaní (CSV s příjemci) nesmí jít stáhnout z webu (Apache 2.4).
+     * Chybějící složku nezakládá – chybějící CSV ohlásí až CampaignData.
+     */
+    public static function denyWebAccess(string $directory): void {
+        if (!is_dir($directory)) {
+            return;
+        }
+        $directory = rtrim($directory, '/\\');
+        $parentDeny = dirname($directory) . '/.htaccess';
+        if (is_file($parentDeny) && str_contains((string) @file_get_contents($parentDeny), 'Require all denied')) {
+            return;
+        }
+        $deny = $directory . '/.htaccess';
+        if (!is_file($deny) && @file_put_contents($deny, "Require all denied\n") === false && !is_file($deny)) {
+            throw new \RuntimeException("Nelze zapsat zákaz přístupu k úložišti kampaní: $deny");
+        }
     }
 }
