@@ -29,6 +29,8 @@ class ConfigurationConstants {
     // files
     const WEB_FILES_COMMON = '_files/common/';
     const WEB_FILES_SITE = '_files/'.self::WEB_SITE;
+    // Z16: data kampaní sendmail mimo veřejné _files; název _sendmail nekoliduje s routami /sendmail/
+    const WEB_SENDMAIL_SITE = '_sendmail/'.self::WEB_SITE;
     const WEB_BOOTSTRAP_LOGS = '/_www_gr_logs/';
 
     // production host

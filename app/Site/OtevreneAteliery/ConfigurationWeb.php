@@ -388,7 +388,7 @@ class ConfigurationWeb extends ConfigurationConstants {
 //            'mail.paramsname' => 'itGrafiaGmail', 
             'mail.paramsname' => 'smtp4dev', 
             'mail.attachments' => PES_RUNNING_ON_PRODUCTION_HOST ? self::WEB_FILES_SITE.'attachments/' : self::WEB_FILES_SITE.'attachments/',
-            'filesDirectory' => PES_RUNNING_ON_PRODUCTION_HOST ? self::WEB_FILES_SITE.'sendmail/' : self::WEB_FILES_SITE.'sendmail/',
+            'filesDirectory' => self::WEB_SENDMAIL_SITE,   // Z16: neveřejné úložiště kampaní
 
         ];
     }
