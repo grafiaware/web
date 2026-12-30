@@ -143,7 +143,8 @@ export const setupUserInputEditor = (editor) => {
     });
     editor.on('keyup', (e) => {
         eventsEnableButtonsOnTinyMCE(activeEditor().formElement);
-        tinymce_updateCharCounter(this, activeEditorContentLength());
+        // `this` je v šipkové funkci modulu undefined → TypeError při každém puštění klávesy; editor je parametr setup
+        tinymce_updateCharCounter(editor, activeEditorContentLength());
     });
 //    editor.on('Dirty', (e) => {
 //        eventsEnableButtonsOnTinyMCE(activeEditor().formElement);
