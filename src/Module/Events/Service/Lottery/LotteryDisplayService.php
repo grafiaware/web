@@ -48,7 +48,7 @@ class LotteryDisplayService {
     /**
      * Malý stav pro promítání: v = číslo změny (nové losování, propadnutí), poslední platný výherce a cena.
      *
-     * @return array{v: string, lottery: string, winner: ?array{name: string, prize: string, round: string}, count: int}
+     * @return array{v: string, lottery: string, winner: ?array{name: string, prize: string, round: string, kind: string}, count: int}
      */
     public function state(array $lottery): array {
         $id = (int) $lottery['id'];
@@ -64,7 +64,10 @@ class LotteryDisplayService {
                 $round = $w['round_id_fk'] !== null
                     ? $this->lotteryDao->row("SELECT draw_at FROM lottery_round WHERE id = :r", ['r' => (int) $w['round_id_fk']]) : null;
                 $winner = ['name' => (string) $w['display_name'], 'prize' => (string) $w['prize_name'],
-                    'round' => $round !== null ? (new \DateTimeImmutable($round['draw_at']))->format('G:i') : ''];
+                    'round' => $round !== null ? (new \DateTimeImmutable($round['draw_at']))->format('G:i') : '',
+                    // D2: druh losování (jen se zapnutou hrou stánků)
+                    'kind' => \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled(LotteryService::FEATURE_GAME)
+                        ? LotteryService::kindLabel($w['round_kind'] ?? LotteryService::KIND_VISITORS) : ''];
             }
         }
         return [

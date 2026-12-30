@@ -58,6 +58,7 @@ Kód se nasazuje celý (`master-vp`), funkce se zapínají přepínači. Rozhodn
 | `vp.qr-monitor` | B1 doplněk | vypnuto | QR na registraci pro monitor (`auth/v1/qrimage/register`); vypnuto = stránka 2026 |
 | `vp.zustat-prihlasen` | A10 | vypnuto | Zůstat přihlášen (návštěvníci, zástupci); platnost nejdéle do 28. 1. 2027 |
 | `vp.souhlasy` | C1 | vypnuto | souhlas návštěvníka, odvolání a smazání; publikování 1. verze cca 10. 1. 2027 (texty provizorní) |
+| `vp.losovani` = losování návštěvníků; `vp.hra-stanku` | D2 | vypnuto | hra stánků: losy do hry za návštěvy stánků, kola „hra stánků“ (s `vp.losovani` a `vp.stanek`); před zapnutím migrace `20261230000001_d2_round_kind` |
 | `vp.zaznam-testu` | T3 | **vždy vypnuto** | záznam průchodu testu (simulace veletrhu) – jen testovací doména, na produkci nikdy |
 
 Bez přepínače se s vydáním změní i opravy chyb (např. #171 kdo vidí zájemce, #188 přiřazení zástupce, #190 návrat

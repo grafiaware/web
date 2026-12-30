@@ -26,6 +26,9 @@ final class StandRulesTest extends TestCase {
         $this->assertSame(2, $c->standTickets(6));
         $this->assertSame(2, $c->standTickets(20), 'nejvýše M');
         $this->assertSame(0, LotteryConfig::fromArray([])->standTickets(10), 'bez konfigurace vypnuto');
+        // D2: klíč 'game' (starý 'standTickets' jako náhradní)
+        $g = LotteryConfig::fromArray(['game' => ['standsPerTicket' => 2, 'maxTickets' => 5], 'standTickets' => ['standsPerTicket' => 9, 'maxTickets' => 1]]);
+        $this->assertSame(3, $g->standTickets(6), 'game má přednost');
     }
 
     public function testCsv(): void {

@@ -120,6 +120,9 @@ class LotteryScanService {
                 return $this->out(true, self::R_ISSUED, $msg, $name, $login, $at);
             case LotteryService::P_REFRESHED:
                 $msg = 'Přítomnost potvrzena, los platí do ' . $p['validUntil']->format('G:i') . ($rounds ? " – hraje v kolech {$list}." : '.');
+                if ($login !== null && $this->lotteries->gameEnabled()) {   // D2: infostánek ukáže i losy do hry stánků
+                    $msg .= ' Hra stánků – losy do hry: ' . $this->lotteries->standTicketCount($lotteryId, $login) . '.';
+                }
                 return $this->out(true, self::R_REFRESHED, $msg, $name, $login, $at);
             case LotteryService::P_LOGGED:
                 return $this->out(true, self::R_LOGGED, 'Zaznamenáno (platnost se nemění).', $name, $login, $at);

@@ -4,7 +4,7 @@
 - **Zařízení:** T-A, T-B; pro obsluhu v S4.1, S4.5 a S4.7 třetí telefon T-C, nebo na T-A **anonymní okno** (jiné
   přihlášení než zástupce – v běžném okně by se zástupce odhlásil); PC – na obrazovce PDF kartiček stanovišť (Vchod,
   Infostánek, Výdej výher) a PDF vašich papírových lístků, skenujete z obrazovky
-- **Předpoklad:** S1, S2 (firma zveřejněná, dvě zveřejněné pozice), S0; losy za stánky nastavené na 1 stánek = 1 los.
+- **Předpoklad:** S1, S2 (firma zveřejněná, dvě zveřejněné pozice), S0; hra stánků zapnutá (`vp.hra-stanku`) s 1 stánek = 1 los do hry (S4.3; s vypnutou hrou krok přeskočte).
   S4.6–S4.7 (výhra) mají smysl jen ve dni, kdy hrajete i S6 – udělejte je po S6, nebo je přeskočte.
 - **Doba:** asi 1 hodina
 
@@ -20,7 +20,7 @@ a s každým zajímavým uchazečem si chcete poznamenat, o čem jste mluvili.
 |---|---|---|---|
 | S4.1 | U vchodu ukázat vstupenku – i když v hale není signál. | Vstupenka se otevře v režimu letadlo; obsluha ji naskenuje (po zapnutí dat). | |
 | S4.2 | U stánku firmy si nechat naskenovat vstupenku. | Zástupce vidí vaši kartu kontaktu (S5.3). | |
-| S4.3 | Zjistit, zda vám za návštěvu stánku přibyl los do losování. | Vidíte počet navštívených stánků a „Losů za stánky: 1“. | |
+| S4.3 | Zjistit, zda jste za návštěvu stánku získal(a) los do hry stánků. | Vidíte „Hra stánků“, počet navštívených stánků a „Losy do hry: 1“. | |
 | S4.4 | Najít, u kterých firem jste byl(a) a jaké mají pozice. | Seznam navštívených stánků s vaší firmou a jejími pozicemi; u pozice, o které jste mluvili, poznámka „mluvili jsme o ní“. | |
 | S4.5 | Na infostánku si ověřit, že máte platný los. | Obsluha infostánku vidí platný los. | |
 | S4.6 | Zjistit, zda jste v losování vyhrál(a). | Ve vašem profilu u losování je výsledek (výhra, nebo zatím nic). Když kolo ještě nebylo, krok udělejte po S6. | |
@@ -46,7 +46,7 @@ a s každým zajímavým uchazečem si chcete poznamenat, o čem jste mluvili.
 |---|---|---|
 | S4.1 | Vstupenku jste si v S1 uložil(a) – na plochu nebo jako obrázek. | Zapnout režim letadlo → otevřít vstupenku z plochy (nebo Můj účet → Moje vstupenka). Po skenu data zapnout – skener sken odešle. |
 | S4.2 | Ukažte zástupci stejnou vstupenku jako u vchodu. | Moje vstupenka → QR k telefonu zástupce. |
-| S4.3 | Losy za stánky najdete u navštívených stánků. | Můj profil → Na veletrhu → **Navštívené stánky** → „Navštívené stánky: …, Losů za stánky: …“. |
+| S4.3 | Losy do hry najdete u navštívených stánků. | Můj profil → Na veletrhu → **Navštívené stánky** → „Hra stánků. Navštívené stánky: …, Losy do hry: …“. |
 | S4.4 | Stejná stránka jako v S4.3. | Můj profil → Navštívené stánky → firma → pozice. |
 | S4.5 | Na infostánku se ukazuje vstupenka. | Obsluha (T-C / anonymní okno): kartička Infostánek → Skener; T-B: Moje vstupenka. |
 | S4.6 | Výsledek losování je v profilu u losování. | Můj profil → Souhlas, stánky a losování → Losování o ceny („Vyhráli jste: …“). |

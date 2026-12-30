@@ -19,6 +19,7 @@ import {
     closestCascadeElement,
     onContentLoaded,
 } from "../cascade/cascade.js";
+import {reinitEditableContent} from "../initLoadedElements/initElements.js";
 
 const conf = {
     elementApiUri: "data-red-apiuri",
@@ -36,6 +37,17 @@ function cascadeHeaderName() {
     return (typeof navConfig !== 'undefined' && navConfig.cascadeHeader)
         ? navConfig.cascadeHeader
         : 'X-Cascade';
+}
+
+/**
+ * Načte cascade strom a teprve po celé dávce jednou znovu založí TinyMCE.
+ * Jednotlivé fragmenty editory nerestartují. Fomantic zůstává v cascade.js po fragmentu (#170).
+ *
+ * @param {Element} element
+ * @returns {Promise}
+ */
+function fetchCascadeBatch(element) {
+    return fetchCascadeContent(element).finally(() => reinitEditableContent());
 }
 
 // proměnná pro uložení event.currentTarget — musí být mimo tělo event handleru
@@ -181,7 +193,7 @@ function fetchFreshContent(formElement, json) {
         return;
     } else if (refresh === "closest") {
         let loaderElement = closestCascadeElement(formElement);
-        fetchCascadeContent(loaderElement);
+        fetchCascadeBatch(loaderElement);
     } else if (refresh === "item") {
         let loaderElement = closestCascadeElement(formElement);
         itemAndContentChange(loaderElement, json);
@@ -215,7 +227,8 @@ function refreshNavigationMenus() {
             console.warn(`menuSwap: navigation without cascade loader: ${e.message}`);
         }
     }
-    return Promise.all([...menuLoaders].map(navElement => fetchCascadeContent(navElement)));
+    return Promise.all([...menuLoaders].map(navElement => fetchCascadeContent(navElement)))
+        .finally(() => reinitEditableContent());
 }
 
 function itemAndContentChange(loaderElement, json) {
@@ -233,7 +246,7 @@ function itemAndContentChange(loaderElement, json) {
             if (!currentItem) {
                 console.warn(`menuSwap: item_${json.newitemuid} not found after refresh; loading content only.`);
                 if (json.targeturi !== undefined) {
-                    fetchCascadeContent(contentTarget);
+                    fetchCascadeBatch(contentTarget);
                 }
                 return;
             }
@@ -276,7 +289,7 @@ function switchItem(currentItem) {
 function switchContent(currentItem, contentTarget) {
     let newContentApiUri = itemDriver(currentItem).getAttribute(conf.contentApiUri);
     setApiUri(contentTarget, newContentApiUri);
-    fetchCascadeContent(contentTarget);
+    fetchCascadeBatch(contentTarget);
 }
 
 function itemDriver(itemElement) {

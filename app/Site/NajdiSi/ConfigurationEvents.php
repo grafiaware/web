@@ -47,9 +47,10 @@ class ConfigurationEvents extends ConfigurationConstants {
             'scan' => ['maxOfflineMinutes' => 240],   // starší sken z fronty offline server odmítne
             'mail' => ['sender' => 'info'],           // odesílatel e-mailu po zapojení (MailSettings::party)
             'paper' => ['perPage' => 4],              // D1c: papírových lístků na stránku A4 při tisku (4 nebo 2)
-            // B3/D2 (#259): losy za navštívené stánky (s vp.stanek) – za každých N různých stánků 1 los navíc, nejvýše M;
-            // v každém losování, do kterého je návštěvník zapojený. 0 = vypnuto. Počet rozhodne Petr (návrh 3 / 3).
-            'standTickets' => ['standsPerTicket' => 3, 'maxTickets' => 3],
+            // D2 (#368): hra stánků (přepínač vp.hra-stanku, s vp.stanek) – za každých N různých navštívených stánků 1 los
+            // do hry, nejvýše M; losuje se v kolech druhu „hra stánků“, ne v losování návštěvníků. 0 = vypnuto.
+            // Dříve klíč 'standTickets' (LotteryConfig ho čte jako náhradní).
+            'game' => ['standsPerTicket' => 3, 'maxTickets' => 3],
         ];
     }
 
