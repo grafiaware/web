@@ -4,7 +4,7 @@
  * Ke každému takovému GET přidá hlavičku X-Cascade.
  * Request s touto hlavičkou se neukládá jako poslední GET.
  */
-import {reinitEditableContent, initLoadedFomantic} from "../initLoadedElements/initElements.js";
+import {initLoadedFomantic} from "../initLoadedElements/initElements.js";
 
 const conf = {
     cascadeClass: 'cascade',
@@ -20,7 +20,7 @@ function cascadeHeaderName() {
 
 const contentLoadedHooks = [];
 
-/** true během počátečního loadSubsequentElements() — reinicializace Tiny se provede až v body.js/initElements() */
+/** true během počátečního loadSubsequentElements() — Fomantic i Tiny se inicializují až v body.js/initElements() */
 let cascadeInitialLoadInProgress = false;
 
 /** Poslední in-flight request na cascade element: {id, controller}. Nový fetch zruší předchozí. */
@@ -141,7 +141,6 @@ export function fetchCascadeContent(parentElement) {
         console.log(`cascade: Loaded content from ${apiUri}.`);
         if (!cascadeInitialLoadInProgress) {
             initLoadedFomantic(parentElement);   // #170: při prvním loadu to dělá initElements()
-            return reinitEditableContent();
         }
     }).catch(e => {
         if (e.name === 'AbortError') {

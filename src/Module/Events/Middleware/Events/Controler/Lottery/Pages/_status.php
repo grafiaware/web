@@ -5,7 +5,7 @@ $fmt = fn($dt) => (new DateTimeImmutable($dt))->format('j. n. G:i');
 <?php if (!$st['joined']): ?>
     <p class="bad">Není zapojen do losování.</p>
 <?php else: ?>
-    <p>Losů: <b><?= (int) $st['tickets'] ?></b>.
+    <p><?php /* D2: los = vstupenka v losování návštěvníků; losy do hry stánků zvlášť */ ?>
     <?php if ($st['presence'] === null): ?>
         <span class="bad">Los zatím nebyl vydán.</span>
     <?php else: ?>
@@ -19,8 +19,11 @@ $fmt = fn($dt) => (new DateTimeImmutable($dt))->format('j. n. G:i');
         <?php endif; ?>
     <?php endif; ?>
     </p>
+    <?php if (($st['gameTickets'] ?? null) !== null): ?>
+        <p>Hra stánků – losy do hry: <b><?= (int) $st['gameTickets'] ?></b>.</p>
+    <?php endif; ?>
     <?php foreach ($st['wins'] as $w): ?>
-        <p><b><?= $w['status'] === 'forfeited' ? 'Výhra propadla' : 'Výhra' ?>:</b> <?= htmlspecialchars($w['prize_name']) ?>
+        <p><b><?= $w['status'] === 'forfeited' ? 'Výhra propadla' : 'Výhra' ?><?= ($st['gameTickets'] ?? null) !== null ? ' (' . htmlspecialchars(\Events\Service\Lottery\LotteryService::kindLabel($w['round_kind'] ?? \Events\Service\Lottery\LotteryService::KIND_VISITORS)) . ')' : '' ?>:</b> <?= htmlspecialchars($w['prize_name']) ?>
             (<?= htmlspecialchars(\Events\Service\Lottery\LotteryDrawService::W_STATUSES[$w['status']] ?? $w['status']) ?>)</p>
     <?php endforeach; ?>
 <?php endif; ?>

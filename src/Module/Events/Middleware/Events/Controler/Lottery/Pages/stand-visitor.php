@@ -1,5 +1,5 @@
 <?php
-/** B3 (#259): návštěvník – navštívené stánky, pozice firem se značkami, zájem o pozici, losy za stánky (D2). */
+/** B3 (#259): návštěvník – navštívené stánky, pozice firem se značkami, zájem o pozici, losy do hry stánků (D2). */
 /** @var array $stands */
 /** @var bool $mayUseData */
 /** @var array $profileRaw */
@@ -8,8 +8,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
 ?>
 <h1>Navštívené stánky</h1>
 <?php if ($progress['tickets'] > 0 || $progress['toNext'] !== null): ?>
-<p>Navštívené stánky: <b><?= (int) $progress['stands'] ?></b>. Losů za stánky: <b><?= (int) $progress['tickets'] ?></b>
-    <?= $progress['toNext'] !== null ? ' – do dalšího losu chybí ' . (int) $progress['toNext'] . ' (los platí, když jste zapojeni do losování).' : '' ?></p>
+<p><b>Hra stánků.</b> Navštívené stánky: <b><?= (int) $progress['stands'] ?></b>. Losy do hry: <b><?= (int) $progress['tickets'] ?></b>
+    <?= $progress['toNext'] !== null ? ' – do dalšího losu do hry chybí ' . (int) $progress['toNext'] . ' ' . ((int) $progress['toNext'] === 1 ? 'stánek' : ((int) $progress['toNext'] < 5 ? 'stánky' : 'stánků')) . '.' : '' ?>
+    Losy do hry hrají v kolech hry stánků, když jste zapojeni do losování a máte platnou vstupenku.</p>
 <?php endif; ?>
 <?php if (!$stands): ?>
 <p>Zatím žádné. Když necháte zástupce firmy na stánku naskenovat svou vstupenku, firma se tu objeví i s nabídkou pozic.</p>

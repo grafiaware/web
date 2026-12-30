@@ -44,25 +44,50 @@ class LotteryDrawService {
     public function participants(array $round, array $alsoExclude = []): array {
         $lotteryId = (int) $round['lottery_id_fk'];
         $oneWinAcross = $this->lotteries->config()->oneWinAcrossLotteries;
-        $params = ['l' => $lotteryId, 'd1' => $round['draw_at'], 'd2' => $round['draw_at']];
+        $kind = LotteryService::kindOf($round);
+        $game = $kind === LotteryService::KIND_GAME;
+        if ($game && !$this->lotteries->gameEnabled()) {
+            return [];
+        }
+        // hra stánků: vstupenka naskenovaná u vchodu v den kola před kolem (nezávisle na kolech losování návštěvníků,
+        // ve kterých hraje los ze vstupenky); losování návštěvníků: los platný v čase kola
+        $params = ['l' => $lotteryId, 'd1' => $round['draw_at'],
+            'd2' => $game ? substr((string) $round['draw_at'], 0, 10) . ' 00:00:00' : $round['draw_at']];
+        // D2: jedna výhra na druh losování – výhra v losování návštěvníků nebrání výhře ve hře stánků a naopak.
+        // S vypnutou hrou se druh nerozlišuje (žádná kola hry, kód funguje i před migrací D2).
+        $kindWhere = '';
+        if ($this->lotteries->gameEnabled()) {
+            $kindWhere = " AND COALESCE((SELECT wr.kind FROM lottery_round wr WHERE wr.id = w.round_id_fk), :wk) = :k";
+            $params += ['wk' => LotteryService::KIND_VISITORS, 'k' => $kind];
+        }
+        // D2: losování návštěvníků = vstupenka (zapojení, los 'registrace') s váhou 1;
+        // hra stánků = vstupenka + losy do hry (stanek-N), váha = počet losů do hry
+        $ticketWhere = $game ? "t.reason LIKE :r" : "t.reason = :r";
+        $params['r'] = $game ? LotteryService::REASON_STAND_PREFIX . '%' : LotteryService::REASON_REGISTRATION;
         $visitors = $this->winnerDao->rows("SELECT p.login_login_name_fk AS login, COUNT(t.id) AS tickets
             FROM lottery_presence p
             JOIN lottery_ticket t ON t.lottery_id_fk = p.lottery_id_fk AND t.login_login_name_fk = p.login_login_name_fk AND t.removed IS NULL
+                AND $ticketWhere
             WHERE p.lottery_id_fk = :l AND p.login_login_name_fk IS NOT NULL
-              AND p.eligible_from <= :d1 AND p.valid_until >= :d2
+              AND " . ($game ? "p.issued <= :d1 AND p.issued >= :d2" : "p.eligible_from <= :d1 AND p.valid_until >= :d2") . "
               AND NOT EXISTS (SELECT 1 FROM lottery_winner w WHERE w.login_login_name_fk = p.login_login_name_fk
-                    AND w.status <> 'forfeited' AND " . ($oneWinAcross ? "1 = 1" : "w.lottery_id_fk = p.lottery_id_fk") . ")
+                    AND w.status <> 'forfeited' AND " . ($oneWinAcross ? "1 = 1" : "w.lottery_id_fk = p.lottery_id_fk") . "$kindWhere)
             GROUP BY p.login_login_name_fk", $params);
-        // D1c: lístek patří jen k jednomu losování, 1 los
-        $papers = $this->winnerDao->rows("SELECT p.paper_ticket_id_fk AS paper
-            FROM lottery_presence p
-            WHERE p.lottery_id_fk = :l AND p.paper_ticket_id_fk IS NOT NULL
-              AND p.eligible_from <= :d1 AND p.valid_until >= :d2
-              AND NOT EXISTS (SELECT 1 FROM lottery_winner w WHERE w.paper_ticket_id_fk = p.paper_ticket_id_fk AND w.status <> 'forfeited')",
-            $params);
+        // D1c: lístek patří jen k jednomu losování, 1 los; D2: jen v losování návštěvníků (hra stánků bez lístků, #370)
+        $papers = [];
+        if (!$game) {
+            $paperParams = array_intersect_key($params, ['l' => 1, 'd1' => 1, 'd2' => 1, 'wk' => 1, 'k' => 1]);
+            $papers = $this->winnerDao->rows("SELECT p.paper_ticket_id_fk AS paper
+                FROM lottery_presence p
+                WHERE p.lottery_id_fk = :l AND p.paper_ticket_id_fk IS NOT NULL
+                  AND p.eligible_from <= :d1 AND p.valid_until >= :d2
+                  AND NOT EXISTS (SELECT 1 FROM lottery_winner w WHERE w.paper_ticket_id_fk = p.paper_ticket_id_fk
+                        AND w.status <> 'forfeited'$kindWhere)",
+                $paperParams);
+        }
         $ret = [];
         foreach ($visitors as $r) {
-            $ret[Participant::visitor((string) $r['login'])] = (int) $r['tickets'];
+            $ret[Participant::visitor((string) $r['login'])] = $game ? (int) $r['tickets'] : 1;
         }
         foreach ($papers as $r) {
             $ret[Participant::paper((int) $r['paper'])] = 1;
@@ -75,7 +100,7 @@ class LotteryDrawService {
 
     /**
      * Ceny, které lze v kole losovat, se zbývajícím počtem kusů: nejdřív ceny přiřazené ke kolu, pak ceny bez kola
-     * podle pořadí (priority, id).
+     * podle pořadí (priority, id). D2: ceny bez kola jen v kolech losování návštěvníků; kolo hry stánků jen své ceny.
      *
      * @return array<int, array> řádky lottery_prize + 'remaining'
      */
@@ -89,6 +114,9 @@ class LotteryDrawService {
             if ((int) $p['round_id_fk'] === (int) $round['id']) {
                 $ret[] = $p + ['remaining' => $remaining, 'assigned' => true];
             }
+        }
+        if (LotteryService::kindOf($round) === LotteryService::KIND_GAME) {
+            return $ret;
         }
         foreach ($this->lotteries->prizes((int) $round['lottery_id_fk']) as $p) {
             $remaining = (int) $p['quantity'] - (int) $p['won'];
@@ -108,7 +136,7 @@ class LotteryDrawService {
         return $this->winnerDao->transaction(function () use ($roundId, $prizeId, $by) {
             // zámek kola: dva telefony obsluhy nevylosují tutéž cenu dvakrát
             $round = $this->winnerDao->row("SELECT * FROM lottery_round WHERE id = :id FOR UPDATE", ['id' => $roundId]);
-            if ($round === null) {
+            if (!$this->lotteries->isUsableRound($round)) {   // D2: kolo hry stánků jen se zapnutou hrou
                 return null;
             }
             $prize = null;
@@ -154,7 +182,7 @@ class LotteryDrawService {
                 return ['forfeited' => false, 'winner' => null];
             }
             $round = $this->winnerDao->row("SELECT * FROM lottery_round WHERE id = :id FOR UPDATE", ['id' => (int) $winner['round_id_fk']]);
-            if ($round === null || (int) $round['substitute'] !== 1) {
+            if (!$this->lotteries->isUsableRound($round) || (int) $round['substitute'] !== 1) {
                 return ['forfeited' => false, 'winner' => null];
             }
             $now = $this->lotteries->now()->format(self::DT);
@@ -214,7 +242,14 @@ class LotteryDrawService {
     }
 
     private function decorate(array $rows): array {
+        $kinds = [];
         foreach ($rows as &$r) {
+            // D2: druh losování výhry (podle kola; výhra bez kola = losování návštěvníků)
+            $rid = (int) ($r['round_id_fk'] ?? 0);
+            if ($rid > 0 && !isset($kinds[$rid])) {
+                $kinds[$rid] = LotteryService::kindOf($this->lotteries->round($rid));
+            }
+            $r['round_kind'] = $kinds[$rid] ?? LotteryService::KIND_VISITORS;
             if (($r['paper_number'] ?? null) !== null) {
                 $r['display_name'] = LotteryPaperService::label((int) $r['paper_number']);   // D1c: vyvolá se číslem
             } else {

@@ -110,7 +110,7 @@ skripty zapište do poznámky, krok ale hodnoťte podle toho, jak se vám v něm
 
 Kontrolní seznam předpokladů je v návrhu simulace (oddíl 6). Navíc ke scénářům:
 
-- losy za stánky: `ConfigurationEvents::lottery()['standTickets']` nastavit na **1 stánek = 1 los** (tester má jen
+- hra stánků (D2): `vp.hra-stanku` zapnout a `ConfigurationEvents::lottery()['game']` nastavit na **1 stánek = 1 los do hry** (tester má jen
   jeden účet zástupce, víc stánků nenavštíví),
 - stanoviště **„Konec dne – T1“ … „T4“** (druh vchod), každý tester své, jen pro krok S7.6 – zneplatnění kartičky
   tak nezruší stanoviště ostatním testerům,
