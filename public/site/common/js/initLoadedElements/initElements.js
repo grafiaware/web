@@ -12,8 +12,12 @@ export function initElements() {
     console.log("initElements: finished");
 }
 
+/** Fronta: další dávka počká, až doběhne předchozí tinymce.remove/init. */
+let tinyReinitQueue = Promise.resolve();
+
 /**
  * Reinicializace TinyMCE a editačních widgetů po dynamickém načtení obsahu (cascade).
+ * Volá se jednou po celé dávce fragmentů, ne po každém GET.
  * Nevolá initLoadedElements/initJqueryEvents — ty se vážou jen při prvním loadu stránky v initElements().
  */
 /**
@@ -32,12 +36,16 @@ export function initLoadedFomantic(root) {
     $root.find('.ui.selection.dropdown').dropdown();
 }
 
-export async function reinitEditableContent() {
+export function reinitEditableContent() {
     if (!isTinyMCEDefined()) {
-        return;
+        return Promise.resolve();
     }
-    console.log("initElements: reinit editable content after cascade");
-    await loadAndInitTiny();
+    const run = tinyReinitQueue.then(async () => {
+        console.log("initElements: reinit editable content after cascade");
+        await loadAndInitTiny();
+    });
+    tinyReinitQueue = run.catch(() => {});
+    return run;
 }
 
 const loadAndInitTiny = async () => {
