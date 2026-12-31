@@ -43,8 +43,7 @@ use Status\Session\SessionUnlockPolicy;
         <p class="spinnertext">Načítání...</p>
     </div>
     <?php if (\Auth\Service\GlobalRoleGrantor::fromConfiguration()->isActive()): /* A9: docs/vp/zadani/A9.md */ ?>
-    <div class="global-role-grantor-varovani" role="alert"
-         style="position: sticky; top: 0; z-index: 2000; background: #9f1c1c; color: #fff; padding: 10px 16px; font-weight: bold; text-align: center;">
+    <div class="global-role-grantor-varovani" role="alert">
         Web se nesmí používat: není vypnuté globální přidělování rolí (global_role_grantor).
         <span style="font-weight: normal;">Po dokončení zásahu ho správce serveru vypne v konfiguraci (ConfigurationRoot.local.php).</span>
     </div>
@@ -62,8 +61,7 @@ use Status\Session\SessionUnlockPolicy;
         }
     ?>
     <?php if ($mailTestOn): ?>
-    <div class="mail-test-mode-varovani" role="alert"
-         style="position: sticky; top: 0; z-index: 1999; background: #856404; color: #fff; padding: 10px 16px; font-weight: bold; text-align: center;">
+    <div class="mail-test-mode-varovani" role="alert">
         Testovací režim pošty: <?= htmlspecialchars($mailTestLabel, ENT_QUOTES) ?>.
         Zpráva neodešla příjemci z databáze.
         <span style="font-weight: normal;">Zachycené zprávy: /authmail/schranky. Režim patří jen na testovací kopii (ConfigurationMail.local.php).</span>
