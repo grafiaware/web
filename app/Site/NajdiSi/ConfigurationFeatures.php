@@ -41,6 +41,7 @@ class ConfigurationFeatures {
             'vp.profily' => false,              // #170 (ADR 004) – profil návštěvníka a vystavovatele mimo menu Red: web/v1/navstevnik, web/v1/vystavovatel, tlačítka v panelu přihlášeného
             'vp.panel-uzivatele' => false,      // A11 (#107) – panel „Můj účet“: kolečko s iniciálami, editační akce v panelu místo tlačítek v bloku přihlášení
             'vp.zaznam-testu' => false,         // T3 – záznam průchodu testu (simulace veletrhu): events/v1/zaznam-testu, tlačítko „Záznam testu“; jen testovací doména, nikdy produkce
+            'vp.menu-zavrit-po-vyberu' => false, // M1 (#378) – mobilní menu (hamburger) se zavře po výběru položky bez potomků
         ];
     }
 }
