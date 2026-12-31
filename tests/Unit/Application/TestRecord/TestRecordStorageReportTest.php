@@ -52,6 +52,22 @@ final class TestRecordStorageReportTest extends TestCase
             'path' => $more['path'] ?? null, 'status' => $more['status'] ?? null, 'text' => $more['text'] ?? null];
     }
 
+    /** Stejná chyba JS se v poznámkách kroku sloučí s počtem; různé chyby zvlášť, každá se počítá (hodnocení B). */
+    public function testRepeatedJsErrorsAreMerged(): void
+    {
+        $err = 'TypeError: editor is undefined @ editorSetup.js:192';
+        $events = [self::e('00:00', 'step_start', 'S1.4')];
+        foreach (['00:10', '00:11', '00:12'] as $t) {
+            $events[] = self::e($t, 'js_error', 'S1.4', ['text' => $err]);
+        }
+        $events[] = self::e('00:20', 'js_error', 'S1.4', ['text' => 'Jiná chyba @ x.js:1']);
+        $events[] = self::e('00:30', 'step_done', 'S1.4');
+        $step = array_column(TestRecordReport::steps($events, ['S1.4' => ['title' => 'Profil']]), null, 'step')['S1.4'];
+        $this->assertSame(['Chyba JS (×3): ' . $err, 'Chyba JS: Jiná chyba @ x.js:1'], $step['notes']);
+        $this->assertSame(4, $step['jsErrors']);
+        $this->assertSame('B', $step['grade']);
+    }
+
     public function testStepsAndGrades(): void
     {
         $get = fn(string $path, int $status = 200) => ['method' => 'GET', 'path' => $path, 'status' => $status];
