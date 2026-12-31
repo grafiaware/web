@@ -222,14 +222,6 @@
         max-height: calc(100vh - 240px);
         overflow-y: auto;
     }
-    /* A11: při zvětšení stránky prstem (pinch-zoom) mobilní prohlížeče kreslily text a video obsahu přes panel uživatele,
-       ačkoli podle z-indexu je panel nahoře. Panel dostane vlastní vrstvu, obsah stránky vlastní kontext řazení pod hlavičkou. */
-    header .prihlaseni{
-        transform: translateZ(0);
-    }
-    main.page-content{
-        z-index: 0;
-    }
     body{
         .header-mobile{
             display: block !important;
