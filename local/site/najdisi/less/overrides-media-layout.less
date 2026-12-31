@@ -211,6 +211,17 @@
     }*/
 }
 @media screen and (max-width: 768px){
+    /* A11: varovné pruhy odjedou se stránkou (sticky pruh na telefonu zakrýval panel uživatele) */
+    .global-role-grantor-varovani, .mail-test-mode-varovani{
+        position: static;
+        padding: 6px 10px;
+        font-size: 0.9em;
+    }
+    /* A11: panel Můj účet se vejde na výšku obrazovky, Odhlásit je dosažitelné bez posouvání stránky */
+    header .prihlaseni .logout .ui.dropdown > .menu{
+        max-height: calc(100vh - 240px);
+        overflow-y: auto;
+    }
     body{
         .header-mobile{
             display: block !important;

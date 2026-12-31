@@ -773,3 +773,21 @@ body#tinymce{
 
 /*************/
 
+/* Varovné pruhy nad stránkou (A9 global_role_grantor, testovací režim pošty) – šablona layout/body/container.php.
+   Na mobilu nejsou sticky (overrides-media-layout.less), aby nepřekrývaly panel uživatele. */
+.global-role-grantor-varovani, .mail-test-mode-varovani{
+    position: sticky;
+    top: 0;
+    color: #fff;
+    padding: 10px 16px;
+    font-weight: bold;
+    text-align: center;
+}
+.global-role-grantor-varovani{
+    z-index: 2000;
+    background: #9f1c1c;
+}
+.mail-test-mode-varovani{
+    z-index: 1999;
+    background: #856404;
+}
