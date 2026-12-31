@@ -81,9 +81,10 @@ final class TestRecordReport {
                 case 'note':
                     $s['notes'][] = (string) $e['text'];
                     break;
-                case 'js_error':
+                case 'js_error':   // stejná chyba se v poznámkách sloučí (×N) – viz níže
                     $s['jsErrors']++;
-                    $s['notes'][] = 'Chyba JS: ' . $e['text'];
+                    $text = (string) $e['text'];
+                    $s['jsErrorTexts'][$text] = ($s['jsErrorTexts'][$text] ?? 0) + 1;
                     break;
             }
             if ($s['end'] === null || !$s['done']) {
@@ -92,6 +93,10 @@ final class TestRecordReport {
             unset($s);
         }
         foreach ($steps as &$s) {
+            foreach ($s['jsErrorTexts'] ?? [] as $text => $count) {
+                $s['notes'][] = 'Chyba JS' . ($count > 1 ? " (×{$count})" : '') . ': ' . $text;
+            }
+            unset($s['jsErrorTexts']);
             $end = $s['end'] ?? ($s['last'] ?? $s['start']);
             $s['seconds'] = max(0, strtotime($end) - strtotime($s['start']));
             $s['grade'] = self::grade($s);

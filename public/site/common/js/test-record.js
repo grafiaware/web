@@ -80,8 +80,14 @@
             });
         });
     });
+    // stejnou chybu jen jednou za načtení stránky (opakuje-li se při každé klávese, záznam by zaplavila)
+    var sentErrors = {};
     window.addEventListener('error', function (e) {
-        send('js_error', select.value, (e.message || 'chyba') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''))
-            .catch(function () {});
+        var text = (e.message || 'chyba') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+        if (sentErrors[text]) {
+            return;
+        }
+        sentErrors[text] = true;
+        send('js_error', select.value, text).catch(function () {});
     });
 })();
