@@ -3,7 +3,7 @@ use Pes\Core\Text\Html;
 ?>
         <!-- #mySidenav s třídou .open se menu neskryje při kliknutí mimo oblast menu-->
         <!-- #mySidenav s třídou .editMenu vznikne nescrollovatelné svislé menu; k rodiči tohoto elementu - <div class="fix-bar"> se ještě musí přidat class .no-fix (než bude podpora :has())-->
-        <div id="mySidenav" class="editMenu"> 
+        <div id="mySidenav" class="editMenu"<?= \Application\Feature\FeatureFlags::fromConfiguration()->isEnabled('vp.menu-zavrit-po-vyberu') ? ' data-zavrit-po-vyberu' : '' ?>><!-- M1: data-zavrit-po-vyberu = menu na mobilu se zavře po výběru položky bez potomků (head.js) --> 
             <div class="close-item" onclick="hamburger_close()"><a href="javascript:void(0)"><i class="times circle outline large icon"></i>Zavřít</a></div>
   
             <nav class="svisle-menu">
