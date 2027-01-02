@@ -3,7 +3,9 @@
 - **Role:** obsluha stanoviště (T-A) a váš návštěvník z S1 (T-B)
 - **Zařízení:** T-A – telefon obsluhy; T-B – telefon s vaší vstupenkou z S1; PC – na obrazovce PDF kartiček
   stanovišť (z S0) a PDF vašich papírových lístků (README); kartičku i ústřižek skenujete z obrazovky
-- **Předpoklad:** S0 (stanoviště, vaše jméno obsluhy s PINem, losování s kolem na dnešek), S1 (návštěvník zapojený do losování)
+- **Předpoklad:** S0 (stanoviště, vaše jméno obsluhy s PINem, losování s kolem na dnešek), S1 (návštěvník zapojený do losování).
+  Los vydaný u vchodu hraje nejdřív v kole **za 30 minut** od skenu: S3 dělejte aspoň 30 minut před kolem 18:00
+  (a před S6, pokud v něm chcete mít i svého návštěvníka).
 - **Doba:** asi 1 hodina
 
 Situace: Je ráno v den veletrhu. Dostal(a) jste kartičku stanoviště Vchod a máte u vchodu „pípat“ vstupenky.
@@ -21,7 +23,7 @@ Pak vás pošlou vystřídat kolegu na infostánek.
 | S3.1 | Přihlásit se telefonem na stanoviště Vchod pomocí kartičky. | Stránka „Obsluha veletrhu“ s názvem stanoviště Vchod. | |
 | S3.2 | Dát najevo, kdo na stanovišti skenuje. | Na stránce obsluhy je vaše jméno, upozornění „Nezadali jste své jméno“ zmizelo. | |
 | S3.3 | Připravit se ke skenování. | Skener je otevřený a kamera ukazuje obraz. | |
-| S3.4 | Příchozí ukazuje vstupenku v telefonu (T-B) – zaznamenat ho. | Zelený výsledek se jménem návštěvníka a „Los vydán – hraje v kolech …“. | |
+| S3.4 | Příchozí ukazuje vstupenku v telefonu (T-B) – zaznamenat ho. | Zelený výsledek se jménem návštěvníka a „Los vydán – hraje v kolech …“ (bez „(zkušební sken)“). | |
 | S3.5 | Přišel registrovaný návštěvník, který zapomněl telefon (e-mail `sim.navstevnik.010@example.test`). Zaznamenat ho bez vstupenky. | Návštěvník je nalezený a zaznamenaný, los je vydaný nebo prodloužený. | |
 | S3.6 | Návštěvník z T-B si odešel na oběd a vrací se (počkejte aspoň 3 minuty od S3.4). Zaznamenat ho znovu. | Výsledek „Přítomnost potvrzena, los platí do …“ – los se prodloužil. | |
 | S3.7 | Přichází návštěvník bez telefonu i registrace s vyplněným papírovým anketním lístkem (ústřižek z PDF na PC). Odevzdaný lístek přijmout a jeho ústřižek zaznamenat. | Výsledek „Lístek č. …“ a „Los vydán …“. | |

@@ -6,7 +6,7 @@
 -- Volitelně (@se_souhlasem = 1) s udělením souhlasu C1 (visitor_data) – jinak je web po přihlášení vyzve k souhlasu.
 -- Opakované spuštění nevadí: existující účty se přeskočí (INSERT IGNORE). Smazání: navstevnici-*-smazat.sql.
 
-SET @pocet = 200;                         -- 1 až 999
+SET @pocet = 30;                         -- 1 až 999
 SET @domena = 'example.test';             -- e-mail: sim.navstevnik.001@<domena>
 SET @se_souhlasem = 1;                    -- 1 = souhlas C1 udělen, 0 = bez souhlasu
 -- @verze_souhlasu = verze souhlasu C1, krok 1 (purpose 'visitor_data' = ConsentConfig::VISITOR_DATA – souhlas se zpracováním

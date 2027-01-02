@@ -25,6 +25,11 @@ class ConfigurationEvents extends ConfigurationConstants {
      * Popis: docs/vp/zadani/D1.md (Konfigurace). Funkci zapíná přepínač vp.losovani (ConfigurationFeatures).
      */
     public static function lottery() {
+        // T4: na testovací doméně může sekce 'simulace' v ConfigurationRoot.local.php přepsat části (např. 'game')
+        return \Configuration\SimulationOverride::applyFromFile(self::lotteryDefaults(), 'lottery', __DIR__ . '/ConfigurationRoot.local.php');
+    }
+
+    private static function lotteryDefaults(): array {
         return [
             'timezone' => 'Europe/Prague',      // časy kol a losů (DATETIME v DB) jsou v této zóně
             'oneWinAcrossLotteries' => false,
@@ -88,6 +93,11 @@ class ConfigurationEvents extends ConfigurationConstants {
      * 'maxOfflineMinutes' = starší sken z fronty offline server odmítne.
      */
     public static function scan() {
+        // T4: na testovací doméně může sekce 'simulace' v ConfigurationRoot.local.php přepsat části (např. 'liveFrom' => null)
+        return \Configuration\SimulationOverride::applyFromFile(self::scanDefaults(), 'scan', __DIR__ . '/ConfigurationRoot.local.php');
+    }
+
+    private static function scanDefaults(): array {
         return [
             'liveFrom' => '2027-01-27 07:00',
             'repeatSeconds' => 120,
