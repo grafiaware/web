@@ -33,4 +33,10 @@ return [
     'authSync' => [
         'secret' => '',         // 64 znaků hex; stejná hodnota pro auth i events (jeden soubor na serveru)
     ],
+    // T4 (docs/vp/zadani/T4.md): JEN testovací doména (simulace veletrhu), na produkci sekci nedávejte.
+    // Přepíše uvedené klíče ConfigurationEvents::scan() a lottery().
+    // 'simulace' => [
+    //     'scan' => ['liveFrom' => null],                                     // všechny skeny ostré, útržek lístku platí každý den
+    //     'lottery' => ['game' => ['standsPerTicket' => 1, 'maxTickets' => 3]], // hra stánků: 1 navštívený stánek = 1 los do hry
+    // ],
 ];

@@ -5,7 +5,8 @@
 - **Zařízení:** T-A, T-B, T-C (když třetí telefon nemáte, hrajte výherce na PC v **anonymním okně**); PC – účet
   organizátora, promítání losování, PDF kartiček stanovišť (Moderátor, Výdej výher) a PDF lístků 0101–0150
 - **Předpoklad:** S0 (losování otevřené); skripty `scripts/simulace/` spuštěné na začátku kola testů – návštěvníci
-  `sim_` a lístky 0101–0150 mají los na celé kolo testů, takže se losují v každém kole, které si přidáte
+  `sim_` a lístky 0101–0150 mají los na celé kolo testů, takže se losují v každém kole, které si přidáte.
+  Váš návštěvník z S1 hraje v kole jen tehdy, když mu obsluha vydala los u vchodu (S3) aspoň 30 minut před časem kola.
 - **Doba:** asi 1 hodina
 
 Situace: Organizátor připraví kolo losování a pustí ho na plátno v sále. Vy pak jste na pódiu a losujete ceny
@@ -39,7 +40,7 @@ Když v kole nevyhrál žádný papírový lístek, přidejte do kola další ce
 
 | Krok | Nápověda 1 – kde hledat | Nápověda 2 – postup |
 |---|---|---|
-| S6.1 | Kola a ceny jsou v detailu losování ve správě veletrhu. | Můj účet → Administrace → Administrace veletrhu → Veletrh → **Losování** → losování simulace → Rozpis kol: dnešní datum, čas, náhradník → přidat kolo; Ceny: název, počet kusů, kolo = vaše nové kolo → přidat. |
+| S6.1 | Kola a ceny jsou v detailu losování ve správě veletrhu. | Můj účet → Administrace → Administrace veletrhu → Veletrh → **Losování** → losování simulace → Rozpis kol: dnešní datum, čas, druh **Losování návštěvníků**, náhradník → **Přidat kolo**; Ceny: název, počet kusů, kolo = vaše nové kolo → přidat. |
 | S6.2 | Promítání se zapíná v detailu losování; odkaz se ukáže jen jednou. | Detail losování → **Nový odkaz na promítání** → otevřít odkaz v novém okně PC → celá obrazovka (F11). Nový odkaz zruší předchozí: hraje-li týž den S6 i jiný tester, jeho promítání se zastaví – domluvte se. |
 | S6.3 | Kartička moderátora přihlásí stejně jako ostatní kartičky. | Fotoaparát T-A → QR kartičky Moderátor na PC → **Přihlásit na stanoviště** → **Losování** → kolo (tlačítko s datem a časem). |
 | S6.4 | Tlačítko losování je na stránce kola. Losovat lze hned, nemusíte čekat na čas kola. | **Losovat další cenu** → přečíst nahlas jméno a cenu („Dostavte se prosím na pódium.“). |
