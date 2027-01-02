@@ -3,9 +3,9 @@
 - **Role:** organizátor (PC, společný účet `events_administrator`), moderátor losování (T-A), výdej výher (T-B),
   vylosovaný návštěvník z „davu“ (T-C)
 - **Zařízení:** T-A, T-B, T-C (když třetí telefon nemáte, hrajte výherce na PC v **anonymním okně**); PC – účet
-  organizátora, promítání losování, PDF kartiček stanovišť (Moderátor, Výdej výher) a PDF lístků 0101–0150
+  organizátora, promítání losování, PDF kartiček stanovišť (Moderátor, Výdej výher) a PDF lístků 0049–0060
 - **Předpoklad:** S0 (losování otevřené); skripty `scripts/simulace/` spuštěné na začátku kola testů – návštěvníci
-  `sim_` a lístky 0101–0150 mají los na celé kolo testů, takže se losují v každém kole, které si přidáte.
+  `sim_` a lístky 0049–0060 mají los na celé kolo testů, takže se losují v každém kole, které si přidáte.
   Váš návštěvník z S1 hraje v kole jen tehdy, když mu obsluha vydala los u vchodu (S3) aspoň 30 minut před časem kola.
 - **Doba:** asi 1 hodina
 
@@ -18,7 +18,7 @@ Když v kole nevyhrál žádný papírový lístek, přidejte do kola další ce
 ## Příprava na PC (nehodnotí se)
 
 1. Na PC se přihlaste společným účtem organizátora.
-2. V dalších oknech otevřete PDF kartiček stanovišť a PDF lístků 0101–0150.
+2. V dalších oknech otevřete PDF kartiček stanovišť a PDF lístků 0049–0060.
 
 ## Kroky
 
@@ -48,6 +48,6 @@ Když v kole nevyhrál žádný papírový lístek, přidejte do kola další ce
 | S6.6 | Výherce je jeden z návštěvníků `sim.navstevnik.NNN@example.test`; e-mail zjistíte na výdeji výher. Přihlašuje se odkazem. | T-B: kartička Výdej výher → Skener → **Vyhledat návštěvníka (bez telefonu)** → jméno výherce → e-mail (je-li jmen víc, ten s nepřevzatou výhrou). T-C: Přihlásit → **Poslat přihlašovací odkaz** (ten e-mail) → odkaz ze schránky `<web>/authmail/schranky` (zkopírovat adresu) → **Přihlásit se** → Můj účet → Moje vstupenka. |
 | S6.7 | Výdej výher skenuje vstupenku a ukáže nepřevzaté výhry. | T-B: **Skener** → **Zapnout kameru** → vstupenka na T-C → „Nepřevzaté výhry: 1“ → **Předat výhru**; pak naskenovat znovu. |
 | S6.8 | Lístek se vyvolává číslem – návštěvník nemá na sebe kontakt. | **Losovat další cenu** opakovaně, dokud výherce není „Lístek č. …“; ohlásit číslo lístku. |
-| S6.9 | Ústřižek se skenuje stejně jako vstupenka. | T-B: Skener → QR ústřižku s vylosovaným číslem z PDF lístků 0101–0150 na PC (nebo **Kód ručně**: číslo) → **Předat výhru**. |
+| S6.9 | Ústřižek se skenuje stejně jako vstupenka. | T-B: Skener → QR ústřižku s vylosovaným číslem z PDF lístků 0049–0060 na PC (nebo **Kód ručně**: číslo) → **Předat výhru**. |
 | S6.10 | Výherce ukazuje moderátor i výdej výher. | Moderátor: pod kolem „Vylosovaní v tomto kole“ a „Vylosovaní v celém losování“; výdej výher: **Historie vylosovaných**. |
 | S6.11 | Nad tlačítky kol je volba, která kola se ukazují. | Moderátor → **Všechna kola losování**; zpět **Jen dnešní kola losování**. |

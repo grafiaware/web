@@ -8,7 +8,7 @@
 --    aby losování mělo z koho losovat. @losovani_id = NULL → bez losování.
 -- Jména se opakují (výběr ze seznamů), čísla účtů ne. Opakované spuštění nevadí. Smazání: navstevnici-*-smazat.sql.
 
-SET @pocet = 200;
+SET @pocet = 30;
 SET @se_souhlasem = 1;
 -- @verze_souhlasu = verze souhlasu C1, krok 1 (purpose 'visitor_data' = ConsentConfig::VISITOR_DATA – souhlas se zpracováním
 --                    osobních údajů po registraci a při přihlášení). Hodnota je v app/Site/NajdiSi/ConfigurationConsent.php,

@@ -7,7 +7,7 @@
 -- @od_cisla … @od_cisla + @papirovych_listku - 1 (jako by je obsluha naskenovala u vchodu).
 --
 -- Čísla pod @od_cisla nechte testerům: ty vydává obsluha skenem v S3 a S8 (lístek se skriptem vydaným losem by
--- u vchodu jen ohlásil „už platí“). Výchozí: testeři 0001–0100, skript 0101–0150 → sada musí mít aspoň 150 lístků.
+-- u vchodu jen ohlásil „už platí“). Výchozí: testeři 0001–0048 (12 na testera), skript 0049–0060 → sada aspoň 60 lístků.
 --
 -- Opakované spuštění nastaví platnost znovu od dneška. Los, který mezitím vydala nebo prodloužila obsluha,
 -- se nemění. Zrušení: listky-zrusit-los.sql.
@@ -15,10 +15,10 @@
 -- @losovani_id = lottery.id losování se sadou lístků (SELECT id, name, test FROM lottery;
 --                nebo z adresy nastavení losování events/v1/lottery/<id>). Stejné jako v navstevnici-2-events-vytvorit.sql.
 SET @losovani_id = NULL;
--- @papirovych_listku = kolika lístkům vydat los (např. 50 vedle 200 návštěvníků sim_ → asi každý pátý výherce je lístek)
-SET @papirovych_listku = 50;
+-- @papirovych_listku = kolika lístkům vydat los (12 vedle 30 návštěvníků sim_ → asi každý třetí výherce je lístek)
+SET @papirovych_listku = 12;
 -- @od_cisla = první číslo lístku pro skript (čísla 1 … @od_cisla - 1 zůstávají testerům)
-SET @od_cisla = 101;
+SET @od_cisla = 49;
 -- @los_dni = na kolik dní vydat los (jako v navstevnici-2-events-vytvorit.sql; 14 = celé kolo testů z domova)
 SET @los_dni = 14;
 
