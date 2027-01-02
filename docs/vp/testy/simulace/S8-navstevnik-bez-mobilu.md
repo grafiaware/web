@@ -3,7 +3,7 @@
 - **Role:** obsluha stanovišť (T-A) a zástupce vaší firmy (T-B); „návštěvník“ je ústřižek papírového lístku
 - **Zařízení:** T-A, T-B; PC – na obrazovce PDF kartiček stanovišť (Vchod, Infostánek, Výdej výher) a PDF vašich
   papírových lístků (README); kartičky i ústřižky skenujete z obrazovky
-- **Předpoklad:** S0 (lístky 0001–0150, losování s kolem na dnešek); krok S8.6 jen po S6, ve kterém vyhrál a převzal
+- **Předpoklad:** S0 (lístky 0001–0060, losování s kolem na dnešek); krok S8.6 jen po S6, ve kterém vyhrál a převzal
   cenu papírový lístek
 - **Doba:** 30–45 minut
 
@@ -39,4 +39,4 @@ Připojení lístku k účtu při pozdější registraci se netestuje (D1c etapa
 | S8.3 | Zástupce firmy skenuje na svém skeneru stánku. | T-B: Můj účet → Skener vstupenek → QR ústřižku → karta „Lístek č. …“ → Poznámka → Uložit. |
 | S8.4 | Na infostánku se ústřižek skenuje stejně jako u vchodu. | T-A: **Odhlásit** → kartička Infostánek → Skener → QR ústřižku. |
 | S8.5 | Výdej výher hledá výhry podle naskenovaného kódu. | T-A: Odhlásit → kartička Výdej výher → Skener → QR ústřižku (nevylosovaného čísla). |
-| S8.6 | Stejně jako S8.5; přehled výher má moderátor i výdej. | Skener → ústřižek lístku vylosovaného v S6 (PDF 0101–0150) → výsledek; **Historie vylosovaných** ukáže stav „převzato“. |
+| S8.6 | Stejně jako S8.5; přehled výher má moderátor i výdej. | Skener → ústřižek lístku vylosovaného v S6 (PDF 0049–0060) → výsledek; **Historie vylosovaných** ukáže stav „převzato“. |

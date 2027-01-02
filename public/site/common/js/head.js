@@ -73,6 +73,25 @@ function hamburger_close() {
     document.getElementById("myOverlay").style.display = "none";
 }
 
+/**
+ * M1 (#378): menu otevřené na mobilu jako hamburger se zavře po klepnutí na položku bez potomků (li.leaf).
+ * Jen když šablona dala #mySidenav atribut data-zavrit-po-vyberu (přepínač vp.menu-zavrit-po-vyberu),
+ * menu je otevřené jako překryv (viditelný #myOverlay – na desktopu ne) a není zapnuté „Nezavírat menu“ (.open).
+ * Položka s podmenu (bez .leaf) menu nezavírá. Capture fáze: menuSwap.js klik na položce zastavuje (stopPropagation).
+ */
+document.addEventListener('click', function (event) {
+    var link = event.target.closest ? event.target.closest('#mySidenav[data-zavrit-po-vyberu] li.leaf > a') : null;
+    if (!link) {
+        return;
+    }
+    var sidenav = document.getElementById("mySidenav");
+    var overlay = document.getElementById("myOverlay");
+    if (sidenav.classList.contains("open") || !overlay || window.getComputedStyle(overlay).display === "none") {
+        return;
+    }
+    hamburger_close();
+}, true);
+
 $(window).scroll(function(){
     // Get number of pixels of scroll.
     var pixel = $(window).scrollTop();

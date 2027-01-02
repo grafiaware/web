@@ -20,7 +20,7 @@ připravit předem, aby vás firmy našly a abyste mohl(a) vyhrát v losování.
 
 | Krok | Cíl | Kontrola | A–E |
 |---|---|---|---|
-| S1.1 | Z QR kódu na obrazovce (PC) se dostat na registraci a zaregistrovat se svým e-mailem; registraci dokončit. | Jste přihlášený/á (vpravo nahoře kolečko s iniciálami). | |
+| S1.1 | Z QR kódu na obrazovce (PC) se dostat na registraci a zaregistrovat se svým e-mailem; registraci dokončit. | Jste přihlášený/á (vlevo nahoře kolečko s iniciálami). | |
 | S1.2 | Zařídit, abyste se na tomto telefonu nemusel(a) znovu přihlašovat, až přijdete na veletrh. | Při dokončení registrace (nebo přihlášení) jste zaškrtl(a) trvalé přihlášení; po zavření a otevření prohlížeče jste stále přihlášený/á. | |
 | S1.3 | Souhlasit se zpracováním osobních údajů, aby vaše údaje mohly vidět firmy. | Hláška „Děkujeme, souhlas je udělen.“ | |
 | S1.4 | Vyplnit svůj profil uchazeče: jméno, telefon, vzdělání, dovednosti. | Údaje jsou uložené a po obnovení stránky zůstanou. | |
