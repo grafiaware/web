@@ -110,11 +110,25 @@ skripty zapište do poznámky, krok ale hodnoťte podle toho, jak se vám v něm
 
 Kontrolní seznam předpokladů je v návrhu simulace (oddíl 6). Navíc ke scénářům:
 
-- hra stánků (D2): `vp.hra-stanku` zapnout a `ConfigurationEvents::lottery()['game']` nastavit na **1 stánek = 1 los do hry** (tester má jen
-  jeden účet zástupce, víc stánků nenavštíví),
+- **server (T4):** do `app/Site/NajdiSi/ConfigurationRoot.local.php` na testovací doméně přidat sekci `simulace`
+  (vzor v `ConfigurationRoot.local.php.example`, popis `docs/vp/zadani/T4.md`):
+  ```php
+  'simulace' => [
+      'scan' => ['liveFrom' => null],                                      // všechny skeny ostré, útržek platí každý den
+      'lottery' => ['game' => ['standsPerTicket' => 1, 'maxTickets' => 3]], // hra stánků: 1 navštívený stánek = 1 los do hry
+  ],
+  ```
+  Bez ní platí `liveFrom` z gitu (27. 1. 2027): skeny před veletrhem jsou **zkušební** a vydávají los jen ve zkušebním
+  losování – do ostrého losování z S0 se návštěvník u vchodu nezařadí a útržek lístku se bere jen jako zkouška.
+  Soubor deploy nenahrává ani nemaže; na produkci sekci nedávat,
+- hra stánků (D2): `vp.hra-stanku` zapnout; před tím v `/build` spustit migraci `20261230000001_d2_round_kind`,
 - stanoviště **„Konec dne – T1“ … „T4“** (druh vchod), každý tester své, jen pro krok S7.6 – zneplatnění kartičky
   tak nezruší stanoviště ostatním testerům,
-- `ConfigurationEvents::scan()['liveFrom']` na **první den** kola testů (testeři v různé dny – všechny dny pak jsou „ostré“),
+- losování v S0 **ostré** (nezaškrtnout „Zkušební losování“), otevřené, „zapojit se od – do“ přes celé kolo testů,
+  v rozpisu kolo na **každý** den testů (i poslední). Pravidla platnosti losu (`ConfigurationEvents::lottery()['presence']`):
+  los vydaný u vchodu hraje nejdřív v kole za 30 minut od skenu a nejvýš ve 2 nejbližších kolech, která v tu chvíli
+  v rozpisu jsou; kolo přidané později (S6) se počítá, když leží mezi nimi. Opakovaný sken u vchodu nebo na infostánku
+  prodlouží platnost o 60 minut,
 - skripty `scripts/simulace/` spustit **jednou** na začátku kola testů s `@los_dni` na celé kolo (výchozí 14 dní):
   „dav“ i lístky 0101–0150 se pak losují v každém kole, které si testeři v S6 přidají,
 - aby S7.5 ukázal registrace z QR na monitoru (S1), nastavit u `qrMonitor['register']['url']` v `ConfigurationAuth`
