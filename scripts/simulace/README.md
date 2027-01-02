@@ -28,6 +28,18 @@ Parametry jsou na začátku skriptů (`@pocet`, `@se_souhlasem`, `@verze_souhlas
 - **Opakované spuštění:** založení lze spustit znovu, např. s jiným `@losovani_id` nebo pro další kolo testů (platnost se nastaví znovu od dneška; los vydaný nebo prodloužený obsluhou skenem se nemění).
 - **Co smaže mazání:** všechno, co návštěvníci `sim_` během simulace vytvořili (profily, dokumenty, zájmy, skeny, kontakty u stánků, losy, výhry, souhlasy). Ostatní účty se nezmění.
 
+## Losování na jeden den (2. a 3. 1. 2027)
+
+| Pořadí | Skript | DB | Co dělá |
+|---|---|---|---|
+| 0 | `navstevnici-1-auth-vytvorit.sql`, `navstevnici-2-events-vytvorit.sql` | auth, events | účty davu (`@pocet = 50`, `@losovani_id = NULL`) – jen když ještě nejsou |
+| 1 | `den-losovani-vytvorit.sql` | events | pro `@den` ostré losování „Losování návštěvníků D. M. RRRR“ (zapojit se jen ten den): kola každou hodinu 10–23 s 3 cenami „1. cena v 10 hodin“ …, kola hry stánků 10–23 s cenami „1. cena hry stánků v 10 hodin“ …, anketa Pohlaví / Chcete vyhrát?, dav zapojený s losem na celý den a 1–3 losy do hry |
+| 2 | administrace | – | detail losování → Papírové lístky → Nová sada (60) → PDF |
+| 3 | `den-listky-vydat-los.sql` | events | los na `@den` lístkům davu 0049–0060 |
+
+Spouští se pro každý den zvlášť (změnit `@den`). Opakované spuštění nic nezdvojí. Ověřeno na MariaDB 10.11: dva dny,
+opakované spuštění, účastníci kol návštěvníků i hry stánků (50 návštěvníků, 101 losů do hry).
+
 ## Velikost davu
 
 Výchozí dav je malý: **30 návštěvníků** a **12 lístků** (0049–0060). Tester s 12 vlastními lístky (3 strany A4) je
